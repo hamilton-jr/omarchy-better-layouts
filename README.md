@@ -1,139 +1,285 @@
-# Stage Layout for Omarchy
+# More Layouts for Omarchy
 
-A Stage Manager-style tiling layout for [Omarchy](https://omarchy.org/) on Hyprland.
+More workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland, and a
+faster way to move between them.
 
-The window you're working in sits alone in the middle of the screen. Every
-other window on the workspace becomes a thumbnail in columns on the left and
-right. Thumbnails are as big as the space allows: a few windows get one column
-of large thumbnails, and more columns appear only when a column gets crowded,
-each one further out a bit smaller.
+- **Stage**: the window you're working in sits alone in the middle of the
+  screen. Every other window becomes a live thumbnail at the sides.
+- **Master**: Hyprland's master layout, with one big window on the left.
+- Omarchy's own **Tile**, **Float** and **Scroll** layouts. Omarchy and
+  Hyprland call them dwindle, floating and scrolling.
+- A **layout menu** on the bar that you can drive from the keyboard, and a
+  **layout cycle** that follows the menu's order, forward and back.
+- Every layout has a **main window**, and the window you're working in takes
+  that spot.
 
-Thumbnails keep their spot. Bringing a window into the middle swaps it with
-the current middle window, and nothing else moves.
+More Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
+by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
+thumbnails and the Master step to Omarchy. See
+[Changes from Stage](#changes-from-stage).
 
 ![Stage: a browser in the middle, other windows as thumbnails on both sides](docs/stage.png)
+
+## The layouts
+
+| Layout | What it is | Main window |
+|---|---|---|
+| **Float** | Omarchy's floating workspace: every window floats, with a titlebar | none |
+| **Master** | Hyprland's master layout | the master, on the left |
+| **Scroll** | Omarchy's scrolling layout: columns side by side | the last column, on the right |
+| **Stage** | one window in the middle, the rest as thumbnails at the sides | the one in the middle |
+| **Tile** | Omarchy's tiling (dwindle) layout | the biggest window |
+
+The main window works the same way in every layout:
+
+- **Switching to a workspace** (`SUPER + 1…9`, or sliding between workspaces)
+  focuses that workspace's main window. A window you pick yourself, with
+  `ALT + TAB`, the dock or a click, keeps the focus.
+- **Changing the layout** of a workspace moves the focused window (the one
+  you're working in) to the new layout's main spot. It keeps the focus.
+
+A layout change goes straight to the new layout, so the windows move once.
+From Stage to Float, the windows float where Stage drew them: the middle
+window stays big in the middle, and the thumbnails stay small at the sides.
+
+After a layout change, the mouse cursor waits hidden in the middle of the
+screen. It shows again from there when the mouse moves. Omarchy's "layout
+set" notification is turned off, but its warnings still show.
+
+### Stage
+
+In Stage, thumbnails are as big as the space allows. A few windows get one
+column of large thumbnails on each side. More columns appear only when a
+column gets crowded, each one further out a bit smaller. Thumbnails keep
+their spot: bringing a window into the middle swaps it with the middle
+window, and nothing else moves.
 
 | Any window can take the middle | Narrow the middle and the thumbnails get more room |
 |---|---|
 | ![An image viewer in the middle](docs/stage-image.png) | ![A narrow editor in the middle with two thumbnail columns per side](docs/stage-narrow.png) |
 
-## Keys
+More Layouts remembers which workspaces are in Stage or Master, and how wide
+each Stage workspace's middle window is, across reloads and logins.
 
-Stage and Master extend Omarchy's layout cycle. Other workspaces keep Omarchy's
-normal bindings.
+## Keys
 
 | Key | Action |
 |---|---|
-| `SUPER + L` | Cycle the workspace layout: dwindle → floating → scrolling → stage → master → dwindle |
-| Hover or click a thumbnail | Focus it (it stays where it is) |
+| `SUPER + L` | Next layout: Float → Master → Scroll → Stage → Tile → Float |
+| `SUPER + ALT + L` | Previous layout, in the same order backwards |
+| `XF86Display` | Next layout |
+| `SUPER + SHIFT + L` | Open the layout menu |
+
+In the layout menu:
+
+| Key | Action |
+|---|---|
+| `Up` / `Down` (`k` / `j`) | Select the previous / next layout |
+| `Home` | Select Float |
+| `Page Up` | Select Master |
+| `Left` | Select Scroll |
+| `Page Down` | Select Stage |
+| `End` | Select Tile |
+| `Enter`, `Right` or `l` | Apply the selected layout |
+| `Esc` | Close the menu |
+
+The menu lists the layouts in alphabetical order, with a check mark on the
+current one. You can also open it by clicking the bar widget.
+
+On a Stage workspace:
+
+| Key | Action |
+|---|---|
+| Hover over or click a thumbnail | Focus it (it stays where it is) |
 | Right-click a thumbnail | Swap it into the middle |
-| `ALT + TAB` / `ALT + SHIFT + TAB` | Switcher: hold `ALT` and tap `TAB` to move the highlight across the thumbnails (the left side first, inner column top to bottom, then the right side; `SHIFT` goes back), release `ALT` to open the highlighted one |
-| `SUPER + arrows` | Move focus without moving anything (you can type into a thumbnail) |
-| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused it opens a terminal, as usual) |
-| `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (`ALT`: a little, `CTRL`: a lot). Thumbnails resize to use the space that's left |
+| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
+| `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
+| `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
+| `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
 
-Which workspaces are in Stage or Master mode and how wide a Stage workspace's
-middle window is are remembered across reloads and logins.
+### Changing the keys
 
-## Requirements
+Write the keys you want in `~/.config/omarchy/hamilton-jr.more-layouts.json`:
 
-- Omarchy with Hyprland **0.56 or newer** (stage is a Hyprland Lua layout)
-- Optional, for real miniatures: `base-devel` (`make`, `g++`). Hyprland's
-  headers ship with the `hyprland` package. Without them, stage still works
-  and thumbnails are plain small windows.
+```json
+{
+  "keys": {
+    "next": "SUPER + L",
+    "previous": "SUPER + ALT + L",
+    "menu": "SUPER + CTRL + L",
+    "display": "XF86Display"
+  }
+}
+```
+
+A key you leave out keeps its default, and `""` leaves it unbound. If Omarchy
+already uses a key, More Layouts takes it over. For example,
+`SUPER + CTRL + L` above replaces Omarchy's "Lock system", which is still in
+the system menu. Run `hyprctl reload` to apply your changes.
 
 ## Install
 
-As an Omarchy plugin:
-
 ```bash
-omarchy plugin add https://github.com/Sulejman/omarchy-stage --enable
+omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable
 ```
 
-Then press `SUPER + L` until the workspace switches to stage.
+The layout widget goes on the left of the bar. To move it, run
+`omarchy bar move hamilton-jr.more-layouts`.
 
-The plugin doesn't edit your Hyprland config. While it's enabled, it loads the
-layout into the running Hyprland with `hyprctl eval`, and loads it again after
-every config reload. On first start, and whenever the `hyprland` package
-version changes, it builds the miniature-thumbnails plugin in its own folder
-(a few seconds) and loads it with `hyprctl plugin load`.
+On first start, and whenever the `hyprland` package version changes, the
+plugin builds the miniature thumbnails (a few seconds). Update with
+`omarchy plugin update hamilton-jr.more-layouts`.
 
-Update with `omarchy plugin update io.github.sulejman.stage`.
+Don't run More Layouts alongside Stage (`io.github.sulejman.stage`): both
+provide the Stage layout and the `SUPER + L` key. Disable Stage first with
+`omarchy plugin disable io.github.sulejman.stage`. More Layouts keeps Stage's
+saved state (`~/.local/state/hypr-stage`), so your Stage workspaces stay in
+Stage.
 
-### Manual install (alternative)
+### The line in hyprland.lua
 
-If you'd rather have stage in your Hyprland config than run it from the
-shell, use the installer instead of the plugin, not both:
+When it starts, the plugin adds one line (and a comment) to the end of
+`~/.config/hypr/hyprland.lua`:
 
-```bash
-git clone https://github.com/Sulejman/omarchy-stage.git
-cd omarchy-stage
-./install.sh
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hamilton-jr.more-layouts/hypr/preload.lua") -- more-layouts:preload
 ```
 
-It copies `stage.lua`, `stage-maintain.sh` and the `stagethumbs/` source into
-`~/.config/hypr/` (any file it would change is backed up as `*.bak.<time>`),
-adds `require("hypr.stage")` to `~/.config/hypr/hyprland.lua`, installs two
-Omarchy hooks that rebuild the thumbnails plugin after updates, then builds it
-and reloads Hyprland. Update with `git pull && ./install.sh`.
+This line is needed because of how Omarchy saves layouts:
+
+1. Every layout change writes the workspace's layout to a file that Hyprland
+   watches.
+2. Hyprland then reloads its config, which restarts its Lua from scratch.
+3. Stage is a Lua layout, so the reload drops it. Without the line, Stage
+   only comes back when the shell loads it again, about 150 ms later. Until
+   then, every Stage workspace flashes to another layout.
+
+With the line, More Layouts loads as part of every config run, so a reload
+changes nothing on screen.
+
+The line is safe to leave behind: it loads nothing while the plugin is
+disabled, and nothing once the plugin folder is gone. It is removed anyway:
+
+- by the plugin itself, when you disable or remove it
+  (`omarchy plugin disable` or `omarchy plugin remove`);
+- by `uninstall.sh`.
+
+A shell restart keeps the line. If you delete it by hand, the plugin adds it
+again the next time it starts.
+
+## Requirements
+
+- Omarchy with Hyprland **0.57 or newer**. Stage is a Hyprland Lua layout,
+  and focus handling follows 0.57's focus reasons.
+- Optional, for real miniatures: `base-devel` (`make` and `g++`). Hyprland's
+  headers come with the `hyprland` package. Without them, Stage still works,
+  and its thumbnails are plain small windows.
 
 ## Miniature thumbnails
 
 Without the thumbnails plugin, a thumbnail is the real window resized to a
-small box, so apps re-lay themselves out for that size. The optional
-`stagethumbs` Hyprland plugin instead keeps telling the app it has its full
-middle-of-screen size and draws that content scaled down. Clicks are scaled
+small box, so apps re-lay themselves out for that size. The `stagethumbs`
+Hyprland plugin instead keeps telling the app it has its full
+middle-of-screen size, and draws that content scaled down. Clicks are scaled
 too, so they land where they appear.
 
 Hyprland plugins must be built against the exact Hyprland version that's
-running, so both install methods rebuild it when the `hyprland` package
-changes. If a build fails, you get a notification, stage keeps working with
-plain thumbnails, and the log is in `stagethumbs/build.log` (inside the plugin
-folder, or `~/.config/hypr/stagethumbs/` for a manual install).
-
-## Tuning
-
-The `cfg` table at the top of `hypr/stage.lua` holds the knobs: middle window
-aspect and min/max share of the screen, thumbnail opacity, the selection
-border width and how long the swap highlight lasts. With the plugin, edit
-`~/.config/omarchy/plugins/io.github.sulejman.stage/hypr/stage.lua` and run
-`hyprctl reload`. With a manual install, edit `~/.config/hypr/stage.lua`
-(Hyprland reloads on save). Updates replace the file, so keep a note of your
-changes.
+running. When More Layouts starts, it builds `stagethumbs` in its own folder
+(`hypr/stagethumbs/`) if the `hyprland` package version or the source has
+changed, then loads it with `hyprctl plugin load`. If a build fails, you get
+a notification and Stage keeps working with plain thumbnails. The build log
+is in `hypr/stagethumbs/build.log`.
 
 ## Uninstall
 
-Plugin:
-
 ```bash
-omarchy plugin remove io.github.sulejman.stage
+~/.config/omarchy/plugins/hamilton-jr.more-layouts/uninstall.sh
 ```
 
-Disabling or removing it reloads Hyprland, so stage workspaces fall back to
-the default layout right away. The thumbnails plugin stays loaded but idle
-until you log out. Saved stage state is in `~/.local/state/hypr-stage`.
-Delete that folder too if you won't reinstall.
+The script:
 
-Manual install: run `./uninstall.sh`. It removes the files, hooks, `require`
-line and saved state, then reloads Hyprland.
+1. takes the line out of `hyprland.lua`;
+2. removes the plugin with `omarchy plugin remove` (pass `--yes` to skip its
+   confirmation);
+3. reloads Hyprland, so the layouts and keys are gone and Omarchy's own keys
+   are back.
+
+Pass `--purge` to also delete the settings file and the saved Stage state
+(`~/.local/state/hypr-stage`). Without `--purge`, a reinstall finds your
+Stage workspaces again. The thumbnails plugin stays loaded, idle, until you
+log out.
+
+Running `omarchy plugin remove hamilton-jr.more-layouts` on its own does the
+same, except for `--purge`.
+
+## How it works
+
+| Path | What it does |
+|---|---|
+| `Service.qml`, `hypr/service.sh` | Load More Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
+| `hypr/preload.lua` | What the `hyprland.lua` line runs: loads More Layouts while the plugin is enabled |
+| `hypr/more-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
+| `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
+| `hypr/focus.lua` | The main window of Scroll and Tile |
+| `hypr/cursor.lua` | The hidden cursor after a layout change |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++) |
+| `BarWidget.qml`, `i18n/` | The bar widget and the layout menu |
+| `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
+| `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
+| `scripts/layout-current.sh` | Print the workspace's layout |
+| `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
+
+To tune Stage, edit the `cfg` table at the top of `hypr/stage.lua`, then run
+`hyprctl reload`. It holds the middle window's aspect and its min/max share
+of the screen, the thumbnail opacity, the selection border, and how long the
+swap highlight lasts. Updates replace the file, so keep a note of your
+changes.
+
+## Changes from Stage
+
+More Layouts started from Stage v1.1.0 and adds:
+
+- A layout menu on the bar, and a layout cycle in the menu's order
+  (`SUPER + L`, `SUPER + ALT + L`), with configurable keys.
+- A main window for every layout. The focused window takes it on a layout
+  change, and it gets the focus when you switch to a workspace.
+- Entering Stage from any layout, and leaving it for any layout, in one
+  move. Stage to Float keeps the arrangement.
+- `SUPER + L` on a workspace that was floated from Scroll goes to the next
+  layout instead of jumping to Stage.
+- Hovering over or clicking a thumbnail focuses it, right-clicking swaps it
+  into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
+- New windows open in the middle again on Hyprland 0.57, which numbers focus
+  reasons as bit flags.
+- No "layout set" notifications, and the cursor waits hidden in the middle
+  after a layout change.
+- More Layouts loads on every config run through one line in `hyprland.lua`,
+  so reloads don't flash Stage workspaces.
+- Stage's manual install (`install.sh` and its hooks) is gone: More Layouts
+  is a plugin only.
 
 ## Troubleshooting
 
-- Errors inside stage's callbacks are logged to
+- Errors inside the Stage layout's callbacks are logged to
   `~/.local/state/hypr-stage/errors.log`, because Hyprland's red error bar is
   cleared on every reload.
-- Check for key conflicts with your own bindings:
+- To check for key conflicts with your own bindings, run
   `omarchy menu keybindings --print`.
+- If the layouts don't come back after a reload, check that the
+  `more-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
+  after your own bindings.
 
-## Inspiration
+## Credits
 
-Stage was inspired by Scott Jenson's talk
-[*Are we really going to use the same Desktop UX forever?*](https://www.youtube.com/watch?v=V7AfAcQwLW0)
-(The KDE Community), which questions whether desktop window management has
-to stay the way it is.
-
-[![Scott Jenson: Are we really going to use the same Desktop UX forever?](https://img.youtube.com/vi/V7AfAcQwLW0/hqdefault.jpg)](https://www.youtube.com/watch?v=V7AfAcQwLW0)
+- [Stage](https://github.com/Sulejman/omarchy-stage) by Sulejman Sarajlija:
+  the Stage layout, the miniature thumbnails, the Master step and the
+  screenshots in `docs/`.
+- Stage was inspired by Scott Jenson's talk
+  [*Are we really going to use the same Desktop UX forever?*](https://www.youtube.com/watch?v=V7AfAcQwLW0)
+  (The KDE Community), which questions whether desktop window management has
+  to stay the way it is.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE). Stage's copyright notice is kept, as its license
+requires.
