@@ -202,7 +202,9 @@ Item {
 
     // ---- The flight between a window and its tab ----
 
-    readonly property int flightDuration: 300
+    // Into the tab a little slower, so the eye follows the window there.
+    readonly property int flightInDuration: 450
+    readonly property int flightOutDuration: 300
     readonly property bool animate: !Style.reduceMotion
 
     function key(address) {
@@ -654,7 +656,7 @@ Item {
                     property: "progress"
                     from: 0
                     to: 1
-                    duration: Style.duration(shelf.flightDuration)
+                    duration: Style.duration(flight.direction === "in" ? shelf.flightInDuration : shelf.flightOutDuration)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Style.easeOut
                     onFinished: flight.land()

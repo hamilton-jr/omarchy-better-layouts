@@ -171,9 +171,10 @@ is taken), in front of the others and focused.
 - **It flies there:** a window minimized while you watch shrinks into its
   tab, and a click on a tab grows the window back out of it to the middle.
   What flies is a plain box in the title bars' colour (no picture of the
-  window), from the window's size and place to the tab's, in 300 ms. With
-  Hyprland's animations turned off (`omarchy toggle animations`) the tabs
-  just appear and the windows come straight back.
+  window), from the window's size and place to the tab's: 450 ms into the
+  tab, 300 ms back out. With Hyprland's animations turned off
+  (`omarchy toggle animations`) the tabs just appear and the windows come
+  straight back.
 - The dock still lists the window too, and brings it back the dock's way.
 - The window buttons' minimize lets a tiled window float first, so it gets a
   tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
