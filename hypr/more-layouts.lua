@@ -62,8 +62,8 @@ dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")
 
 local cycle = root .. "scripts/layout-cycle.sh"
--- The menu key opens the bar widget's menu, or Omarchy's menu with the
--- layouts when the widget is not on the bar (scripts/layout-menu.sh).
+-- The menu key opens the More Layouts Widget plugin's menu, or Omarchy's menu
+-- with the layouts when that widget is not in view (scripts/layout-menu.sh).
 local keys = read_keys()
 local function bind(key, description, dispatcher)
   if key and key ~= "" then

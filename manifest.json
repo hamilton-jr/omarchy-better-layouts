@@ -5,18 +5,12 @@
   "version": "0.1.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Stage and Master layouts for Omarchy, a layout menu on the bar, a layout cycle in the menu's order, and each layout's main window kept for the window you're working in.",
-  "kinds": ["service", "bar-widget"],
+  "description": "Stage and Master layouts for Omarchy, a layout cycle and a layout menu on keys, and each layout's main window kept for the window you're working in. Add More Layouts Widget for the layout on the bar.",
+  "kinds": [
+    "service"
+  ],
   "keepLoaded": true,
   "entryPoints": {
-    "service": "Service.qml",
-    "barWidget": "BarWidget.qml"
-  },
-  "barWidget": {
-    "displayName": "More Layouts",
-    "description": "Shows the workspace layout and opens the layout menu.",
-    "category": "Compositor",
-    "allowMultiple": false,
-    "defaultSection": "left"
+    "service": "Service.qml"
   }
 }

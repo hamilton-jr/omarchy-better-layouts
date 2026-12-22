@@ -8,8 +8,8 @@ faster way to move between them.
 - **Master**: Hyprland's master layout, with one big window on the left.
 - Omarchy's own **Tile**, **Float** and **Scroll** layouts. Omarchy and
   Hyprland call them dwindle, floating and scrolling.
-- A **layout menu** on the bar that you can drive from the keyboard, and a
-  **layout cycle** that follows the menu's order, forward and back.
+- A **layout cycle** on `SUPER + L`, forward and back, and a **layout menu**
+  on a key.
 - Every layout has a **main window**, and the window you're working in takes
   that spot.
 
@@ -17,6 +17,11 @@ More Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
 thumbnails and the Master step to Omarchy. See
 [Changes from Stage](#changes-from-stage).
+
+More Layouts puts nothing on the bar. For the current layout on the bar, and a
+layout menu under it that you can drive from the keyboard, add the optional
+[More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)
+plugin too.
 
 ![Stage: a browser in the middle, other windows as thumbnails on both sides](docs/stage.png)
 
@@ -70,42 +75,25 @@ each Stage workspace's middle window is, across reloads and logins.
 | `XF86Display` | Next layout |
 | `SUPER + SHIFT + L` | Open the layout menu |
 
-In the layout menu:
+### The layout menu
 
-| Key | Action |
-|---|---|
-| `Up` / `Down` (`k` / `j`) | Select the previous / next layout |
-| `Home` | Select Float |
-| `Page Up` | Select Master |
-| `Left` | Select Scroll |
-| `Page Down` | Select Stage |
-| `End` | Select Tile |
-| `Enter`, `Right` or `l` | Apply the selected layout |
-| `Esc` | Close the menu |
+The menu key opens one of two menus:
 
-The menu lists the layouts in alphabetical order, with a check mark on the
-current one. You can also open it by clicking the bar widget.
+- **The widget's menu**, when the
+  [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)
+  plugin is on the bar, in a bar section, and the bar is shown. It opens
+  under the widget and has its own keys (`Home` for Float, `Page Up` for
+  Master, `Left` for Scroll, `Page Down` for Stage, `End` for Tile, `Right`
+  or `l` to apply); see the widget's README.
+- **Omarchy's own menu**, in the middle of the screen, otherwise: without the
+  widget plugin, with the bar hidden (`omarchy toggle bar`), or with the
+  widget in the tray's drawer or off the bar. Clicking the widget in the
+  tray's drawer still opens the widget's menu.
 
-### Where the menu opens
-
-The layout menu belongs to the bar widget and opens under it. Where the menu
-key opens it depends on where the widget is:
-
-- **In a bar section**: the widget's menu, under the widget, like any bar
-  panel.
-- **With the bar hidden** (`omarchy toggle bar`): the layouts in Omarchy's
-  own menu (below), since the widget isn't on screen.
-- **In the tray's drawer**: the layouts in Omarchy's own menu (below), so
-  the key doesn't have to open the drawer. Clicking the widget in the drawer
-  still opens the widget's menu under the tray, and the drawer stays open
-  while it is.
-- **Off the bar**: the layouts in Omarchy's own menu.
-
-Omarchy's menu opens in the middle of the screen. It works with `Up` /
-`Down`, `Enter` and `Esc`, and typing filters the list (`st` for Stage). Its
-cursor starts on Float, and a check mark shows the current layout. The widget
-menu's own keys (`Home`, `Page Up`, `Left`, `Page Down`, `End`, `Right`, `l`)
-don't work there. Press the menu key again to close it.
+Omarchy's menu lists the layouts in the cycle's order, with a check mark on
+the current one. It works with `Up` / `Down`, `Enter` and `Esc`, and typing
+filters the list (`st` for Stage). Its cursor starts on Float. Press the menu
+key again to close it.
 
 The cycle keys (`SUPER + L`, `SUPER + ALT + L`) never need the widget.
 
@@ -146,8 +134,12 @@ the system menu. Run `hyprctl reload` to apply your changes.
 omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable
 ```
 
-The layout widget goes on the left of the bar. To move it, run
-`omarchy bar move hamilton-jr.more-layouts`.
+It asks nothing about the bar: More Layouts has no widget. For the widget,
+also add More Layouts Widget, which asks which bar section to go in:
+
+```bash
+omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable
+```
 
 On first start, and whenever the `hyprland` package version changes, the
 plugin builds the miniature thumbnails (a few seconds). Update with
@@ -246,10 +238,9 @@ same, except for `--purge`.
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++) |
-| `BarWidget.qml`, `i18n/` | The bar widget and the layout menu |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
-| `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the bar is hidden or the widget is in the tray's drawer or off the bar |
+| `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
 | `scripts/layout-current.sh` | Print the workspace's layout |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 
@@ -263,10 +254,9 @@ changes.
 
 More Layouts started from Stage v1.1.0 and adds:
 
-- A layout menu on the bar, and a layout cycle in the menu's order
-  (`SUPER + L`, `SUPER + ALT + L`), with configurable keys. The menu key
-  opens Omarchy's menu when the bar is hidden or the widget is in the tray's
-  drawer or off the bar.
+- A layout cycle (`SUPER + L`, `SUPER + ALT + L`) and a layout menu key,
+  configurable, and an optional bar widget (More Layouts Widget) with its
+  own layout menu.
 - A main window for every layout. The focused window takes it on a layout
   change, and it gets the focus when you switch to a workspace.
 - Entering Stage from any layout, and leaving it for any layout, in one
@@ -291,11 +281,11 @@ More Layouts started from Stage v1.1.0 and adds:
   cleared on every reload.
 - To check for key conflicts with your own bindings, run
   `omarchy menu keybindings --print`.
-- If the menu key opens Omarchy's menu instead of the widget's, the bar is
-  hidden, or the widget is in the tray's drawer or not on the bar. To use
-  the widget's menu, show the bar (`omarchy toggle bar`) and put the widget
-  in a bar section with
-  `omarchy bar move hamilton-jr.more-layouts --section left`.
+- If the menu key opens Omarchy's menu instead of the widget's, the widget
+  plugin is not installed, the bar is hidden, or the widget is in the tray's
+  drawer or not on the bar. To use the widget's menu, show the bar
+  (`omarchy toggle bar`) and put the widget in a bar section with
+  `omarchy bar move hamilton-jr.more-layouts-widget --section left`.
 - If the layouts don't come back after a reload, check that the
   `more-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
   after your own bindings.

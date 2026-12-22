@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# The layout menu key. Opens (or closes) the bar widget's menu when the widget
-# sits in a bar section of a shown bar. With the bar hidden, the widget in the
-# tray's drawer, or off the bar (the shell finds a widget's menu through the
-# widget), it lists the layouts in Omarchy's own menu instead; clicking the
+# The layout menu key. Opens (or closes) the menu of the More Layouts Widget
+# plugin (hamilton-jr.more-layouts-widget) when its widget sits in a bar
+# section of a shown bar. Otherwise (no widget plugin, the bar hidden, the
+# widget in the tray's drawer or off the bar; the shell finds a widget's menu
+# through the widget) it lists the layouts in Omarchy's own menu; clicking the
 # widget in the drawer still opens its menu.
 set -euo pipefail
 
-ID="hamilton-jr.more-layouts"
+WIDGET="hamilton-jr.more-layouts-widget"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 shell_json="$HOME/.config/omarchy/shell.json"
 
@@ -14,7 +15,7 @@ shell_json="$HOME/.config/omarchy/shell.json"
 # hides the bar (`omarchy toggle bar`) by leaving this flag.
 on_bar() {
   [[ ! -e $HOME/.local/state/omarchy/toggles/bar-off ]] || return 1
-  [[ -f $shell_json ]] && jq -e --arg id "$ID" '
+  [[ -f $shell_json ]] && jq -e --arg id "$WIDGET" '
     (.bar.layout // {}) as $layout
     | [($layout | keys) - ["tray"] | .[] as $s | ($layout[$s] // [])[]? | (.id? // .) | strings]
     | index($id) != null
@@ -22,7 +23,7 @@ on_bar() {
 }
 
 if on_bar; then
-  exec omarchy-shell shell toggle "$ID"
+  exec omarchy-shell shell toggle "$WIDGET"
 fi
 
 # Omarchy's menu: the layouts in the widget menu's order, a check mark on the
