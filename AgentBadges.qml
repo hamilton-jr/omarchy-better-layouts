@@ -24,7 +24,7 @@ Item {
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
     readonly property int maxAge: 4 * 60 * 60
     readonly property int badgeSize: 24
-    readonly property int inset: 6
+    readonly property int inset: 16 // from the thumbnail's edges
     // The bar's position ("top", "bottom", "left", "right").
     property string barPosition: "top"
     readonly property bool atBottom: barPosition === "top"
