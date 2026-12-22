@@ -127,6 +127,10 @@ other exactly; up to four steps, then the middle again. `SUPER + T` on a
 floating window tiles it again. On a Float workspace the key works as in
 Omarchy.
 
+The window buttons' maximize button goes through the same step first: the
+window comes loose in the middle, then is maximized, so it covers the
+workspace in front of the others and keeps a title bar to put it back with.
+
 ### AI agent badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
@@ -188,7 +192,7 @@ closes again when the pointer leaves it.
 | Button | Does |
 |---|---|
 | `−` minimize | Sends the window to the dock |
-| `□` maximize | Fills the workspace with it; again to undo |
+| `□` maximize | Lets the window float [as the float button does](#floating-a-window-outside-float), then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it |
 | `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |
 
@@ -448,7 +452,7 @@ a script that is gone, so run
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
-| `hypr/float.lua` | `SUPER + T` and the float button: a window floats where Float opens a new one, at its size |
+| `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize maximizes it then) |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |

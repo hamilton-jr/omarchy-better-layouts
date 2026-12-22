@@ -15,7 +15,8 @@ import qs.Commons as Commons
 // in the way of the app while nothing is shown.
 //
 //   minimize  to the dock (Omarchy's minimize)
-//   maximize  over the whole workspace, and back
+//   maximize  comes loose as with float, then fills the workspace in front
+//             of the others, with Omarchy's title bar (hypr/float.lua)
 //   float     let it float (SUPER + T); floating, it has Omarchy's title
 //             bar, whose tile button brings it back
 //   close     close it
@@ -156,8 +157,12 @@ Item {
         var address = "0x" + String(toplevel.address).replace(/^0x/, "");
         if (action === "close")
             Hyprland.dispatch("hl.dsp.window.close({ window = \"" + selector(toplevel) + "\" })");
+        // Floats first (as below), then maximized: in front of the others,
+        // with its title bar.
         else if (action === "maximize")
-            Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })");
+            Quickshell.execDetached(["hyprctl", "eval",
+                "if better_layouts and better_layouts.float and better_layouts.float.maximize then better_layouts.float.maximize(\"" + selector(toplevel) + "\") "
+                + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Like SUPER + T (hypr/float.lua): the window comes loose where Float
         // opens a new window, at its size.
         else if (action === "float")

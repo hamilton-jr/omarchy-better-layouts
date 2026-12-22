@@ -14,6 +14,7 @@
 --
 --   hyprctl dispatch '_G.better_layouts.float.toggle()'
 --   hyprctl dispatch '_G.better_layouts.float.on("address:0x...")'
+--   hyprctl dispatch '_G.better_layouts.float.maximize("address:0x...")'
 
 local M = {}
 
@@ -125,6 +126,25 @@ function M.toggle(selector)
   else
     M.on(selector or ("address:" .. window.address))
   end
+end
+
+-- The window buttons' maximize button on a tiled window: it comes loose as
+-- above and is then maximized, so it fills the workspace in front of the
+-- others with its title bar, and the title bar's maximize button (or a double
+-- click on it) brings it back to Float's spot. On a window that already
+-- floats, or one in fullscreen, maximize works as Hyprland's toggle.
+function M.maximize(selector)
+  local window = find(selector)
+  if not window then
+    return
+  end
+  local target = "address:" .. window.address
+  if not window.floating and (window.fullscreen or 0) == 0 then
+    M.on(target)
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
+    return
+  end
+  hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = target }))
 end
 
 return M
