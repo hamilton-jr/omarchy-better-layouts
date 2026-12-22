@@ -70,6 +70,7 @@ On a Stage workspace:
 |---|---|
 | Hover over or click a thumbnail | Focus it (it stays where it is) |
 | Right-click a thumbnail | Swap it into the middle |
+| `SUPER` + drag a window | Move it by mouse. Stage has three drop areas: the middle, the thumbnails on the left, and the thumbnails on the right. Dropped in the middle, the window takes the middle; dropped on a side, it swaps places with the thumbnail under the pointer, or with the nearest thumbnail on that side. Dropped back where it was, nothing changes. While you drag, its place stays empty and nothing else moves |
 | `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
 | `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
 | `SUPER + SHIFT + arrows` | Move the focused window: it swaps places with the window next to it that way and keeps the focus. From the middle, `LEFT` / `RIGHT` send it to the nearest thumbnail's spot on that side (that thumbnail takes the middle); from a thumbnail, toward the middle brings it back, and away from it moves it to the next column out. `UP` / `DOWN` move it within its column |
@@ -264,7 +265,7 @@ same, except for `--purge`.
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++) |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
@@ -294,6 +295,9 @@ More Layouts started from Stage v1.1.0 and adds:
   into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
 - `SUPER + SHIFT + arrows` move the focused window in Stage, as they swap
   windows in Omarchy's other layouts.
+- `SUPER` + drag moves a window between Stage's three areas (middle, left
+  thumbnails, right thumbnails); the thumbnails plugin reports the drag to
+  the layout.
 - Stage keeps where each window sits across config reloads (which every
   layout change on a workspace with a saved layout sets off), so entering
   Stage puts the focused window in the middle there too.

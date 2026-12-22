@@ -282,6 +282,19 @@ end
 -- recalculate puts it back in the middle until the change settles.
 local want_middle = {}
 
+-- Changed from Stage: stable_ids of tiled windows being dragged (SUPER +
+-- drag), from the stagethumbs plugin's drag_begin to its drop. Hyprland floats
+-- a dragged window; it keeps its slot meanwhile, shown as a gap.
+local dragging = {}
+
+-- workspace id -> the middle window's column on screen at the last layout
+-- ({ x, w }), so a drop can tell the middle from the sides.
+local middle_column = {}
+
+-- A slot whose window isn't laid out in this pass (being dragged, or not
+-- handed over by Hyprland yet): it keeps its place, empty.
+local GAP = { place = function() end }
+
 -- workspace id -> how much wider (+) or narrower (-) than the default the
 -- middle window is, as a share of the screen width. Changed with the resize
 -- keys and kept in a state file so config reloads don't reset it.
@@ -469,7 +482,7 @@ hl.layout.register("stage", {
         seen[w.stable_id] = true
       end
       for _, w in ipairs(hl.get_workspace_windows(ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name))) do
-        if w.mapped and not w.floating and w.stable_id and not seen[w.stable_id] then
+        if w.mapped and w.stable_id and not seen[w.stable_id] and (not w.floating or dragging[w.stable_id]) then
           all[#all + 1] = w
           seen[w.stable_id] = true
         end
@@ -480,14 +493,9 @@ hl.layout.register("stage", {
         swap_in(list, want)
       end
       save_slots()
-      middle = by_id[list[1]]
+      middle = by_id[list[1]] or GAP
       for k = 2, #list do
-        side[#side + 1] = by_id[list[k]]
-      end
-      -- While the middle window hasn't been handed over yet, the first
-      -- thumbnail stands in for it.
-      if not middle and #side > 0 then
-        middle = table.remove(side, 1)
+        side[#side + 1] = by_id[list[k]] or GAP
       end
     end
     for _, t in ipairs(others) do
@@ -502,15 +510,21 @@ hl.layout.register("stage", {
     if not middle then
       return
     end
+    local ws_id = windows[1] and windows[1].workspace.id
     if #side == 0 then
+      if ws_id then
+        middle_column[ws_id] = { x = area.x, w = area.w }
+      end
       show_full(middle)
       middle:place(area)
       return
     end
 
-    local ws_id = windows[1] and windows[1].workspace.id
     local side_w = side_geometry(area, ws_id)
     local mid_w = area.w - 2 * side_w
+    if ws_id then
+      middle_column[ws_id] = { x = area.x + side_w, w = mid_w }
+    end
     if middle then
       show_full(middle)
       middle:place({ x = area.x + side_w, y = area.y, w = mid_w, h = area.h })
@@ -1292,6 +1306,77 @@ function M.right_click()
   navigating = true
   hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
   navigating = false
+  relayout_soon()
+end
+
+-- Changed from Stage: dragging a window with SUPER + mouse. The stagethumbs
+-- plugin reports the start of a drag and the drop. A Stage workspace has three
+-- drop areas: the middle column, and the thumbnails on the left and on the
+-- right. Dropped in the middle, the window takes the middle; dropped on a
+-- side, it swaps places with the thumbnail under the pointer, or with the
+-- nearest thumbnail on that side. Either way it swaps with the window whose
+-- slot it takes, so nothing else moves.
+local function window_at_address(address)
+  for _, w in ipairs(hl.get_windows()) do
+    if w.address == address then
+      return w
+    end
+  end
+end
+
+function M.drag_begin(address)
+  local w = window_at_address(address)
+  if w and w.stable_id then
+    dragging[w.stable_id] = true
+  end
+end
+
+function M.drop(address, x, y)
+  local w = window_at_address(address)
+  if not w or not w.stable_id then
+    dragging = {}
+    return
+  end
+  dragging[w.stable_id] = nil
+  local ws = w.workspace
+  if not ws or w.floating or not is_stage(ws) then
+    relayout_soon()
+    return
+  end
+  local list = slots_for(ws.id)
+  local from = index_of(list, w.stable_id)
+  local column = middle_column[ws.id]
+  local to
+  local function under(o)
+    return x >= o.at.x and x < o.at.x + o.size.x and y >= o.at.y and y < o.at.y + o.size.y
+  end
+  if from and column then
+    if under(w) then
+      -- Dropped back on its own slot: it stays.
+      to = from
+    elseif x >= column.x and x < column.x + column.w then
+      to = 1
+    else
+      local left = x < column.x
+      local best, best_d
+      for _, o in ipairs(tiled_windows(ws)) do
+        local k = index_of(list, o.stable_id)
+        local cx, cy = centre(o)
+        if k and k > 1 and o.stable_id ~= w.stable_id and (cx < column.x) == left then
+          local d = under(o) and -1 or ((cx - x) ^ 2 + (cy - y) ^ 2)
+          if not best_d or d < best_d then
+            best, best_d = k, d
+          end
+        end
+      end
+      to = best
+    end
+  end
+  if from and to and from ~= to then
+    local other = list[to]
+    list[from], list[to] = list[to], list[from]
+    flash(ws, { w.stable_id, other })
+  end
   relayout_soon()
 end
 
