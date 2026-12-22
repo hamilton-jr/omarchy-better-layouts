@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The layout menu key. Opens (or closes) the bar widget's menu when the widget
-# sits in a bar section, the bar shown or hidden. With the widget in the
+# sits in a bar section of a shown bar. With the bar hidden, the widget in the
 # tray's drawer, or off the bar (the shell finds a widget's menu through the
 # widget), it lists the layouts in Omarchy's own menu instead; clicking the
 # widget in the drawer still opens its menu.
@@ -10,8 +10,10 @@ ID="hamilton-jr.more-layouts"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 shell_json="$HOME/.config/omarchy/shell.json"
 
-# In a bar section; the tray's drawer doesn't count.
+# In a bar section of a shown bar; the tray's drawer doesn't count. Omarchy
+# hides the bar (`omarchy toggle bar`) by leaving this flag.
 on_bar() {
+  [[ ! -e $HOME/.local/state/omarchy/toggles/bar-off ]] || return 1
   [[ -f $shell_json ]] && jq -e --arg id "$ID" '
     (.bar.layout // {}) as $layout
     | [($layout | keys) - ["tray"] | .[] as $s | ($layout[$s] // [])[]? | (.id? // .) | strings]
