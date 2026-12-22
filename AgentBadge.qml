@@ -9,7 +9,7 @@ import qs.Commons as Commons
 //   blocked   "!"  waiting for a permission  the theme's warning colour
 //   question  "?"  the agent asked something the theme's accent
 //   done      ✓    finished                  the theme's green (colors.toml)
-//   working   a screwdriver, at work        the theme's text colour
+//   working   a cog, at work               the theme's text colour
 Item {
     id: badge
 
@@ -17,7 +17,7 @@ Item {
     property int size: 14 // the icon's pixel size
 
     readonly property bool dot: false
-    readonly property string glyph: kind === "working" ? "\u{F0476}" // md-screwdriver
+    readonly property string glyph: kind === "working" ? "\u{F0493}" // md-cog
         : kind === "blocked" ? "\u{F1238}" // md-exclamation_thick
         : kind === "question" ? "\u{F02D6}" // md-help
         : "\u{F0E1E}" // md-check_bold
