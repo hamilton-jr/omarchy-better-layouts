@@ -93,6 +93,10 @@ Item {
     // top-right corner of windows outside Float.
     WindowButtons {}
 
+    // Loose windows minimized wait as tabs in the bottom-right corner; a click
+    // brings one back to the middle, at Float's size.
+    MinimizedShelf {}
+
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.
     Component.onDestruction: Quickshell.execDetached(["bash", root.script, "stop"])

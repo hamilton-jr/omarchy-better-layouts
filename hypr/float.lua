@@ -89,13 +89,10 @@ local function free_step(window, origin)
   return 0
 end
 
--- Float a tiled window at Float's opening size and place.
-local function float_open(window)
+-- Put a floating window at Float's opening size and place, on its monitor.
+local function place_open(window)
   local selector = "address:" .. window.address
   local monitor = window.monitor
-  -- Tagged before it floats, so whoever hears of the float sees the tag.
-  set_floated(selector, true)
-  hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
   if not monitor or not monitor.width or not monitor.scale then
     return
   end
@@ -109,6 +106,15 @@ local function float_open(window)
   local step = free_step(window, origin)
   hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = selector }))
   hl.dispatch(hl.dsp.window.move({ x = origin.x + step, y = origin.y + step, relative = false, window = selector }))
+end
+
+-- Float a tiled window at Float's opening size and place.
+local function float_open(window)
+  local selector = "address:" .. window.address
+  -- Tagged before it floats, so whoever hears of the float sees the tag.
+  set_floated(selector, true)
+  hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
+  place_open(window)
 end
 
 -- Float a window (the focused one, or the one given): a tiled one outside
@@ -157,6 +163,45 @@ function M.maximize(selector)
     return
   end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = target }))
+end
+
+-- A loose window minimized to the dock, clicked on the shelf of minimized
+-- windows (MinimizedShelf.qml): back on its workspace, where SUPER + T lets a
+-- window loose, in front and focused. It goes back to the workspace it was
+-- minimized from (Omarchy's omarchy-minimized-from-<id> tag), or the active
+-- one when it has none.
+local MINIMIZED_FROM = "omarchy-minimized-from-"
+
+function M.restore(selector)
+  local window = find(selector)
+  if not window then
+    return
+  end
+  local target = "address:" .. window.address
+  local workspace
+  for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
+    workspace = workspace or tag:match("^" .. MINIMIZED_FROM .. "(%d+)%*?$")
+  end
+  if not workspace then
+    local active = hl.get_active_workspace()
+    workspace = active and active.id and active.id > 0 and tostring(active.id) or nil
+  end
+  if not workspace then
+    return
+  end
+  -- Simply there again, without animating in, as the dock brings one back.
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = target }))
+  hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))
+  if not window.floating then
+    hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+  end
+  -- Read again: it now has its workspace's monitor and neighbours.
+  place_open(find(target) or window)
+  hl.dispatch(hl.dsp.focus({ window = target }))
+  hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = target }))
+  hl.timer(function()
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = target }))
+  end, { type = "oneshot", timeout = 400 })
 end
 
 return M

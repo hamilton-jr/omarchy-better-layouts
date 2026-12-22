@@ -28,6 +28,8 @@ floating and scrolling).
   size.
 - **Semi**: a workspace with tiled windows and windows you let loose; the
   widget names it so on the bar.
+- **Minimized loose windows** wait as small tabs in the bottom-right corner; a
+  click brings one back to the middle.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -146,6 +148,28 @@ Semi is a state, not a layout you can pick: Better Layouts Widget shows
 The menus, `SUPER + L` and `SUPER + T` keep working from the layout the tiled
 windows are in. `scripts/layout-semi.sh` prints `semi` for the active
 workspace (or the one given) when it is Semi.
+
+### Minimized loose windows
+
+A window that was floating when you minimized it (let loose in Semi, or on a
+Float workspace) waits as a small tab in the bottom-right corner of the screen,
+with its app's icon and its title, while you are on the workspace it came
+from. Click a tab and the window comes back where `SUPER + T` lets a window
+loose: in the middle, at Float's size (stepped down and right when the middle
+is taken), in front of the others and focused.
+
+- The tabs stack upwards from the corner, the first one minimized at the
+  bottom, in a column no wider than 240 px, so they never reach the dock in
+  the middle. With the dock on the right edge they stack in the bottom-left
+  corner instead.
+- They look like a window put away: the title bars' colours, the border of a
+  window without focus (Hyprland's `general:border_size` and the first colour
+  of `general:col.inactive_border`) and the windows' rounded corners
+  (`decoration:rounding`), following Hyprland's settings when they change.
+  They are hidden behind a fullscreen window.
+- The dock still lists the window too, and brings it back the dock's way.
+- Tiled windows minimized get no tab; the dock (or `SUPER + PAGE_UP`) brings
+  them back as before.
 
 ### AI agent badges
 
@@ -459,6 +483,7 @@ a script that is gone, so run
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `WindowButtons.qml`, `WindowButtonIcon.qml` | The buttons in the corner of tiled windows outside Float |
+| `MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner |
 | `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
@@ -468,7 +493,7 @@ a script that is gone, so run
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
-| `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize maximizes it then) |
+| `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize maximizes it then); also brings minimized loose windows back there |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
