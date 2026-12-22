@@ -12,9 +12,9 @@
 //   - tells the layout when ALT is released after Alt+Tab, so its switcher
 //     can open the highlighted window (a release bind would be cancelled by
 //     the TAB presses in between),
-//   - tells the layout when a tiled window starts being dragged (SUPER +
-//     drag) and where it was dropped, so the window keeps its slot during the
-//     drag and lands in the area it was dropped on (More Layouts).
+//   - tells the layout which tiled window is being dragged (SUPER + drag)
+//     and where it was dropped, so the window keeps its slot during the drag
+//     and lands in the area it was dropped on (More Layouts).
 //
 // It only acts on tiled, non-fullscreen windows on a workspace whose layout
 // is lua:stage, so a window moved elsewhere goes back to normal by itself.
@@ -75,7 +75,6 @@ static UP<SEventLoopDoLaterLock>               g_hoverReport;
 static CFunctionHook*                          g_hkDragBegin = nullptr;
 static CFunctionHook*                          g_hkDragEnd   = nullptr;
 static PHLWINDOWREF                            g_dragged;
-static UP<SEventLoopDoLaterLock>               g_dragBeginReport;
 static UP<SEventLoopDoLaterLock>               g_dropReport;
 
 // set by watch_alt(): report the next ALT release to the switcher
@@ -251,11 +250,12 @@ static void hkSendPointerMotion(CSeatManager* self, uint32_t timeMs, const Vecto
 // --- dragging --------------------------------------------------------------
 
 // Hyprland floats a dragged tiled window for the drag and puts it back in the
-// layout when it is dropped. The layout's Lua side gets
-// _G.omarchy_stage.drag_begin(address) when the drag starts, and
-// _G.omarchy_stage.drop(address, x, y) once the window is back in the layout,
-// with the pointer's position at the drop. Deferred to the event loop, as
-// for hover.
+// layout when it is dropped. With binds:drag_threshold 0 (the default) it
+// floats right in beginDragTarget, and the layout lays out again at once, so
+// the window being dragged is recorded before that: the layout asks for it
+// with hl.plugin.stagethumbs.dragging() and keeps its slot empty. After the
+// drop the layout gets _G.omarchy_stage.drop(address, x, y), with the
+// pointer's position, deferred to the event loop as for hover.
 static bool onStage(const PHLWINDOW& window) {
     if (!window || window->isFloating())
         return false;
@@ -272,22 +272,19 @@ typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouse
 static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
     const auto window = target ? target->window() : nullptr;
     g_dragged.reset();
-    if (mode == MBIND_MOVE && onStage(window)) {
-        g_dragged         = window;
-        const auto addr   = std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get()));
-        g_dragBeginReport = g_pEventLoopManager->doLaterLock([addr] {
-            HyprlandAPI::invokeHyprctlCommand("eval", std::format("local s = _G.omarchy_stage; if s and s.drag_begin then s.drag_begin('{}') end", addr));
-        });
-    }
+    if (mode == MBIND_MOVE && onStage(window))
+        g_dragged = window;
     ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
 }
 
 typedef bool (*endDragFn)(Layout::CLayoutManager*);
 static bool hkEndDrag(Layout::CLayoutManager* self) {
     const auto window = g_dragged.lock();
-    g_dragged.reset();
     const auto pos    = g_pInputManager->getMouseCoordsInternal();
+    // Still reported as dragged while Hyprland puts it back in the layout,
+    // so its slot is never given away.
     const auto result = ((endDragFn)g_hkDragEnd->m_original)(self);
+    g_dragged.reset();
     if (window) {
         const auto addr = std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get()));
         g_dropReport    = g_pEventLoopManager->doLaterLock([addr, pos] {
@@ -371,6 +368,17 @@ static int luaLoaded(lua_State* L) {
     return 1;
 }
 
+// dragging(): the address of the tiled stage window being dragged, or nil.
+static int luaDragging(lua_State* L) {
+    const auto window = g_dragged.lock();
+    if (!window) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushstring(L, std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get())).c_str());
+    return 1;
+}
+
 // --- plugin lifecycle ------------------------------------------------------
 
 static void* find(const std::string& name, const std::string& demangled) {
@@ -411,6 +419,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "clear", luaClear);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "loaded", luaLoaded);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "watch_alt", luaWatchAlt);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dragging", luaDragging);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
 
@@ -421,7 +430,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_keyListener.reset();
     g_hoverReport.reset(); // drop pending reports before our code is unloaded
     g_altReport.reset();
-    g_dragBeginReport.reset();
     g_dropReport.reset();
     g_dragged.reset();
     g_full.clear();
@@ -429,6 +437,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

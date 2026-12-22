@@ -282,10 +282,13 @@ end
 -- recalculate puts it back in the middle until the change settles.
 local want_middle = {}
 
--- Changed from Stage: stable_ids of tiled windows being dragged (SUPER +
--- drag), from the stagethumbs plugin's drag_begin to its drop. Hyprland floats
--- a dragged window; it keeps its slot meanwhile, shown as a gap.
-local dragging = {}
+-- Changed from Stage: the tiled window being dragged (SUPER + drag), as the
+-- stagethumbs plugin reports it, or nil. Hyprland floats a dragged window; it
+-- keeps its slot meanwhile, shown as a gap (the wallpaper).
+local function dragged_address()
+  local p = hl.plugin and hl.plugin.stagethumbs
+  return p and p.dragging and p.dragging() or nil
+end
 
 -- workspace id -> the middle window's column on screen at the last layout
 -- ({ x, w }), so a drop can tell the middle from the sides.
@@ -477,12 +480,13 @@ hl.layout.register("stage", {
       -- this pass may still be on the workspace. Only windows that left it
       -- give up their slot; the slots of the rest wait for them.
       local all, seen = {}, {}
+      local dragged = dragged_address()
       for _, w in ipairs(windows) do
         all[#all + 1] = w
         seen[w.stable_id] = true
       end
       for _, w in ipairs(hl.get_workspace_windows(ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name))) do
-        if w.mapped and w.stable_id and not seen[w.stable_id] and (not w.floating or dragging[w.stable_id]) then
+        if w.mapped and w.stable_id and not seen[w.stable_id] and (not w.floating or w.address == dragged) then
           all[#all + 1] = w
           seen[w.stable_id] = true
         end
@@ -1310,7 +1314,7 @@ function M.right_click()
 end
 
 -- Changed from Stage: dragging a window with SUPER + mouse. The stagethumbs
--- plugin reports the start of a drag and the drop. A Stage workspace has three
+-- plugin tells which window is being dragged and reports the drop. A Stage workspace has three
 -- drop areas: the middle column, and the thumbnails on the left and on the
 -- right. Dropped in the middle, the window takes the middle; dropped on a
 -- side, it swaps places with the thumbnail under the pointer, or with the
@@ -1324,20 +1328,11 @@ local function window_at_address(address)
   end
 end
 
-function M.drag_begin(address)
-  local w = window_at_address(address)
-  if w and w.stable_id then
-    dragging[w.stable_id] = true
-  end
-end
-
 function M.drop(address, x, y)
   local w = window_at_address(address)
   if not w or not w.stable_id then
-    dragging = {}
     return
   end
-  dragging[w.stable_id] = nil
   local ws = w.workspace
   if not ws or w.floating or not is_stage(ws) then
     relayout_soon()
