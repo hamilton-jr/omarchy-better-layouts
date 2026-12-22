@@ -6,5 +6,6 @@
   "layout.master": "Master",
   "layout.other": "Other",
   "layout.missing": "Layout",
-  "widget.needsBetterLayouts": "Needs the Better Layouts plugin (hamilton-jr.better-layouts)"
+  "widget.needsBetterLayouts": "Needs the Better Layouts plugin (hamilton-jr.better-layouts)",
+  "widget.openBehind": "New windows open behind on this workspace"
 }

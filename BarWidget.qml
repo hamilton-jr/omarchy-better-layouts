@@ -32,7 +32,15 @@ BarWidget {
     return strings.t("layout." + a).localeCompare(strings.t("layout." + b))
   })
 
-  readonly property string layoutText: root.missing ? strings.t("layout.missing") : strings.t("layout." + root.layoutKey)
+  // Workspaces where new windows open behind (Better Layouts' SUPER + END),
+  // from its state file; the button marks the focused one with an icon.
+  property var openBehindIds: []
+  readonly property int workspaceId: root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : -1
+  readonly property bool openBehind: !root.missing && root.openBehindIds.indexOf(root.workspaceId) >= 0
+  readonly property string openBehindIcon: "\u{F003F}" // md-arrange_send_backward
+
+  readonly property string layoutText: root.missing ? strings.t("layout.missing")
+    : strings.t("layout." + root.layoutKey) + (root.openBehind ? " " + root.openBehindIcon : "")
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -170,6 +178,23 @@ BarWidget {
   }
 
   FileView {
+    id: openBehindFile
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypr-stage/open-behind"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      var ids = []
+      String(openBehindFile.text()).split("\n").forEach(function(line) {
+        var id = parseInt(line, 10)
+        if (id > 0) ids.push(id)
+      })
+      root.openBehindIds = ids
+    }
+    onLoadFailed: root.openBehindIds = []
+  }
+
+  FileView {
     path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypr-stage/workspaces"
     watchChanges: true
     printErrors: false
@@ -205,6 +230,14 @@ BarWidget {
       font.pixelSize: Style.font.body
     }
 
+    Text {
+      id: openBehindSizer
+      textFormat: Text.PlainText
+      text: " " + root.openBehindIcon
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+    }
+
     Repeater {
       id: labelSizer
       model: root.choices.concat(["other", "missing"])
@@ -225,10 +258,11 @@ BarWidget {
     bar: root.bar
     text: root.layoutText
     fixedWidth: button.vertical || root.widestLabel <= 0 ? -1
-      : Math.ceil(root.widestLabel + button.scaledHorizontalMargin * 2)
+      : Math.ceil(root.widestLabel + (root.openBehind ? openBehindSizer.implicitWidth : 0) + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
-    tooltipText: root.missing ? strings.t("widget.needsBetterLayouts") : ""
+    tooltipText: root.missing ? strings.t("widget.needsBetterLayouts")
+      : root.openBehind ? strings.t("widget.openBehind") : ""
     onPressed: function(mouseButton) { root.toggle() }
   }
 

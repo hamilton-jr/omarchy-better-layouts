@@ -8,6 +8,10 @@ A layout button on the bar for
 active workspace's layout (Float, Master, Scroll, Stage or Tile) and opens a
 layout menu under it that you can drive from the keyboard.
 
+On a workspace where Better Layouts' open behind is on (`SUPER + END`: new
+windows open behind the one you're in), an icon follows the layout's name,
+and the tooltip says so.
+
 Better Layouts' README explains the layouts themselves. This one is the guide to
 the keys and menus that change them.
 
