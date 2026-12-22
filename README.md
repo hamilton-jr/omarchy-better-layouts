@@ -91,8 +91,9 @@ The widget menu's own keys (`Home`, `Page Up`, `Left`, `Page Down`, `End`,
 ## Changing the keys
 
 The keys are More Layouts' settings, in
-`~/.config/omarchy/hamilton-jr.more-layouts.json`. For example, to open the
-menu with `SUPER + CTRL + L`:
+`~/.config/omarchy/hamilton-jr.more-layouts.json`; More Layouts' README has
+the full list under Configuration. For example, to open the menu with
+`SUPER + CTRL + L` instead of `SUPER + SHIFT + L`:
 
 ```json
 {
@@ -102,15 +103,13 @@ menu with `SUPER + CTRL + L`:
 }
 ```
 
-The other keys are `next`, `previous` and `display`:
+Then run `hyprctl reload`.
 
-- A key you leave out keeps its default.
-- `""` leaves the key unbound.
-- A key Omarchy already uses is taken over. For example, `SUPER + CTRL + L`
-  is Omarchy's "Lock system", which is still in the system menu.
-
-Run `hyprctl reload` to apply your changes. More Layouts' README has the
-details.
+**This takes away Omarchy's key for locking the screen** (`SUPER + CTRL + L`
+is Omarchy's "Lock system"). You can still lock from Omarchy's menu
+(System → Lock), with `omarchy-system-lock`, or by giving the lock a key of
+your own in `~/.config/hypr/bindings.lua`, for example
+`o.bind("SUPER + SHIFT + L", "Lock system", "omarchy-system-lock")`.
 
 ## Uninstall
 
