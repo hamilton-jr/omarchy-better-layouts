@@ -13,14 +13,15 @@
 --                          to open it
 --   SUPER + arrows         move focus without moving anything (you can type
 --                          into a focused thumbnail)
---   SUPER + Z              swap the focused thumbnail into the middle
+--   SUPER + RETURN         swap the focused thumbnail into the middle
+--                          (anywhere else: open a terminal, as usual)
 --   SUPER + - / =          widen / narrow the middle window (ALT: a little,
 --                          CTRL: a lot); thumbnails resize to use the
 --                          space that's left
 --
--- SUPER + L cycles the current workspace through dwindle -> scrolling ->
--- stage -> dwindle. The dwindle/scrolling steps are still Omarchy's own
--- omarchy-hyprland-workspace-layout-toggle; this file only adds the stage step.
+-- SUPER + L keeps Omarchy's dwindle -> floating -> scrolling cycle, then adds
+-- stage -> master before returning to dwindle. This file owns the stage and
+-- master steps; Omarchy's toggle handles the other layouts.
 --
 -- Inspired by Scott Jenson's talk "Are we really going to use the same Desktop
 -- UX forever?" (https://www.youtube.com/watch?v=V7AfAcQwLW0).
@@ -55,13 +56,16 @@ local cfg = {
 }
 
 local LAYOUT = "lua:stage"
-local OMARCHY_TOGGLE = "omarchy-hyprland-workspace-layout-toggle"
+-- Local edit: the quiet wrapper, so layout changes send no notification.
+local OMARCHY_TOGGLE = os.getenv("HOME") .. "/.local/share/omarchy-quiet-layout/toggle"
 -- Nerd Font md-view_carousel_outline: one window in the middle, others at the
 -- sides. Shown like the icons on Omarchy's dwindle/scrolling notifications.
 local STAGE_ICON = "\u{F1486}"
-local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/hypr-stage"
+local state_home = os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")
+local state_dir = state_home .. "/hypr-stage"
 local state_file = state_dir .. "/workspaces"
 local error_file = state_dir .. "/errors.log"
+local mode_state_dir = state_home .. "/omarchy/workspace-layouts"
 
 -- Hyprland shows callback errors only in its error bar, and every config
 -- reload clears that. Keep a copy, with a traceback, that survives.
@@ -83,14 +87,25 @@ end
 
 -- Focus changes that mean "put this window in the middle". Keyboard
 -- navigation (SUPER + arrows), hover, workspace switches and windows closing
--- don't count; SUPER + Z promotes explicitly.
+-- don't count; SUPER + RETURN on a thumbnail promotes explicitly.
+--
+-- Local edit: Hyprland 0.57 numbers focus reasons as bit flags (see
+-- eFocusReason in hyprland/src/desktop/state/FocusState.hpp). The old
+-- sequential numbers (3, 5, 8, 9, 16) no longer meant what they said: 8 had
+-- become "moved into a group" and 16 a click.
 local DELIBERATE = {
-  [3] = true, -- focus dispatcher (window switchers, notifications)
-  [5] = true, -- click
-  [8] = true, -- switch to window (soft)
-  [9] = true, -- switch to window (hard)
-  [16] = true, -- new window
+  [1 << 2] = true, -- focus dispatcher (window switchers, notifications)
+  [1 << 8] = true, -- switch to window (soft)
+  [1 << 9] = true, -- switch to window (hard)
+  [1 << 16] = true, -- new window
 }
+
+-- Local edit: a left click on a thumbnail only focuses it; a right click
+-- swaps it into the middle (see M.right_click). So a click focus
+-- (FOCUS_REASON_CLICK, 1 << 4) is not deliberate here.
+local function deliberate(reason)
+  return type(reason) == "number" and DELIBERATE[reason] == true
+end
 
 -- workspace id -> list of window stable_ids. [1] is the window in the
 -- middle; [2], [3], ... are thumbnail slots (alternating left and right,
@@ -203,6 +218,12 @@ local function slots_for(ws_id)
   slots[ws_id] = slots[ws_id] or {}
   return slots[ws_id]
 end
+
+-- Local edit: workspace id -> stable_id of the window that takes the middle as
+-- the workspace enters Stage (the focused one). Hyprland hands the windows to
+-- the layout one at a time, and sync rebuilds the slots on each pass, so every
+-- recalculate puts it back in the middle until the change settles.
+local want_middle = {}
 
 -- workspace id -> how much wider (+) or narrower (-) than the default the
 -- middle window is, as a share of the screen width. Changed with the resize
@@ -381,6 +402,10 @@ hl.layout.register("stage", {
       local list = slots_for(windows[1].workspace.id)
       local active = hl.get_active_window()
       sync(list, windows, active and active.stable_id)
+      local want = want_middle[windows[1].workspace.id]
+      if want and index_of(list, want) then
+        swap_in(list, want)
+      end
       middle = by_id[list[1]]
       for k = 2, #list do
         side[#side + 1] = by_id[list[k]]
@@ -468,6 +493,26 @@ local function selector(ws)
   return ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name)
 end
 
+-- Omarchy loads these files at config startup and uses them to restore each
+-- workspace's selected layout. The stock cycle supports only positive IDs.
+local function persist_mode(ws, mode)
+  local id = tonumber(ws and ws.id)
+  if not id or id < 1 or id ~= math.floor(id) then
+    return false
+  end
+
+  local workspace = tostring(math.floor(id))
+  os.execute("mkdir -p " .. o.shell_quote(mode_state_dir))
+  local file = io.open(mode_state_dir .. "/" .. workspace .. ".lua", "w")
+  if not file then
+    return false
+  end
+
+  file:write('o.workspace_mode({ workspace = "', workspace, '", mode = "', mode, '" })\n')
+  file:close()
+  return true
+end
+
 for ws in pairs(read_state()) do
   hl.workspace_rule({ workspace = ws, layout = LAYOUT })
 end
@@ -496,8 +541,9 @@ local function stage_focused()
   end
 end
 
--- Thumbnails must not grab focus just because the mouse passes over them,
--- or a later click on them wouldn't register as a new focus. They also carry
+-- Local edit: thumbnails take focus when the mouse passes over them, like any
+-- other window (input:follow_mouse). Upstream blocked that so a click could
+-- promote them; promotion is a right click now, so it no longer has to. They carry
 -- the "stage-thumb" tag, which the highlight rules below style. The tag itself
 -- is the source of truth (it survives config reloads, a Lua table wouldn't);
 -- the hover block is always set together with it.
@@ -523,7 +569,7 @@ local function set_thumb(window, is_thumb)
   if not window or not window.stable_id or has_thumb_tag(window) == is_thumb then
     return
   end
-  hl.dispatch(hl.dsp.window.set_prop({ window = window, prop = "no_follow_mouse", value = is_thumb and "1" or "0" }))
+  hl.dispatch(hl.dsp.window.set_prop({ window = window, prop = "no_follow_mouse", value = "0" }))
   tag_window(window, "stage-thumb", is_thumb)
   if not is_thumb and has_tag(window, "stage-hover") then
     tag_window(window, "stage-hover", false)
@@ -620,7 +666,7 @@ end
 local navigating = false
 
 hl.on("window.active", guarded(function(window, reason)
-  if navigating or not window or not window.stable_id or not DELIBERATE[reason] then
+  if navigating or not window or not window.stable_id or not deliberate(reason) then
     return
   end
   if not is_stage(window.workspace) or window.floating then
@@ -652,6 +698,13 @@ hl.timer(guarded(function()
       end
     end
   end
+  -- Local edit: thumbnails made before hover focus was allowed still carry
+  -- no_follow_mouse; give them follow-mouse back.
+  for _, w in ipairs(hl.get_windows()) do
+    if has_thumb_tag(w) then
+      hl.dispatch(hl.dsp.window.set_prop({ window = "address:" .. w.address, prop = "no_follow_mouse", value = "0" }))
+    end
+  end
 end), { timeout = 200, type = "oneshot" })
 
 hl.on("window.move_to_workspace", guarded(function(window)
@@ -674,7 +727,121 @@ function M.promote()
   end
 end
 
--- dwindle -> scrolling -> stage -> dwindle
+-- dwindle -> floating -> scrolling -> stage -> master -> dwindle
+-- Local edits (user request): the big window is the middle one in Stage and
+-- the master in Master.
+--  * Changing layout on a workspace: the focused window, the one being worked
+--    on, takes the big spot as Stage or Master begins, and keeps focus.
+--  * Switching to a Stage or Master workspace: focus goes to its big window.
+-- Layout changes apply after the current call returns, and Stage's slots fill
+-- only when it lays out, so what needs the new layout runs on the next tick.
+
+-- Before Stage lays out: the focused window takes the middle slot.
+local function stage_take_middle(ws)
+  local w = hl.get_active_window()
+  if w and w.stable_id and w.workspace and w.workspace.id == ws.id then
+    want_middle[ws.id] = w.stable_id
+    swap_in(slots_for(ws.id), w.stable_id)
+  end
+end
+
+-- Once Stage has laid out: tag the thumbnails from the filled slots (sooner,
+-- every window, the middle one too, would be marked as one) and, with
+-- focus_middle, focus the middle window. That focus is no promotion.
+local function stage_settle(focus_middle)
+  local ws = hl.get_active_workspace()
+  if ws then
+    want_middle[ws.id] = nil
+  end
+  if not is_stage(ws) then
+    return
+  end
+  local id = (slots[ws.id] or {})[1]
+  local active = hl.get_active_window()
+  for _, w in ipairs(tiled_windows(ws)) do
+    if focus_middle and w.stable_id == id and not (active and active.address == w.address) then
+      navigating = true
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+      navigating = false
+    end
+  end
+  update_thumbs(ws)
+end
+
+local function soon(fn)
+  hl.timer(guarded(fn), { timeout = 1, type = "oneshot" })
+end
+
+-- Master: the focused window becomes the master and keeps focus. focusmaster
+-- tells which window is the master now; swapwithmaster, from the focused
+-- window, puts it there ("master" leaves focus on it). A floating window or
+-- none focused leaves Master as it laid out.
+function M.promote_master()
+  local ws = hl.get_active_workspace()
+  if not ws or ws.special or ws.tiled_layout ~= "master" then
+    return
+  end
+  local f = hl.get_active_window()
+  if not f or f.floating or not f.workspace or f.workspace.id ~= ws.id then
+    return
+  end
+  hl.dispatch(hl.dsp.layout("focusmaster master"))
+  local m = hl.get_active_window()
+  if m and m.address ~= f.address then
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. f.address }))
+    hl.dispatch(hl.dsp.layout("swapwithmaster master"))
+  end
+end
+
+-- Switching workspaces focuses with FOCUS_REASON_WORKSPACE_CHANGE (1 << 11);
+-- a window picked some other way (Alt+Tab, the dock, a click) keeps focus.
+-- Hyprland restores the workspace's last focus first (a workspace change) and
+-- then focuses the picked window, so act only if no focus came after it.
+local WORKSPACE_CHANGE = 1 << 11
+local focus_count = 0
+hl.on("window.active", guarded(function(_, reason)
+  focus_count = focus_count + 1
+  if type(reason) ~= "number" or reason & WORKSPACE_CHANGE == 0 then
+    return
+  end
+  local mine = focus_count
+  soon(function()
+    if focus_count ~= mine then
+      return
+    end
+    local ws = hl.get_active_workspace()
+    if not ws or ws.special then
+      return
+    end
+    if is_stage(ws) then
+      stage_settle(true)
+    elseif ws.tiled_layout == "master" then
+      hl.dispatch(hl.dsp.layout("focusmaster master"))
+    end
+  end)
+end))
+
+-- Local edit: Omarchy's floating mode keeps the tiled layout underneath, so a
+-- workspace floated from scrolling still reports scrolling. Read the saved mode
+-- the way omarchy-hyprland-workspace-layout-current does, so SUPER + L goes
+-- floating -> scrolling there instead of jumping to stage.
+local function omarchy_floating(ws)
+  if not ws or ws.id < 1 then
+    return false
+  end
+  local function saved(name, pattern)
+    local file = io.open(mode_state_dir .. "/" .. name .. ".lua", "r")
+    if not file then
+      return nil
+    end
+    local mode = (file:read("a") or ""):match(pattern)
+    file:close()
+    return mode
+  end
+  local mode = saved(tostring(math.floor(ws.id)), 'mode = "(%a+)"') or saved("default", 'default = "(%a+)"')
+  return mode == "floating"
+end
+
 function M.cycle()
   local ws = hl.get_active_workspace()
   if not ws or ws.special then
@@ -684,26 +851,126 @@ function M.cycle()
   local set = read_state()
   local key = selector(ws)
 
-  if ws.tiled_layout == "scrolling" then
+  if ws.tiled_layout == "scrolling" and not omarchy_floating(ws) then
     set[key] = true
     write_state(set)
+    stage_take_middle(ws)
     hl.workspace_rule({ workspace = key, layout = LAYOUT })
-    update_thumbs(ws)
-    hl.exec_cmd("omarchy-notification-send -g " .. STAGE_ICON .. " 'Workspace layout set to stage'")
+    -- Local edit: no "layout set to stage" notification.
+    soon(function() stage_settle(false) end)
     return
   end
 
   if ws.tiled_layout == LAYOUT then
+    -- Named workspaces are not supported by Omarchy's saved-layout cycle.
+    -- Keep the old behavior there rather than dropping their Stage state.
+    if ws.id <= 0 then
+      return
+    end
+
+    -- Leave Stage and enter Hyprland's native Master layout. Save the Omarchy
+    -- mode too, so the next press and a config reload both see Master.
     set[key] = nil
     write_state(set)
     for _, w in ipairs(tiled_windows(ws)) do
       set_thumb(w, false)
       show_full({ window = w })
     end
+
+    o.workspace_mode({ workspace = key, mode = "master" })
+    local saved = persist_mode(ws, "master")
+    hl.exec_cmd("omarchy-shell -q omarchy.workspaces refresh")
+    hl.exec_cmd("omarchy-shell -q omarchy.dock refresh")
+    soon(M.promote_master)
+    -- Local edit: only the warning is still sent.
+    if not saved then
+      hl.exec_cmd("omarchy-notification-send -g " .. STAGE_ICON .. " 'Master is active but could not be saved'")
+    end
+    return
   end
 
-  -- From stage or dwindle, Omarchy's toggle does the rest (and remembers it).
+  -- From dwindle, floating, or master, Omarchy's toggle does the rest.
   hl.exec_cmd(OMARCHY_TOGGLE)
+end
+
+-- Local edit: enter Stage straight from any layout (floating, dwindle, master),
+-- for the jun.workspace-layout menu. M.cycle only enters it from scrolling, so
+-- the menu used to switch to scrolling first and the windows animated twice.
+-- Hyprland applies layout changes once this call returns, so the scrolling set
+-- here (which also ends Omarchy's floating mode and is what gets saved) is never
+-- drawn: the windows animate once, into Stage.
+function M.enter_stage()
+  local ws = hl.get_active_workspace()
+  if not ws or ws.special or ws.id <= 0 then
+    return false
+  end
+  if ws.tiled_layout == LAYOUT then
+    return true
+  end
+
+  local key = selector(ws)
+  o.workspace_mode({ workspace = key, mode = "scrolling" })
+  persist_mode(ws, "scrolling")
+
+  local set = read_state()
+  set[key] = true
+  write_state(set)
+  stage_take_middle(ws)
+  hl.workspace_rule({ workspace = key, layout = LAYOUT })
+  soon(function() stage_settle(false) end)
+  return true
+end
+
+-- Local edit: leave Stage straight for another layout (Omarchy's names:
+-- dwindle, scrolling, master or floating), in one call so the windows move
+-- once. Going through Master first (the cycle's way out) moved them twice.
+-- The thumbnails are turned back into plain windows first. For floating, Omarchy
+-- reads every window's spot before floating any of them, so the arrangement is
+-- kept: the middle window floats big in the middle and the thumbnails small at
+-- the sides; the tiled layout underneath becomes scrolling, Stage's own way in,
+-- so nothing reports Stage any more. Into a tiled layout the focused window
+-- then takes that layout's main spot, as on every layout change.
+function M.leave_stage(mode)
+  local ws = hl.get_active_workspace()
+  if not is_stage(ws) or ws.id <= 0 then
+    return false
+  end
+  if mode ~= "dwindle" and mode ~= "scrolling" and mode ~= "master" and mode ~= "floating" then
+    return false
+  end
+
+  local key = selector(ws)
+  local set = read_state()
+  set[key] = nil
+  write_state(set)
+  want_middle[ws.id] = nil
+  for _, w in ipairs(tiled_windows(ws)) do
+    set_thumb(w, false)
+    show_full({ window = w })
+  end
+
+  o.workspace_mode({ workspace = key, mode = mode })
+  if mode == "floating" then
+    hl.workspace_rule({ workspace = key, layout = "scrolling" })
+  end
+  persist_mode(ws, mode)
+  hl.exec_cmd("omarchy-shell -q omarchy.workspaces refresh")
+  hl.exec_cmd("omarchy-shell -q omarchy.dock refresh")
+
+  if mode == "master" then
+    soon(M.promote_master)
+  elseif mode ~= "floating" then
+    soon(function()
+      if _G.jun_layout_promote then
+        _G.jun_layout_promote()
+      end
+    end)
+  end
+  return true
+end
+
+function M.float_in_place()
+  return M.leave_stage("floating")
 end
 
 -- Hyprland's own directional focus only links windows whose edges touch,
@@ -724,7 +991,11 @@ function M.focus(dir)
   return function()
     local ws = stage_focused()
     if not ws then
+      -- Local edit: keyboard navigation never promotes, also from a floating
+      -- window onto a Stage workspace (a dispatched focus now counts).
+      navigating = true
       hl.dispatch(hl.dsp.focus({ direction = dir }))
+      navigating = false
       return
     end
 
@@ -879,22 +1150,84 @@ end
 -- (its address) or off all of them (""). Hyprland has no hover event for Lua.
 -- Every window on the workspace is brought in line, so a highlight left over
 -- from before a config reload is cleared too.
-function M.hover(address)
-  local ws = hl.get_active_workspace()
-  if not is_stage(ws) then
-    return
-  end
+-- Local edit: right click a thumbnail to swap it into the middle (and focus
+-- it). The right button is taken only while the mouse is over a thumbnail, so
+-- everywhere else right clicks reach the apps (context menus) as usual.
+local function thumbnail_at(ws, x, y)
+  local list = slots_for(ws.id)
   for _, w in ipairs(tiled_windows(ws)) do
-    local want = address ~= "" and w.address == address and has_thumb_tag(w)
-    if has_tag(w, "stage-hover") ~= want then
-      tag_window(w, "stage-hover", want)
+    if w.stable_id ~= list[1] and x >= w.at.x and x < w.at.x + w.size.x
+      and y >= w.at.y and y < w.at.y + w.size.y then
+      return w
     end
   end
 end
 
-hl.unbind("SUPER + L")
-o.bind("SUPER + L", "Cycle workspace layout (dwindle, scrolling, stage)", guarded(M.cycle))
-o.bind("SUPER + Z", "Stage: swap focused thumbnail into the middle", guarded(M.promote))
+function M.right_click()
+  local ws = hl.get_active_workspace()
+  local pos = hl.get_cursor_pos()
+  local w = ws and pos and is_stage(ws) and thumbnail_at(ws, pos.x, pos.y)
+  if not w then
+    return
+  end
+  swap_and_flash(ws, slots_for(ws.id), w.stable_id)
+  navigating = true
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+  navigating = false
+  relayout_soon()
+end
+
+local right_click_bound = false
+local function take_right_click(on)
+  if on == right_click_bound then
+    return
+  end
+  if on then
+    hl.bind("mouse:273", guarded(M.right_click))
+  else
+    hl.unbind("mouse:273")
+  end
+  right_click_bound = on
+end
+
+function M.hover(address)
+  local ws = hl.get_active_workspace()
+  if not is_stage(ws) then
+    take_right_click(false)
+    return
+  end
+  local over_thumb = false
+  for _, w in ipairs(tiled_windows(ws)) do
+    local want = address ~= "" and w.address == address and has_thumb_tag(w)
+    if want then
+      over_thumb = true
+    end
+    if has_tag(w, "stage-hover") ~= want then
+      tag_window(w, "stage-hover", want)
+    end
+  end
+  take_right_click(over_thumb)
+end
+
+-- Local edit: SUPER + L and SUPER + ALT + L are bound in
+-- ~/.config/hypr/bindings.lua to the jun.workspace-layout plugin's
+-- layout-cycle.sh, which steps through the layouts in its menu's order (Float,
+-- Master, Scroll, Stage, Tile). M.cycle stays for that plugin's fallbacks.
+-- Local edit: SUPER + RETURN swaps a focused thumbnail into the middle. With
+-- anything else focused it opens a terminal, as Omarchy's own SUPER + RETURN
+-- does (default/hypr/bindings/applications.lua). Was SUPER + Z, then
+-- SUPER + PAGE_UP.
+local launch_terminal = o.launch_terminal()
+function M.enter()
+  local w = hl.get_active_window()
+  if w and stage_focused() and has_thumb_tag(w) then
+    M.promote()
+  else
+    launch_terminal()
+  end
+end
+o.rebind("SUPER + RETURN", "Terminal (Stage: swap focused thumbnail into the middle)", guarded(M.enter))
+
 
 for _, k in ipairs({
   { "SUPER", -100, 100, "" },

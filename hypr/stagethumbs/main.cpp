@@ -19,13 +19,15 @@
 #define WLR_USE_UNSTABLE
 
 #include <hyprland/src/plugins/PluginAPI.hpp>
-#include <hyprland/src/desktop/view/Window.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/WLSurface.hpp>
-#include <hyprland/src/desktop/Workspace.hpp>
+#include <hyprland/src/workspace/HLWorkspace.hpp>
+#include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/layout/space/Space.hpp>
 #include <hyprland/src/layout/algorithm/Algorithm.hpp>
 #include <hyprland/src/layout/supplementary/WorkspaceAlgoMatcher.hpp>
 #include <hyprland/src/render/pass/SurfacePassElement.hpp>
+#include <hyprland/src/render/Context.hpp>
 #include <hyprland/src/render/ElementRenderer.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
@@ -53,7 +55,7 @@ static const std::string                       LAYOUT  = "lua:stage";
 // window address -> size the app is told it has
 static std::unordered_map<uintptr_t, Vector2D> g_full;
 
-static CFunctionHook*                          g_hkReportSize = nullptr;
+static CFunctionHook*                          g_hkSendSize   = nullptr;
 static CFunctionHook*                          g_hkUV         = nullptr;
 static CFunctionHook*                          g_hkTexBox     = nullptr;
 static CFunctionHook*                          g_hkFocus      = nullptr;
@@ -78,17 +80,20 @@ static std::optional<Vector2D> fullSize(const CWindow* w) {
     if (it == g_full.end())
         return std::nullopt;
 
-    if (w->m_isFloating || w->m_isX11)
+    if (w->isFloating() || w->backend().isX11())
         return std::nullopt;
 
     const auto& ws = w->m_workspace;
-    if (!ws || !ws->m_space || !ws->m_space->algorithm() || !ws->m_space->algorithm()->tiledAlgo())
+    if (!ws)
+        return std::nullopt;
+    const auto space = ws->space();
+    if (!space || !space->algorithm() || !space->algorithm()->tiledAlgo())
         return std::nullopt;
 
     if (Fullscreen::controller()->isFullscreen(w->m_self.lock()))
         return std::nullopt;
 
-    if (Layout::Supplementary::algoMatcher()->getNameForTiledAlgo(ws->m_space->algorithm()->tiledAlgo().get()) != LAYOUT)
+    if (Layout::Supplementary::algoMatcher()->getNameForTiledAlgo(space->algorithm()->tiledAlgo().get()) != LAYOUT)
         return std::nullopt;
 
     return it->second;
@@ -116,11 +121,20 @@ static std::optional<Vector2D> shrink(const CWindow* w) {
 
 // --- size reported to the app ----------------------------------------------
 
-typedef Vector2D (*realToReportSizeFn)(CWindow*);
-static Vector2D hkRealToReportSize(CWindow* self) {
-    if (const auto full = fullSize(self))
-        return *full;
-    return ((realToReportSizeFn)g_hkReportSize->m_original)(self);
+typedef void (*sendWindowSizeFn)(Layout::CWindowTarget*, bool);
+static void hkSendWindowSize(Layout::CWindowTarget* self, bool force) {
+    const auto window = self ? self->window() : nullptr;
+    if (window) {
+        if (const auto full = fullSize(window.get())) {
+            const auto monitor = window->m_monitor.lock();
+            if (monitor) {
+                const auto pos = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+                window->backend().configure(CBox{pos.x, pos.y, full->x, full->y}, monitor, force);
+                return;
+            }
+        }
+    }
+    ((sendWindowSizeFn)g_hkSendSize->m_original)(self, force);
 }
 
 // --- drawing ---------------------------------------------------------------
@@ -128,10 +142,10 @@ static Vector2D hkRealToReportSize(CWindow* self) {
 // Hyprland crops a buffer that is larger than its window instead of scaling
 // it. For thumbnails, show the whole buffer (respecting any viewport crop the
 // app asked for) so it gets squeezed into the box.
-typedef void (*calcUVFn)(Render::IElementRenderer*, PHLWINDOW, SP<CWLSurfaceResource>, PHLMONITOR, bool, const Vector2D&, const Vector2D&, bool);
-static void hkCalculateUVForSurface(Render::IElementRenderer* self, PHLWINDOW window, SP<CWLSurfaceResource> surface, PHLMONITOR monitor, bool main, const Vector2D& projSize,
-                                    const Vector2D& projSizeUnscaled, bool fixMisaligned) {
-    ((calcUVFn)g_hkUV->m_original)(self, window, surface, monitor, main, projSize, projSizeUnscaled, fixMisaligned);
+typedef void (*calcUVFn)(Render::IElementRenderer*, Render::CRenderContext&, PHLWINDOW, SP<CWLSurfaceResource>, PHLMONITOR, bool, const Vector2D&, const Vector2D&, bool);
+static void hkCalculateUVForSurface(Render::IElementRenderer* self, Render::CRenderContext& ctx, PHLWINDOW window, SP<CWLSurfaceResource> surface, PHLMONITOR monitor, bool main,
+                                    const Vector2D& projSize, const Vector2D& projSizeUnscaled, bool fixMisaligned) {
+    ((calcUVFn)g_hkUV->m_original)(self, ctx, window, surface, monitor, main, projSize, projSizeUnscaled, fixMisaligned);
 
     if (!window || !surface || !fullSize(window.get()))
         return;
@@ -146,7 +160,7 @@ static void hkCalculateUVForSurface(Render::IElementRenderer* self, PHLWINDOW wi
         }
     }
 
-    auto& rd = g_pHyprRenderer->m_renderData;
+    auto& rd = ctx.m_data;
     if (uvTL == Vector2D{0, 0} && uvBR == Vector2D{1, 1}) {
         rd.primarySurfaceUVTopLeft     = {-1, -1};
         rd.primarySurfaceUVBottomRight = {-1, -1};
@@ -322,7 +336,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (__hyprland_api_get_hash() != std::string{__hyprland_api_get_client_hash()})
         throw std::runtime_error("stagethumbs: built for a different Hyprland version, rebuild it (make -C ~/.config/hypr/stagethumbs)");
 
-    g_hkReportSize = hook("realToReportSize", "CWindow::realToReportSize", (void*)&hkRealToReportSize);
+    g_hkSendSize   = hook("sendWindowSize", "CWindowTarget::sendWindowSize", (void*)&hkSendWindowSize);
     g_hkUV         = hook("calculateUVForSurface", "IElementRenderer::calculateUVForSurface", (void*)&hkCalculateUVForSurface);
     g_hkTexBox     = hook("getTexBox", "CSurfacePassElement::getTexBox", (void*)&hkGetTexBox);
     g_hkFocus      = hook("setPointerFocus", "CSeatManager::setPointerFocus", (void*)&hkSetPointerFocus);
@@ -344,7 +358,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_hoverReport.reset(); // drop pending reports before our code is unloaded
     g_altReport.reset();
     g_full.clear();
-    for (auto* h : {g_hkReportSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage}) {
+    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage}) {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }

@@ -19,20 +19,21 @@ the current middle window, and nothing else moves.
 
 ## Keys
 
-Stage is added as a third step to Omarchy's layout toggle. Other workspaces
-keep Omarchy's normal bindings.
+Stage and Master extend Omarchy's layout cycle. Other workspaces keep Omarchy's
+normal bindings.
 
 | Key | Action |
 |---|---|
-| `SUPER + L` | Cycle the workspace layout: dwindle → scrolling → stage → dwindle |
-| Click a thumbnail | Swap it into the middle |
+| `SUPER + L` | Cycle the workspace layout: dwindle → floating → scrolling → stage → master → dwindle |
+| Hover or click a thumbnail | Focus it (it stays where it is) |
+| Right-click a thumbnail | Swap it into the middle |
 | `ALT + TAB` / `ALT + SHIFT + TAB` | Switcher: hold `ALT` and tap `TAB` to move the highlight across the thumbnails (the left side first, inner column top to bottom, then the right side; `SHIFT` goes back), release `ALT` to open the highlighted one |
 | `SUPER + arrows` | Move focus without moving anything (you can type into a thumbnail) |
-| `SUPER + Z` | Swap the focused thumbnail into the middle |
+| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused it opens a terminal, as usual) |
 | `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (`ALT`: a little, `CTRL`: a lot). Thumbnails resize to use the space that's left |
 
-Which workspaces are in stage mode and how wide their middle window is are
-remembered across reloads and logins.
+Which workspaces are in Stage or Master mode and how wide a Stage workspace's
+middle window is are remembered across reloads and logins.
 
 ## Requirements
 
