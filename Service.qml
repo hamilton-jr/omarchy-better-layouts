@@ -89,8 +89,9 @@ Item {
     // Badges on Stage thumbnails whose AI agent finished or asks something.
     AgentBadges {}
 
-    // A close button in the top-right corner of windows outside Float.
-    CloseButtons {}
+    // Title-bar buttons (minimize, maximize, float, close) on hover in the
+    // top-right corner of windows outside Float.
+    WindowButtons {}
 
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.
