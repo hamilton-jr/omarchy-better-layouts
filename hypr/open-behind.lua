@@ -1,0 +1,164 @@
+-- Open behind: on a workspace where it is on, a new window opens behind the
+-- one you're in instead of taking its place. It doesn't get focus, and it
+-- stays off the layout's main spot:
+--
+--   Stage   it becomes the first thumbnail (stage.lua places it)
+--   Master  it joins the stack; the master stays the master
+--   Scroll  its column goes before yours, which stays on screen
+--   Tile    it takes the right / bottom half of your window's split
+--   Float   it opens behind your window
+--
+-- Dialogs (modal windows, and the file pickers and other portal windows)
+-- still open in front, with focus. Each workspace has its own setting, kept
+-- in ~/.local/state/hypr-stage/open-behind; more-layouts.lua binds the
+-- toggle (SUPER + END by default) to the focused workspace.
+
+local M = {}
+
+local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/hypr-stage"
+local state_file = state_dir .. "/open-behind"
+
+-- workspace id -> true while open behind is on there
+local on = {}
+-- workspace id -> its window rule (rules can be turned off, not removed)
+local rules = {}
+
+do
+  local file = io.open(state_file, "r")
+  if file then
+    for line in file:lines() do
+      local id = tonumber(line:match("^%s*(%d+)%s*$"))
+      if id and id > 0 then
+        on[id] = true
+      end
+    end
+    file:close()
+  end
+end
+
+local function save()
+  os.execute("mkdir -p '" .. state_dir .. "'")
+  local ids = {}
+  for id in pairs(on) do
+    ids[#ids + 1] = id
+  end
+  table.sort(ids)
+  local file = io.open(state_file, "w")
+  if not file then
+    return
+  end
+  for _, id in ipairs(ids) do
+    file:write(id, "\n")
+  end
+  file:close()
+end
+
+-- The rule that keeps focus off a new window on the workspace. A named rule
+-- is updated in place when it is made again, so one per workspace.
+local function set_rule(id, enabled)
+  local rule = rules[id]
+  if not rule then
+    if not enabled then
+      return
+    end
+    rule = hl.window_rule({
+      name = "better-layouts-open-behind-" .. id,
+      match = {
+        workspace = tostring(id),
+        modal = false,
+        class = "negative:^(xdg-desktop-portal.*)$",
+      },
+      no_initial_focus = true,
+    })
+    rules[id] = rule
+  end
+  rule:set_enabled(enabled)
+end
+
+for id in pairs(on) do
+  set_rule(id, true)
+end
+
+function M.is_on(id)
+  return on[id] == true
+end
+
+-- SUPER + END: switch the focused workspace between the two. Nothing for the
+-- scratchpad and other special workspaces.
+function M.toggle()
+  local ws = hl.get_active_workspace()
+  if not ws or ws.special or not ws.id or ws.id <= 0 then
+    return
+  end
+  local id = ws.id
+  on[id] = (not on[id]) or nil
+  set_rule(id, on[id] == true)
+  save()
+  hl.dispatch(hl.dsp.event("better-layouts:open-behind"))
+end
+
+local function is_tiled(w)
+  return w and w.mapped ~= false and not w.floating
+end
+
+-- The master before a new window arrives: in Master a new window always
+-- takes the master's place, so the one that had it is noted and put back.
+local master_before = {}
+
+local function biggest_tiled(ws, except)
+  local best, best_area
+  for _, w in ipairs(hl.get_workspace_windows(tostring(ws.id))) do
+    if w.address ~= except and is_tiled(w) and w.size then
+      local area = w.size.x * w.size.y
+      if not best or area > best_area then
+        best, best_area = w, area
+      end
+    end
+  end
+  return best
+end
+
+hl.on("window.open_early", function(window)
+  local ws = window and window.workspace
+  if not ws or not on[ws.id] or ws.tiled_layout ~= "master" then
+    return
+  end
+  local master = biggest_tiled(ws, window.address)
+  master_before[ws.id] = master and master.address or nil
+end)
+
+hl.on("window.open", function(window)
+  local ws = window and window.workspace
+  if not ws or not on[ws.id] then
+    return
+  end
+  local prev_master = master_before[ws.id]
+  master_before[ws.id] = nil
+  local active = hl.get_active_window()
+  -- Focus went to the new window (a dialog) or is on another workspace.
+  if not active or active.address == window.address or not active.workspace or active.workspace.id ~= ws.id then
+    return
+  end
+
+  if window.floating then
+    -- Float: back in front goes your window, the new one right behind it.
+    if active.floating then
+      hl.dispatch(hl.dsp.window.bring_to_top())
+    end
+    return
+  end
+  if active.floating then
+    return
+  end
+
+  if ws.tiled_layout == "scrolling" then
+    -- Hyprland put the new column right after yours; swap the two.
+    hl.dispatch(hl.dsp.layout("swapcol r"))
+  elseif ws.tiled_layout == "master" then
+    if prev_master and prev_master ~= window.address then
+      hl.dispatch(hl.dsp.window.swap({ window = "address:" .. window.address, target = "address:" .. prev_master }))
+    end
+  end
+end)
+
+return M

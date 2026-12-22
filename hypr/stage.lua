@@ -200,7 +200,7 @@ local function swap_in(list, id)
 end
 
 -- Make the slot list match the windows that are actually there.
-local function sync(list, windows, focused_id)
+local function sync(list, windows, focused_id, ws_id)
   local present = {}
   for _, w in ipairs(windows) do
     present[w.stable_id] = true
@@ -264,9 +264,19 @@ local function sync(list, windows, focused_id)
     return
   end
 
+  -- Changed from Stage: with open behind on (open-behind.lua), a new window
+  -- that didn't take focus becomes the first thumbnail; the one there moves
+  -- to the end, so no other window changes place.
+  local behind = ws_id and _G.better_layouts and _G.better_layouts.open_behind
+    and _G.better_layouts.open_behind.is_on(ws_id)
   for _, w in ipairs(windows) do
     if not index_of(list, w.stable_id) then
-      list[#list + 1] = w.stable_id
+      if behind and #list >= 2 and w.stable_id ~= focused_id then
+        list[#list + 1] = list[2]
+        list[2] = w.stable_id
+      else
+        list[#list + 1] = w.stable_id
+      end
     end
   end
 end
@@ -491,7 +501,7 @@ hl.layout.register("stage", {
           seen[w.stable_id] = true
         end
       end
-      sync(list, all, active and active.stable_id)
+      sync(list, all, active and active.stable_id, ws.id)
       local want = want_middle[ws.id]
       if want and index_of(list, want) then
         swap_in(list, want)
@@ -785,6 +795,14 @@ hl.on("window.active", guarded(function(window, reason)
 end))
 
 hl.on("window.close", guarded(relayout_soon))
+
+-- Changed from Stage: a window that opens without focus (open behind) gets no
+-- focus event, so its thumbnail look is set here.
+hl.on("window.open", guarded(function(window)
+  if window and is_stage(window.workspace) then
+    relayout_soon()
+  end
+end))
 
 hl.on("window.destroy", guarded(function(window)
   show_full({ window = window })

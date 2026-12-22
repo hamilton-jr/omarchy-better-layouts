@@ -18,6 +18,8 @@ floating and scrolling).
 - **AI agent badges**: a window off the main spot shows when its AI agent
   (Claude Code, Codex, Pi) is done or needs you.
 - Keys to close, minimize or bring back the workspace's other windows.
+- **Open behind**: on a workspace of your choice, new windows open behind the
+  one you're in instead of taking its place.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -156,6 +158,7 @@ of Hyprland while a badge is due.
 | `SUPER + DELETE` | Close every other window on the workspace, keeping the focused one |
 | `SUPER + PAGE_DOWN` | Minimize every other window on the workspace to the dock |
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
+| `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
@@ -163,7 +166,7 @@ menu key again to close it, and typing filters the list. With Better Layouts
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
 
-The last three work in every layout. They do nothing when the focus is not on
+`SUPER + DELETE`, `SUPER + PAGE_DOWN` and `SUPER + PAGE_UP` work in every layout. They do nothing when the focus is not on
 the workspace (for example on the scratchpad), so a whole workspace is never
 emptied by accident. Minimizing uses Omarchy's own minimize, so each window
 can also come back one at a time from the dock; with the dock turned off,
@@ -173,6 +176,31 @@ focus where it is; in Stage they come back as thumbnails.
 
 The keys for Stage's thumbnails are under [Stage](#stage). To change the
 layout keys, see [Configuration](#configuration).
+
+### Open behind
+
+Normally a new window takes the main spot and the focus, and the window you
+were in moves aside. With open behind on, a new window opens behind the one
+you're in: it doesn't get the focus, and it stays off the main spot, so you
+keep working where you were. Handy for something to look at later, such as a
+long build in a terminal or a page that is still loading.
+
+`SUPER + END` turns it on or off for the focused workspace; each workspace
+keeps its own setting, across restarts, in
+`~/.local/state/hypr-stage/open-behind`. With Better Layouts Widget on the
+bar, a workspace with open behind on shows an extra icon after the layout's
+name.
+
+| Layout | A new window with open behind on |
+|---|---|
+| Stage | Becomes the first thumbnail (the one there moves to the end); the middle keeps your window |
+| Master | Joins the stack; the master stays the same |
+| Scroll | Its column goes before yours, which stays on screen |
+| Tile | Takes half of your window's place, to the right or below (Hyprland's `dwindle:force_split = 2`, Omarchy's default) |
+| Float | Opens behind your window |
+
+Dialogs still open in front, with the focus: modal windows, such as an app's
+confirmations, and portal windows, such as the file chooser.
 
 ## Configuration
 
@@ -192,6 +220,7 @@ without it, the keys are the defaults below. After changing it, run
 | `close_others` | `SUPER + DELETE` | Close the workspace's other windows | none, the key is free in Omarchy |
 | `minimize_others` | `SUPER + PAGE_DOWN` | Minimize the workspace's other windows | none, the key is free in Omarchy |
 | `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
+| `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key
@@ -341,6 +370,7 @@ a script that is gone, so run
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
+| `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
