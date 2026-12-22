@@ -3,9 +3,8 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 
-// One AI agent badge. The same file is in More Layouts (badges on windows) and
-// in the Workspace Control edits (badges on workspace numbers), so both look
-// alike: a Nerd Font icon in a theme colour, outlined in the theme's
+// One AI agent badge, the same on a window and on a bar (a copy of this file
+// can draw badges on workspace numbers): a Nerd Font icon in a theme colour, outlined in the theme's
 // background so it reads on any window or bar colour underneath.
 //   blocked   "!"  waiting for a permission  the theme's warning colour
 //   question  "?"  the agent asked something the theme's accent

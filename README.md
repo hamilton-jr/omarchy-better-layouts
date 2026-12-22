@@ -121,11 +121,24 @@ yellow), `?` in its accent, ✓ in its green (from its `colors.toml`).
 
 Floating windows get badges in the other layouts.
 
-The badges read the agents' states from
-`~/.local/state/omarchy/workspace-control-agents.json`, which hooks in the
-agents write (keyed by the address of the agent's window). Without that file
-there are no badges. Nothing polls: the file is watched, and window positions
-are only asked of Hyprland while a badge is due.
+The agents tell their state through hooks, which you add once:
+
+```bash
+~/.config/omarchy/plugins/hamilton-jr.more-layouts/hooks/install-agent-hooks.py
+```
+
+It adds hooks to Claude Code (`~/.claude/settings.json`) and Codex
+(`~/.codex/hooks.json`), and links an extension into Pi
+(`~/.pi/agent/extensions/more-layouts.ts`), for the agents you have. Your
+other hooks and extensions stay as they are, and each settings file is first
+copied to `<file>.more-layouts-backup`. Then restart the agents. Run it again
+with `--remove` to take the hooks out; the uninstall script does that too.
+Without the hooks there are no badges, and nothing else changes.
+
+The hooks write each agent's state to `~/.local/state/omarchy/ai-agents.json`
+(keyed by the address of the agent's window), which a bar widget can read as
+well. Nothing polls: the file is watched, and window positions are only asked
+of Hyprland while a badge is due.
 
 ## Keys
 
@@ -293,7 +306,8 @@ is in `hypr/stagethumbs/build.log`.
 
 The script:
 
-1. takes the line out of `hyprland.lua`;
+1. takes the line out of `hyprland.lua`, and the AI agent hooks out of the
+   agents' settings;
 2. removes the plugin with `omarchy plugin remove` (pass `--yes` to skip its
    confirmation);
 3. reloads Hyprland, so the layouts and keys are gone and Omarchy's own keys
@@ -305,7 +319,9 @@ Stage workspaces again. The thumbnails plugin stays loaded, idle, until you
 log out.
 
 Running `omarchy plugin remove hamilton-jr.more-layouts` on its own does the
-same, except for `--purge`.
+same, except for `--purge` and the agent hooks: those would be left calling
+a script that is gone, so run
+`hooks/install-agent-hooks.py --remove` first.
 
 ## How it works
 
@@ -313,6 +329,7 @@ same, except for `--purge`.
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load More Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
+| `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-more-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads More Layouts while the plugin is enabled |
 | `hypr/more-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |

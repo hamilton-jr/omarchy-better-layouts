@@ -4,7 +4,8 @@
 #   ./uninstall.sh [--yes] [--purge]
 #
 # 1. Takes the plugin's preload line out of ~/.config/hypr/hyprland.lua (the
-#    plugin also does this itself when it is disabled or removed).
+#    plugin also does this itself when it is disabled or removed), and the AI
+#    agent hooks out of Claude Code's, Codex's and Pi's settings.
 # 2. Removes the plugin with `omarchy plugin remove`, which disables it first;
 #    --yes is passed on to skip its confirmation.
 # 3. Reloads Hyprland, so the layouts and their keys are gone. The thumbnails
@@ -34,6 +35,9 @@ done
 
 bash "$here/hypr/service.sh" unpreload
 echo "Removed the preload line from ~/.config/hypr/hyprland.lua."
+
+python3 "$here/hooks/install-agent-hooks.py" --remove || true
+echo "Removed the AI agent hooks, if they were there."
 
 if [[ -e $HOME/.config/omarchy/plugins/$ID ]]; then
   omarchy plugin remove "$ID" "${yes[@]}"

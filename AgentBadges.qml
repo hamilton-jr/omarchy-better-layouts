@@ -15,8 +15,8 @@ import Quickshell.Wayland
 // Scroll, the biggest window in Tile and Master. Floating windows have no main
 // spot, so they get badges, except in Float, where no window gets one.
 //
-// Agent states come from the file the Workspace Control plugin's agent hooks
-// write (Claude Code, Codex, Pi), keyed by window address. Which reports were
+// Agent states come from ~/.local/state/omarchy/ai-agents.json, which the
+// hooks in hooks/ write (Claude Code, Codex, Pi), keyed by window address. Which reports were
 // already seen (the window had focus after them) is kept in
 // ~/.local/state/hypr-stage/agent-seen.json, so badges don't come back after
 // a shell restart.
@@ -282,7 +282,7 @@ Item {
 
     FileView {
         id: agentFile
-        path: badges.stateHome + "/omarchy/workspace-control-agents.json"
+        path: badges.stateHome + "/omarchy/ai-agents.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
