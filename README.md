@@ -29,16 +29,17 @@ floating and scrolling).
   size.
 - **Semi**: a workspace with tiled windows and windows you let loose; the
   widget names it so on the bar.
-- **Minimized loose windows** wait as small tabs in the bottom-right corner; a
-  click brings one back to the middle.
+- **Minimized loose windows** shrink into small tabs in the bottom-right
+  corner; a click grows one back out to the middle.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
 thumbnails and the Master step to Omarchy. See
 [Changes from Stage](#changes-from-stage).
 
-Better Layouts puts nothing on the bar. For the current layout on the bar, and a
-layout menu under it that you can drive from the keyboard, add the optional
+Better Layouts puts nothing on the bar. For the current layout on the bar (or
+Semi), an icon for which way new windows open, and a layout menu under it that
+you can drive from the keyboard, add the optional
 [Better Layouts Widget](https://github.com/<you>/omarchy-better-layouts-widget)
 plugin too. Its README is the full guide to the layout keys and menus.
 
@@ -115,7 +116,8 @@ workspace stays in Float, so new windows would still open floating. When you
 tile the last floating window, or close it and only tiled windows are left,
 Better Layouts switches the workspace to the tiled layout those windows are
 in: Tile, or Master or Scroll when the workspace was floated from one of them.
-The bar says so, new windows open tiled, and the windows stay where they are.
+Better Layouts Widget says so on the bar, new windows open tiled, and the
+windows stay where they are.
 An empty workspace stays in Float.
 
 ### Floating a window outside Float
@@ -142,7 +144,9 @@ A workspace is **Semi** while some of its windows are tiled and some float
 because you let them: with `SUPER + T` or the window buttons in Tile, Scroll,
 Master or Stage, or by tiling some windows of a Float workspace. Dialogs and
 apps that float on their own account (a file picker, a popup) don't count,
-nor do minimized windows.
+nor do minimized windows: a loose window minimized into its
+[tab](#minimized-loose-windows) leaves the workspace, so minimizing the last
+loose one ends Semi, and bringing it back from its tab starts it again.
 
 Semi is a state, not a layout you can pick: Better Layouts Widget shows
 **Semi** on the bar in place of the layout's name, and nothing else changes.
@@ -482,9 +486,12 @@ The script:
    are back.
 
 Pass `--purge` to also delete the settings file and the saved Stage state
-(`~/.local/state/hypr-stage`). Without `--purge`, a reinstall finds your
-Stage workspaces again. The thumbnails plugin stays loaded, idle, until you
-log out.
+(`~/.local/state/hypr-stage`, with the open behind settings and the badges
+already seen); workspaces left in Stage then come back in Scroll. Without
+`--purge`, a reinstall finds your Stage workspaces again. The agents' states
+(`~/.local/state/omarchy/ai-agents.json`) stay either way, as other bar
+widgets may read them; delete the file by hand if nothing else does. The
+thumbnails plugin stays loaded, idle, until you log out.
 
 Running `omarchy plugin remove hamilton-jr.better-layouts` on its own does the
 same, except for `--purge` and the agent hooks: those would be left calling
@@ -517,6 +524,8 @@ a script that is gone, so run
 | `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the widget's right click) |
 | `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
+| `scripts/quiet/omarchy-notification-send` | Stands in for Omarchy's notifier during a layout change: drops the "layout set" notice, passes the warnings on |
+| `uninstall.sh` | The [uninstall](#uninstall) script |
 
 To tune Stage, edit the `cfg` table at the top of `hypr/stage.lua`, then run
 `hyprctl reload`. It holds the middle window's aspect and its min/max share
@@ -578,8 +587,8 @@ And these, which Stage has nothing like:
 - [Semi](#semi): a workspace with tiled and loose windows is named so on the
   widget.
 - [Minimized loose windows](#minimized-loose-windows) wait as tabs in the
-  bottom-right corner, and `SUPER + INSERT` turns minimized tiled windows
-  into loose ones.
+  bottom-right corner, shrinking into them and growing back out, and
+  `SUPER + INSERT` turns minimized tiled windows into loose ones.
 - [AI agent badges](#ai-agent-badges) for Claude Code, Codex and Pi, with
   their hooks.
 
