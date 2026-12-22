@@ -10,7 +10,8 @@ layout menu under it that you can drive from the keyboard.
 
 On a workspace where Better Layouts' open behind is on (`SUPER + END`: new
 windows open behind the one you're in), an icon follows the layout's name,
-and the tooltip says so.
+and the tooltip says so. A right click on the widget turns open behind on or
+off for the workspace, like `SUPER + END`.
 
 Better Layouts' README explains the layouts themselves. This one is the guide to
 the keys and menus that change them.
@@ -40,6 +41,7 @@ tooltip says Better Layouts is needed.
 | `XF86Display` | Next layout | no |
 | `SUPER + SHIFT + L` | Open the layout menu | for the widget's menu (see [Which menu opens](#which-menu-opens)) |
 | Click the widget | Open the widget's menu | yes |
+| Right-click the widget | Open behind on or off, on this workspace (as `SUPER + END`) | yes |
 
 These keys belong to Better Layouts, and you can change them (see
 [Changing the keys](#changing-the-keys)). A layout change works the same way

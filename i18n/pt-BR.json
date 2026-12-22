@@ -7,5 +7,7 @@
   "layout.other": "Outro",
   "layout.missing": "Layout",
   "widget.needsBetterLayouts": "Precisa do plugin Better Layouts (hamilton-jr.better-layouts)",
-  "widget.openBehind": "Janelas novas abrem atrás neste workspace"
+  "widget.openBehind": "Janelas novas abrem atrás neste workspace",
+  "widget.openBehindOff": "Botão direito: janelas novas abrem na frente",
+  "widget.openBehindOn": "Botão direito: janelas novas abrem atrás"
 }

@@ -26,6 +26,7 @@ BarWidget {
   readonly property bool opened: menuOpen
 
   readonly property string setScript: root.scripts + "layout-set.sh"
+  readonly property string openBehindScript: root.scripts + "open-behind-toggle.sh"
   // Listed by their shown names in alphabetical order, re-sorted when the
   // language (and so the names) changes.
   readonly property var choices: ["tile", "float", "scroll", "stage", "master"].sort(function(a, b) {
@@ -151,6 +152,23 @@ BarWidget {
     onExited: root.scheduleRefresh()
   }
 
+  // Right click: open behind on or off for this workspace (SUPER + END).
+  Process {
+    id: openBehindProcess
+    command: ["bash", root.openBehindScript]
+  }
+
+  function toggleOpenBehind() {
+    if (root.missing || openBehindProcess.running) return
+    openBehindProcess.running = true
+  }
+
+  // The tooltip is read when the pointer arrives; a right click changes it
+  // under the pointer, so show the new one.
+  onOpenBehindChanged: {
+    if (button.tooltipHovered && root.bar) root.bar.showTooltip(button, button.tooltipText)
+  }
+
   Connections {
     target: Hyprland
 
@@ -262,8 +280,12 @@ BarWidget {
     horizontalMargin: 6
     verticalPadding: 6
     tooltipText: root.missing ? strings.t("widget.needsBetterLayouts")
-      : root.openBehind ? strings.t("widget.openBehind") : ""
-    onPressed: function(mouseButton) { root.toggle() }
+      : root.openBehind ? strings.t("widget.openBehind") + "\n" + strings.t("widget.openBehindOff")
+      : strings.t("widget.openBehindOn")
+    onPressed: function(mouseButton) {
+      if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
+      else root.toggle()
+    }
   }
 
   // A pointer resting where the menu opens must not move the cursor; only a
