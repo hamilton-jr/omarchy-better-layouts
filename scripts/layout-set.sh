@@ -100,6 +100,8 @@ case "$target" in
 esac
 
 omarchy-shell -q omarchy.workspaces refresh || true
+# The windows moved: More Layouts' agent badges look again (AgentBadges.qml).
+hyprctl dispatch 'hl.dsp.event("more-layouts:layout")' >/dev/null 2>&1 || true
 # The cursor hides in the middle of the screen until the mouse moves
 # (hypr/cursor.lua).
 hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true

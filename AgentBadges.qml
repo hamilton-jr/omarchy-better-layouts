@@ -4,10 +4,15 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-// Agent badges on Stage thumbnails: when an AI agent running in a thumbnail
-// window finishes (✓) or asks something (!), a badge sits at the top centre
-// of the thumbnail (where a floating window's title is, clear of corner
-// buttons such as a close button) until that window gets focus.
+// Agent badges: when an AI agent running in a window that isn't in its
+// layout's main spot finishes (✓) or asks something (!), a badge sits at the
+// top centre of the window (where a floating window's title is, clear of
+// corner buttons such as a close button) until that window gets focus.
+//
+// The main spot is the one hypr/focus.lua and hypr/stage.lua use: Stage's
+// middle window (the others are tagged "stage-thumb"), the last column in
+// Scroll, the biggest window in Tile and Master. Floating windows, and every
+// window in Float, have no main spot.
 //
 // Agent states come from the file the Workspace Control plugin's agent hooks
 // write (Claude Code, Codex, Pi), keyed by window address. Which reports were
@@ -16,15 +21,15 @@ import Quickshell.Wayland
 // a shell restart.
 //
 // Nothing polls: the states file is watched, and window positions are asked
-// of Hyprland only while a badge is due, after a window event or after Stage
-// lays out again (its "more-layouts:layout" event).
+// of Hyprland only while a badge is due, after a window event, after Stage
+// lays out again or after a layout change (the "more-layouts:layout" event).
 Item {
     id: badges
 
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
     readonly property int maxAge: 4 * 60 * 60
     readonly property int badgeSize: 24
-    readonly property int inset: 8 // from the thumbnail's top edge
+    readonly property int inset: 8 // from the window's top edge
 
     property var agents: ({})
     property var seen: ({})
@@ -127,7 +132,56 @@ Item {
         return null;
     }
 
-    // Windows with a badge due (thumbnail or not; the badge shows on thumbnails).
+    function tiledOn(workspace) {
+        var list = [];
+        var all = workspace ? workspace.toplevels.values : [];
+        for (var i = 0; i < all.length; i++) {
+            var info = all[i] ? all[i].lastIpcObject : null;
+            if (info && info.mapped !== false && !info.floating && info.at && info.size)
+                list.push(info);
+        }
+        return list;
+    }
+
+    // The address of the window in the workspace's main spot, or "".
+    function mainOf(workspace, layout) {
+        var best = null;
+        var windows = tiledOn(workspace);
+        for (var i = 0; i < windows.length; i++) {
+            var w = windows[i];
+            if (!best) {
+                best = w;
+            } else if (layout === "scrolling") {
+                // the last column; in a column of several, the one used last
+                var col = Math.round(w.at[0]), bestCol = Math.round(best.at[0]);
+                if (col > bestCol || (col === bestCol && Number(w.focusHistoryID) < Number(best.focusHistoryID)))
+                    best = w;
+            } else {
+                // the biggest; on the left and then on top when two are the same size
+                var a = w.size[0] * w.size[1], b = best.size[0] * best.size[1];
+                if (a > b + 1 || (Math.abs(a - b) <= 1 && (w.at[0] < best.at[0] || (w.at[0] === best.at[0] && w.at[1] < best.at[1]))))
+                    best = w;
+            }
+        }
+        return best ? String(best.address) : "";
+    }
+
+    // Whether the window is out of its layout's main spot.
+    function offMain(toplevel) {
+        var info = toplevel ? toplevel.lastIpcObject : null;
+        var workspace = toplevel ? toplevel.workspace : null;
+        if (!info || !workspace)
+            return false;
+        if (info.floating)
+            return true;
+        var layout = workspace.lastIpcObject ? String(workspace.lastIpcObject.tiledLayout || "") : "";
+        if (layout === "lua:stage")
+            return hasTag(info, "stage-thumb");
+        var main = mainOf(workspace, layout);
+        return main !== "" && main !== norm(toplevel.address);
+    }
+
+    // Windows with a badge due (wherever they are; it shows off the main spot).
     readonly property var pending: {
         var list = [];
         var all = Hyprland.toplevels.values;
@@ -143,6 +197,7 @@ Item {
         id: refreshNow
         interval: 30
         onTriggered: {
+            Hyprland.refreshWorkspaces();
             Hyprland.refreshToplevels();
             refreshSettled.restart();
         }
@@ -150,7 +205,10 @@ Item {
     Timer {
         id: refreshSettled
         interval: 450
-        onTriggered: Hyprland.refreshToplevels()
+        onTriggered: {
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshToplevels();
+        }
     }
 
     function refreshSoon() {
@@ -205,11 +263,19 @@ Item {
             readonly property var info: modelData ? modelData.lastIpcObject : null
             readonly property string kind: modelData ? badges.badgeFor(badges.norm(modelData.address)) : ""
             readonly property var targetScreen: badges.screenFor(modelData ? modelData.monitor : null)
+            readonly property var workspace: modelData ? modelData.workspace : null
             // "at"/"size" arrive as array-like lists: check their shape.
-            readonly property bool showable: !!(kind !== "" && badges.hasTag(info, "stage-thumb")
-                && modelData.workspace && modelData.workspace.active
-                && info.at && info.at.length === 2 && info.size && info.size.length === 2
+            readonly property bool placed: !!(info && info.at && info.at.length === 2 && info.size && info.size.length === 2
                 && targetScreen !== null)
+            readonly property int left: placed ? Math.round(info.at[0] + (info.size[0] - badges.badgeSize) / 2 - targetScreen.x) : 0
+            readonly property int top: placed ? Math.round(info.at[1] - targetScreen.y + badges.inset) : 0
+            // Not on a hidden or special workspace, behind a fullscreen
+            // window, or scrolled off the screen.
+            readonly property bool showable: !!(kind !== "" && placed && workspace && workspace.active && workspace.id > 0
+                && !(workspace.hasFullscreen && !(info.fullscreen > 0))
+                && left >= 0 && left + badges.badgeSize <= targetScreen.width
+                && top >= 0 && top + badges.badgeSize <= targetScreen.height
+                && badges.offMain(modelData))
 
             screen: targetScreen
             visible: showable
@@ -224,13 +290,13 @@ Item {
             implicitWidth: badges.badgeSize
             implicitHeight: badges.badgeSize
 
-            // At the thumbnail's top centre.
+            // At the window's top centre.
             anchors {
                 left: true
                 top: true
             }
-            margins.left: showable ? Math.round(info.at[0] + (info.size[0] - badges.badgeSize) / 2 - targetScreen.x) : 0
-            margins.top: showable ? Math.round(info.at[1] - targetScreen.y + badges.inset) : 0
+            margins.left: showable ? left : 0
+            margins.top: showable ? top : 0
 
             Rectangle {
                 anchors.fill: parent
