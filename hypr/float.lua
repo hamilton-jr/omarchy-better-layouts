@@ -15,6 +15,7 @@
 --   hyprctl dispatch '_G.better_layouts.float.toggle()'
 --   hyprctl dispatch '_G.better_layouts.float.on("address:0x...")'
 --   hyprctl dispatch '_G.better_layouts.float.maximize("address:0x...")'
+--   hyprctl dispatch '_G.better_layouts.float.loosen("address:0x...")'
 
 local M = {}
 
@@ -163,6 +164,21 @@ function M.maximize(selector)
     return
   end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = target }))
+end
+
+-- The window buttons' minimize button on a tiled window: it comes loose first,
+-- tagged as let loose, and WindowButtons.qml then minimizes it, so it waits
+-- on the shelf of minimized loose windows (MinimizedShelf.qml) like any loose
+-- window. It isn't placed: it leaves at once, and M.restore puts it at
+-- Float's spot when it comes back.
+function M.loosen(selector)
+  local window = find(selector)
+  if not window or window.floating then
+    return
+  end
+  local target = "address:" .. window.address
+  set_floated(target, true)
+  hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
 end
 
 -- A loose window minimized to the dock, clicked on the shelf of minimized

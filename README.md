@@ -168,8 +168,9 @@ is taken), in front of the others and focused.
   (`decoration:rounding`), following Hyprland's settings when they change.
   They are hidden behind a fullscreen window.
 - The dock still lists the window too, and brings it back the dock's way.
-- Tiled windows minimized get no tab; the dock (or `SUPER + PAGE_UP`) brings
-  them back as before. `SUPER + INSERT` turns the workspace's minimized tiled
+- The window buttons' minimize lets a tiled window float first, so it gets a
+  tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
+  get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before. `SUPER + INSERT` turns the workspace's minimized tiled
   windows into loose ones: they stay minimized, and get a tab each.
 
 ### AI agent badges
@@ -232,7 +233,7 @@ closes again when the pointer leaves it.
 
 | Button | Does |
 |---|---|
-| `−` minimize | Sends the window to the dock |
+| `−` minimize | Lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size |
 | `□` maximize | Lets the window float [as the float button does](#floating-a-window-outside-float), then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it |
 | `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |

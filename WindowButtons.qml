@@ -14,7 +14,8 @@ import qs.Commons as Commons
 // The pointer leaving it closes it again, so only the 30 x 30 corner is ever
 // in the way of the app while nothing is shown.
 //
-//   minimize  to the dock (Omarchy's minimize)
+//   minimize  comes loose, then to the dock (Omarchy's minimize), so it
+//             waits as a tab on the shelf of minimized loose windows
 //   maximize  comes loose as with float, then fills the workspace in front
 //             of the others, with Omarchy's title bar (hypr/float.lua)
 //   float     let it float (SUPER + T); floating, it has Omarchy's title
@@ -169,8 +170,15 @@ Item {
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
                 + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
+        // Comes loose first (hypr/float.lua), then to the dock: it waits as a
+        // tab on the shelf of minimized loose windows. Without a dock Omarchy
+        // doesn't minimize, so then the window stays as it is.
         else if (action === "minimize")
-            Quickshell.execDetached(["omarchy-hyprland-window-minimize", address]);
+            Quickshell.execDetached(["sh", "-c",
+                "[ \"$(omarchy-dock visibility)\" = off ] && exit 0; "
+                + "hyprctl eval \"$2\" >/dev/null; exec omarchy-hyprland-window-minimize \"$1\"",
+                "sh", address,
+                "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end"]);
     }
 
     Timer {
