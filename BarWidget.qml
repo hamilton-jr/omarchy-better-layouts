@@ -127,11 +127,38 @@ BarWidget {
     root.cursor = ((root.cursor + step) % count + count) % count
   }
 
-  function chooseLayout(mode) {
-    root.menuOpen = false
+  // keepOpen (Shift + Enter, Shift + Right, Shift + l) leaves the menu up, so
+  // you can try the layouts one after another.
+  function chooseLayout(mode, keepOpen) {
+    if (!keepOpen) root.menuOpen = false
     if (mode === root.layoutKey || setProcess.running) return
     setProcess.command = ["bash", root.setScript, mode]
     setProcess.running = true
+  }
+
+  // A layout's number in the menu (1 for the first row) applies it at once.
+  function chooseNumber(number) {
+    if (number < 1 || number > root.choices.length) return false
+    root.cursor = number - 1
+    root.chooseLayout(root.choices[number - 1])
+    return true
+  }
+
+  // A letter selects the next layout whose shown name starts with it, after
+  // the selected one and round again, so pressing s twice goes from Scroll to
+  // Stage. It only selects: Enter applies.
+  function selectByLetter(letter) {
+    var key = String(letter).toLocaleLowerCase()
+    var count = root.choices.length
+    for (var step = 1; step <= count; step++) {
+      var index = (root.cursor + step) % count
+      var name = strings.t("layout." + root.choices[index]).toLocaleLowerCase()
+      if (name.charAt(0) === key) {
+        root.cursor = index
+        return true
+      }
+    }
+    return false
   }
 
   function scheduleRefresh() {
@@ -359,7 +386,9 @@ BarWidget {
   // A keyboard panel rather than a popup card, so a hotkey can open it with
   // the keyboard: Up/Down (or j/k) pick a layout, Home and End jump to the
   // first and the last, PageUp to Master, PageDown to Stage and Left to Scroll,
-  // Enter (or Right, or l) applies it, Esc closes.
+  // a layout's first letter selects it, Enter (or Right, or l) applies it and
+  // with Shift keeps the menu open, a row's number applies it at once, Space
+  // turns open behind on or off, Esc closes.
   KeyboardPanel {
     id: menu
     anchorItem: root
@@ -379,8 +408,18 @@ BarWidget {
       onMoveRequested: function(dx, dy) {
         if (dy !== 0) root.moveCursor(dy)
       }
-      onActivateRequested: root.chooseLayout(root.choices[root.cursor])
+      // Enter applies; Shift + Enter applies and keeps the menu open. (Space
+      // would land here too, but the Space shortcut below takes it first.)
+      onActivateRequested: function(modifiers) {
+        root.chooseLayout(root.choices[root.cursor], !!(modifiers & Qt.ShiftModifier))
+      }
       onCloseRequested: root.close()
+      // 1 to 5 apply the layout on that row; a letter selects by name.
+      onTextKey: function(text, modifiers) {
+        if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
+        if (/^[0-9]$/.test(text)) root.chooseNumber(parseInt(text, 10))
+        else if (text.toLocaleLowerCase() !== text.toLocaleUpperCase()) root.selectByLetter(text)
+      }
 
       // Home and End jump to the first and the last layout, PageUp to Master
       // and PageDown to Stage, the Left arrow to Scroll (found by name,
@@ -417,6 +456,19 @@ BarWidget {
         sequences: ["Right", "L"]
         enabled: root.menuOpen
         onActivated: root.chooseLayout(root.choices[root.cursor])
+      }
+      // With Shift they apply it and keep the menu open, like Shift + Enter.
+      Shortcut {
+        sequences: ["Shift+Right", "Shift+L"]
+        enabled: root.menuOpen
+        onActivated: root.chooseLayout(root.choices[root.cursor], true)
+      }
+      // Space: open behind on or off for this workspace (Better Layouts'
+      // SUPER + END), with the menu still open; the icon on the button shows it.
+      Shortcut {
+        sequence: "Space"
+        enabled: root.menuOpen
+        onActivated: root.toggleOpenBehind()
       }
 
       Column {

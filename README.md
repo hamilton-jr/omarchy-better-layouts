@@ -64,7 +64,11 @@ right away changes nothing.
 | `Left` | Select Scroll |
 | `Page Down` | Select Stage |
 | `End` | Select Tile |
+| A layout's first letter (`f`, `m`, `s`, `t`) | Select the next layout whose name starts with it; `s` twice goes from Scroll to Stage |
 | `Enter`, `Right` or `l` | Apply the selected layout |
+| `Shift` + `Enter`, `Right` or `l` | Apply the selected layout and keep the menu open, to try another |
+| `1` to `5` | Apply the layout on that row right away (`1` Float, `2` Master, `3` Scroll, `4` Stage, `5` Tile) |
+| `Space` | Open behind on or off, on this workspace (as `SUPER + END`); the menu stays open and the icon on the widget shows the change |
 | `Esc` | Close the menu |
 
 You can also click a layout to apply it. Clicking anywhere else closes the
@@ -84,17 +88,26 @@ the widget is in view:
 
 Omarchy's menu opens in the middle of the screen with the same layouts, in
 the same order, and a check mark on the current one. Its cursor starts on
-Float.
+Float. A last row, **Open behind**, turns open behind on or off for the
+workspace (as `SUPER + END`; the check mark says it's on), and the menu opens
+again, so you can still pick a layout.
 
 | Key | Action |
 |---|---|
-| `Up` / `Down` | Select the previous / next layout |
-| Typing | Filter the list (`st` for Stage, `ti` for Tile) |
-| `Enter` | Apply the selected layout |
+| `Up` / `Down` | Select the previous / next row |
+| Typing | Filter the list; `Enter` then picks the first row left |
+| `Enter` | Apply the selected layout, or turn open behind on or off |
 | `Esc`, or the menu key again | Close the menu |
 
+Typing a few letters and `Enter` is the quickest way through it: `fl` for
+Float, `m` for Master, `sc` for Scroll, `st` for Stage, `ti` for Tile and `op`
+for Open behind. The filter looks inside the names too, so a single `t` or `o`
+still keeps Float first.
+
 The widget menu's own keys (`Home`, `Page Up`, `Left`, `Page Down`, `End`,
-`Right`, `l`) don't work in Omarchy's menu.
+`Right`, `l`, the numbers, `Shift` + `Enter` and `Space`) don't work in
+Omarchy's menu. Omarchy draws that menu and keeps its keys, so a plugin can't
+add any.
 
 ## Changing the keys
 
