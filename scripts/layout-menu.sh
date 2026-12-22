@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 # The layout menu key. Opens (or closes) the bar widget's menu when the widget
-# is on the bar, in a bar section or in the tray's drawer, shown or hidden.
-# The shell finds a widget's menu through the widget, so with the widget off
-# the bar it lists the layouts in Omarchy's own menu instead.
+# sits in a bar section, the bar shown or hidden. With the widget in the
+# tray's drawer, or off the bar (the shell finds a widget's menu through the
+# widget), it lists the layouts in Omarchy's own menu instead; clicking the
+# widget in the drawer still opens its menu.
 set -euo pipefail
 
 ID="hamilton-jr.more-layouts"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 shell_json="$HOME/.config/omarchy/shell.json"
 
-# On the bar: in any section but the tray's drawer, or in the drawer while a
-# tray (Omarchy's or a clone of it) is on the bar to hold it.
+# In a bar section; the tray's drawer doesn't count.
 on_bar() {
   [[ -f $shell_json ]] && jq -e --arg id "$ID" '
     (.bar.layout // {}) as $layout
-    | def ids(s): [($layout[s] // [])[]? | (.id? // .) | strings];
-    ([($layout | keys) - ["tray"] | .[] as $s | ids($s)[]]) as $shown
-    | ($shown | index($id)) != null
-      or ((ids("tray") | index($id)) != null and any($shown[]; test("(^|\\.)tray$")))
+    | [($layout | keys) - ["tray"] | .[] as $s | ($layout[$s] // [])[]? | (.id? // .) | strings]
+    | index($id) != null
   ' "$shell_json" >/dev/null 2>&1
 }
 
