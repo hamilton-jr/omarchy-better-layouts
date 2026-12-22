@@ -5,7 +5,8 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // Agent badges: when an AI agent running in a window that isn't in its
-// layout's main spot finishes (✓) or asks something (!), a badge sits at the
+// layout's main spot finishes (✓), asks for a permission (!) or asks a question
+// (?), a badge sits at the
 // top centre of the window (where a floating window's title is, clear of
 // corner buttons such as a close button) until that window gets focus.
 //
@@ -28,7 +29,8 @@ Item {
 
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
     readonly property int maxAge: 4 * 60 * 60
-    readonly property int badgeSize: 24
+    readonly property int badgeSize: 26 // the icon
+    readonly property int surface: badgeSize + 8 // room for its outline
     readonly property int inset: 8 // from the window's top edge
 
     property var agents: ({})
@@ -62,7 +64,8 @@ Item {
         return a.indexOf("0x") === 0 ? a : "0x" + a;
     }
 
-    // "blocked", "done", or "" when nothing unseen is reported for the window.
+    // "blocked", "question", "done", or "" when nothing unseen is reported for
+    // the window (in that order when several agents report).
     function badgeFor(address) {
         var states = agents[address];
         if (!states)
@@ -77,7 +80,9 @@ Item {
                 continue;
             if (item.state === "blocked")
                 return "blocked";
-            if (item.state === "done")
+            if (item.state === "question")
+                result = "question";
+            else if (item.state === "done" && result === "")
                 result = "done";
         }
         return result;
@@ -326,14 +331,14 @@ Item {
             // "at"/"size" arrive as array-like lists: check their shape.
             readonly property bool placed: !!(info && info.at && info.at.length === 2 && info.size && info.size.length === 2
                 && targetScreen !== null)
-            readonly property int left: placed ? Math.round(info.at[0] + (info.size[0] - badges.badgeSize) / 2 - targetScreen.x) : 0
-            readonly property int top: placed ? Math.round(info.at[1] - targetScreen.y + badges.inset) : 0
+            readonly property int left: placed ? Math.round(info.at[0] + (info.size[0] - badges.surface) / 2 - targetScreen.x) : 0
+            readonly property int top: placed ? Math.round(info.at[1] - targetScreen.y + badges.inset - (badges.surface - badges.badgeSize) / 2) : 0
             // Not on a hidden or special workspace, behind a fullscreen
             // window, or scrolled off the screen.
             readonly property bool showable: !!(kind !== "" && placed && workspace && workspace.active && workspace.id > 0
                 && !(workspace.hasFullscreen && !(info.fullscreen > 0))
-                && left >= 0 && left + badges.badgeSize <= targetScreen.width
-                && top >= 0 && top + badges.badgeSize <= targetScreen.height
+                && left >= 0 && left + badges.surface <= targetScreen.width
+                && top >= 0 && top + badges.surface <= targetScreen.height
                 && badges.offMain(modelData))
 
             screen: targetScreen
@@ -346,8 +351,8 @@ Item {
             exclusionMode: ExclusionMode.Ignore
             mask: Region {} // clicks go to the window under it
 
-            implicitWidth: badges.badgeSize
-            implicitHeight: badges.badgeSize
+            implicitWidth: badges.surface
+            implicitHeight: badges.surface
 
             // At the window's top centre.
             anchors {

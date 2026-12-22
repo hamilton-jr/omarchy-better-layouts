@@ -5,18 +5,25 @@ import qs.Commons as Commons
 
 // One AI agent badge. The same file is in More Layouts (badges on windows) and
 // in the Workspace Control edits (badges on workspace numbers), so both look
-// alike: a circle in the theme's colours with a Nerd Font icon, ringed in the
-// theme's background.
-//   done     the theme's green (colors.toml), a check
-//   blocked  the theme's warning colour (its yellow), an exclamation mark
-//   working  a small plain dot in the theme's text colour
-Rectangle {
+// alike: a Nerd Font icon in a theme colour, outlined in the theme's
+// background so it reads on any window or bar colour underneath.
+//   blocked   "!"  waiting for a permission  the theme's warning colour
+//   question  "?"  the agent asked something the theme's accent
+//   done      ✓    finished                  the theme's green (colors.toml)
+//   working   a small dot in the theme's text colour, ringed the same way
+Item {
     id: badge
 
     property string kind: ""
-    property int size: 14
+    property int size: 14 // the icon's pixel size
 
     readonly property bool dot: kind === "working"
+    readonly property string glyph: kind === "blocked" ? "\u{F1238}" // md-exclamation_thick
+        : kind === "question" ? "\u{F02D6}" // md-help
+        : "\u{F0E1E}" // md-check_bold
+    readonly property color tint: kind === "blocked" ? Commons.Color.warning
+        : kind === "question" ? Commons.Color.accent
+        : kind === "done" ? green : Commons.Color.foreground
 
     // The shell has no green of its own: read it from the theme, again
     // whenever the theme changes.
@@ -41,21 +48,54 @@ Rectangle {
         }
     }
 
-    width: dot ? Math.max(6, Math.round(size * 0.55)) : size
+    // The outline: the glyph drawn in the background colour at every offset
+    // within this radius, behind the glyph itself.
+    readonly property int ring: Math.max(1, Math.round(size * 0.08))
+    readonly property var offsets: {
+        var list = [];
+        for (var dx = -ring; dx <= ring; dx++) {
+            for (var dy = -ring; dy <= ring; dy++) {
+                if ((dx || dy) && dx * dx + dy * dy <= ring * ring + 1)
+                    list.push([dx, dy]);
+            }
+        }
+        return list;
+    }
+
+    width: dot ? Math.max(6, Math.round(size * 0.5)) : size
     height: width
-    radius: width / 2
-    color: kind === "blocked" ? Commons.Color.warning : kind === "done" ? green : Commons.Color.foreground
-    border.width: Math.max(1, Math.round(size / 12))
-    border.color: Commons.Color.background
+
+    Rectangle {
+        visible: badge.dot
+        anchors.fill: parent
+        radius: width / 2
+        color: badge.tint
+        border.width: badge.ring
+        border.color: Commons.Color.background
+    }
+
+    Repeater {
+        model: badge.dot ? [] : badge.offsets
+        Text {
+            required property var modelData
+            anchors.centerIn: parent
+            anchors.horizontalCenterOffset: modelData[0]
+            anchors.verticalCenterOffset: modelData[1]
+            textFormat: Text.PlainText
+            text: badge.glyph
+            color: Commons.Color.background
+            font.family: Style.font.family
+            font.pixelSize: badge.size
+        }
+    }
 
     Text {
-        anchors.centerIn: parent
         visible: !badge.dot
+        anchors.centerIn: parent
         textFormat: Text.PlainText
-        // md-exclamation_thick, md-check_bold
-        text: badge.kind === "blocked" ? "\u{F1238}" : "\u{F0E1E}"
-        color: Commons.Color.background
+        text: badge.glyph
+        color: badge.tint
         font.family: Style.font.family
-        font.pixelSize: Math.round(badge.size * 0.64)
+        font.pixelSize: badge.size
     }
 }
