@@ -3,14 +3,13 @@
 > **Requires [More Layouts](https://github.com/<you>/omarchy-more-layouts).**
 > Install it first: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable`
 
-The bar widget for [More Layouts](https://github.com/<you>/omarchy-more-layouts):
-it shows the active workspace's layout on the bar (Float, Master, Scroll,
-Stage or Tile), and opens a layout menu under it that you can drive from the
-keyboard.
+A layout button on the bar for
+[More Layouts](https://github.com/<you>/omarchy-more-layouts). It shows the
+active workspace's layout (Float, Master, Scroll, Stage or Tile) and opens a
+layout menu under it that you can drive from the keyboard.
 
-It is optional: More Layouts works without it, with its layout cycle on
-`SUPER + L` and its menu key opening the layouts in Omarchy's own menu. With
-this widget on the bar, the menu key opens the widget's menu instead.
+More Layouts' README explains the layouts themselves. This one is the guide to
+the keys and menus that change them.
 
 ## Install
 
@@ -28,11 +27,26 @@ Move it later by dragging it on the bar, or with
 Without More Layouts, the widget shows "Layout" and opens no menu; its
 tooltip says More Layouts is needed.
 
-## The layout menu
+## Keys at a glance
 
-Click the widget, or press More Layouts' menu key (`SUPER + SHIFT + L` by
-default). The menu lists the layouts in alphabetical order, with a check mark
-on the current one, and opens on it.
+| Key | Action | Needs the widget |
+|---|---|---|
+| `SUPER + L` | Next layout: Float → Master → Scroll → Stage → Tile → Float | no |
+| `SUPER + ALT + L` | Previous layout, in the same order backwards | no |
+| `XF86Display` | Next layout | no |
+| `SUPER + SHIFT + L` | Open the layout menu | for the widget's menu (see [Which menu opens](#which-menu-opens)) |
+| Click the widget | Open the widget's menu | yes |
+
+These keys belong to More Layouts, and you can change them (see
+[Changing the keys](#changing-the-keys)). A layout change works the same way
+whichever key you use: it goes straight to the new layout, and the window
+you're working in moves to the layout's main spot.
+
+## The widget's menu
+
+The menu lists the layouts in alphabetical order, with a check mark on the
+current one. It opens with the current layout selected, so pressing `Enter`
+right away changes nothing.
 
 | Key | Action |
 |---|---|
@@ -45,13 +59,58 @@ on the current one, and opens on it.
 | `Enter`, `Right` or `l` | Apply the selected layout |
 | `Esc` | Close the menu |
 
-The layout changes the way More Layouts changes it: straight to the new
-layout, with the focused window in the layout's main spot.
+You can also click a layout to apply it. Clicking anywhere else closes the
+menu.
 
-The menu key opens this menu when the widget is in a bar section of a shown
-bar. With the bar hidden, or the widget in the tray's drawer, the key opens
-the layouts in Omarchy's own menu instead; clicking the widget in the drawer
-still opens this menu.
+## Which menu opens
+
+The widget's menu opens under the widget, so the menu key opens it only when
+the widget is in view:
+
+| Where the widget is | The menu key opens | Clicking the widget opens |
+|---|---|---|
+| In a bar section, bar shown | the widget's menu | the widget's menu |
+| The bar hidden (`omarchy toggle bar`) | Omarchy's menu | (nothing to click) |
+| In the tray's drawer | Omarchy's menu, so the drawer stays closed | the widget's menu, and the drawer stays open while it's showing |
+| Off the bar, or the widget not installed | Omarchy's menu | (nothing to click) |
+
+Omarchy's menu opens in the middle of the screen with the same layouts, in
+the same order, and a check mark on the current one. Its cursor starts on
+Float.
+
+| Key | Action |
+|---|---|
+| `Up` / `Down` | Select the previous / next layout |
+| Typing | Filter the list (`st` for Stage, `ti` for Tile) |
+| `Enter` | Apply the selected layout |
+| `Esc`, or the menu key again | Close the menu |
+
+The widget menu's own keys (`Home`, `Page Up`, `Left`, `Page Down`, `End`,
+`Right`, `l`) don't work in Omarchy's menu.
+
+## Changing the keys
+
+The keys are More Layouts' settings, in
+`~/.config/omarchy/hamilton-jr.more-layouts.json`. For example, to open the
+menu with `SUPER + CTRL + L`:
+
+```json
+{
+  "keys": {
+    "menu": "SUPER + CTRL + L"
+  }
+}
+```
+
+The other keys are `next`, `previous` and `display`:
+
+- A key you leave out keeps its default.
+- `""` leaves the key unbound.
+- A key Omarchy already uses is taken over. For example, `SUPER + CTRL + L`
+  is Omarchy's "Lock system", which is still in the system menu.
+
+Run `hyprctl reload` to apply your changes. More Layouts' README has the
+details.
 
 ## Uninstall
 
@@ -59,7 +118,8 @@ still opens this menu.
 omarchy plugin remove hamilton-jr.more-layouts-widget
 ```
 
-More Layouts keeps working, and its menu key goes back to Omarchy's menu.
+More Layouts keeps working, and its menu key goes back to opening Omarchy's
+menu.
 
 ## License
 
