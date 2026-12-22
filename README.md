@@ -5,8 +5,9 @@
 
 A layout button on the bar for
 [Better Layouts](https://github.com/<you>/omarchy-better-layouts). It shows the
-active workspace's layout (Float, Master, Scroll, Stage or Tile) and opens a
-layout menu under it that you can drive from the keyboard.
+active workspace's layout (Float, Master, Scroll, Stage or Tile, or Other for
+a layout Better Layouts doesn't know) and opens a layout menu under it that
+you can drive from the keyboard.
 
 An icon after the layout's name shows which way new windows open on the
 workspace: the front window filled when they open in front (the default), the
@@ -15,12 +16,21 @@ windows open behind the one you're in). A right click
 on the widget turns open behind on or off for the workspace, like
 `SUPER + END`.
 
+The widget keeps one width whichever name it shows, so the bar doesn't shift
+when the layout changes. It follows the focused monitor's workspace and
+updates when something changes there (a layout change, a window opening,
+closing, floating, tiling or moving, another workspace or monitor), never on a
+timer.
+
 When the workspace is **Semi** (some windows tiled, some you let loose with
 `SUPER + T` or the window buttons, or a Float workspace where you tiled some),
 the widget says **Semi** instead of the layout's name. Semi is only shown,
 never picked: it isn't in the menu, and `SUPER + L` and the menu keep working
 from the layout the tiled windows are in, which the menu marks with its check
-mark. Dialogs and apps that float on their own don't make a workspace Semi.
+mark. Dialogs and apps that float on their own don't make a workspace Semi,
+nor do minimized windows: a loose window minimized into its tab leaves the
+workspace, so minimizing the last loose one ends Semi, and bringing it back
+from its tab starts it again.
 
 Better Layouts' README explains the layouts themselves. This one is the guide to
 the keys and menus that change them.
@@ -51,6 +61,7 @@ widget has no tooltip: resting the pointer on it does nothing.
 | `SUPER + SHIFT + L` | Open the layout menu | for the widget's menu (see [Which menu opens](#which-menu-opens)) |
 | Click the widget | Open the widget's menu | yes |
 | Right-click the widget | Open behind on or off, on this workspace (as `SUPER + END`) | yes |
+| `SUPER + END` | Open behind on or off, on this workspace; the icon on the widget shows it | no |
 
 These keys belong to Better Layouts, and you can change them (see
 [Changing the keys](#changing-the-keys)). A layout change works the same way
@@ -138,6 +149,13 @@ is Omarchy's "Lock system"). You can still lock from Omarchy's menu
 (System → Lock), with `omarchy-system-lock`, or by giving the lock a key of
 your own in `~/.config/hypr/bindings.lua`, for example
 `o.bind("SUPER + SHIFT + L", "Lock system", "omarchy-system-lock")`.
+
+## Languages
+
+The widget follows Omarchy's language, in English and Portuguese. The layout
+names are Better Layouts' own and stay the same in both; only Other reads
+Outro in Portuguese. The menu sorts the names in the language's order, so the
+rows, their numbers and the letter keys stay as listed above.
 
 ## Uninstall
 
