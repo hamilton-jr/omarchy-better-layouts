@@ -62,6 +62,8 @@ dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")
 
 local cycle = root .. "scripts/layout-cycle.sh"
+-- The menu key opens the bar widget's menu, or Omarchy's menu with the
+-- layouts when the widget is not on the bar (scripts/layout-menu.sh).
 local keys = read_keys()
 local function bind(key, description, dispatcher)
   if key and key ~= "" then
@@ -71,7 +73,7 @@ end
 bind(keys.next, "Next workspace layout", cycle .. " next")
 bind(keys.display, "Next workspace layout", cycle .. " next")
 bind(keys.previous, "Previous workspace layout", cycle .. " back")
-bind(keys.menu, "Choose workspace layout", { panel = ID })
+bind(keys.menu, "Choose workspace layout", root .. "scripts/layout-menu.sh")
 
 M.keys = keys
 M.loaded = true

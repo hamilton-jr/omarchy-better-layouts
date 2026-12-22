@@ -86,6 +86,26 @@ In the layout menu:
 The menu lists the layouts in alphabetical order, with a check mark on the
 current one. You can also open it by clicking the bar widget.
 
+### Where the menu opens
+
+The layout menu belongs to the bar widget, so it opens under the widget,
+wherever the widget is:
+
+- **In a bar section**: under the widget, as any bar panel.
+- **In the tray's drawer**: under the tray. The drawer stays open while the
+  menu is open.
+- **With the bar hidden** (`omarchy toggle bar`): the menu key still opens
+  it, at the edge of the screen where the widget would be. Clicking the
+  widget is not possible then, so use the key.
+- **With the widget off the bar**: the menu key lists the layouts in
+  Omarchy's own menu, in the middle of the screen, instead. It works there
+  with `Up` / `Down`, `Enter` and `Esc`, and typing filters the list (`st`
+  for Stage). Its cursor starts on Float, and a check mark shows the current
+  layout. The widget menu's own keys (`Home`, `Page Up`, `Left`,
+  `Page Down`, `End`, `Right`, `l`) don't apply there.
+
+The cycle keys (`SUPER + L`, `SUPER + ALT + L`) never need the widget.
+
 On a Stage workspace:
 
 | Key | Action |
@@ -226,6 +246,7 @@ same, except for `--purge`.
 | `BarWidget.qml`, `i18n/` | The bar widget and the layout menu |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
+| `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is off the bar |
 | `scripts/layout-current.sh` | Print the workspace's layout |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 
@@ -240,7 +261,8 @@ changes.
 More Layouts started from Stage v1.1.0 and adds:
 
 - A layout menu on the bar, and a layout cycle in the menu's order
-  (`SUPER + L`, `SUPER + ALT + L`), with configurable keys.
+  (`SUPER + L`, `SUPER + ALT + L`), with configurable keys. The menu key
+  falls back to Omarchy's menu when the widget is off the bar.
 - A main window for every layout. The focused window takes it on a layout
   change, and it gets the focus when you switch to a workspace.
 - Entering Stage from any layout, and leaving it for any layout, in one
@@ -265,6 +287,9 @@ More Layouts started from Stage v1.1.0 and adds:
   cleared on every reload.
 - To check for key conflicts with your own bindings, run
   `omarchy menu keybindings --print`.
+- If the menu key opens Omarchy's menu instead of the widget's, the widget
+  is not on the bar (or it is in the tray's drawer with no tray on the bar).
+  Put it back with `omarchy bar put hamilton-jr.more-layouts`.
 - If the layouts don't come back after a reload, check that the
   `more-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
   after your own bindings.
