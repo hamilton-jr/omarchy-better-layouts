@@ -40,12 +40,23 @@ BarWidget {
   readonly property bool openBehind: !root.missing && root.openBehindIds.indexOf(root.workspaceId) >= 0
   // Which way new windows open on this workspace, always after the layout's
   // name: the front window filled (in front, the default) or the back one
-  // (open behind).
+  // (open behind). Turned half round, so the front window sits below and to
+  // the right of the one behind.
   readonly property string openBehindIcon: root.openBehind ? "\u{F003F}" // md-arrange_send_backward
     : "\u{F003D}" // md-arrange_bring_forward
 
+  // The button draws its text as one line, with no way to turn one glyph; so
+  // the text keeps blank room for the icon and the icon is drawn over it.
+  // On a vertical bar the text is turned anyway: the icon stays in it there.
+  readonly property bool iconApart: !button.vertical
+  readonly property string iconRoom: {
+    var space = spaceSizer.advanceWidth
+    var count = space > 0 ? Math.max(1, Math.ceil(iconMetrics.advanceWidth(root.openBehindIcon) / space)) : 2
+    return " ".repeat(count)
+  }
+
   readonly property string layoutText: root.missing ? strings.t("layout.missing")
-    : strings.t("layout." + root.layoutKey) + (root.missing ? "" : " " + root.openBehindIcon)
+    : strings.t("layout." + root.layoutKey) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -260,6 +271,14 @@ BarWidget {
       font.pixelSize: button.fontSize
     }
 
+    Text {
+      id: labelSizer2
+      textFormat: Text.PlainText
+      text: root.layoutText
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+    }
+
     Repeater {
       id: labelSizer
       model: root.choices.concat(["other", "missing"])
@@ -290,6 +309,46 @@ BarWidget {
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
       else root.toggle()
     }
+
+    // The icon, turned half round over the blank room at the end of the text
+    // (which the button centres). Its drawn shape, not its line box, is
+    // centred on the room and on the bar, so turning it doesn't move it.
+    Item {
+      id: directionIcon
+      visible: root.iconApart && !root.missing
+      readonly property rect shape: iconMetrics.tightBoundingRect(root.openBehindIcon)
+      readonly property real roomWidth: iconMetrics.advanceWidth(root.iconRoom)
+      width: shape.width
+      height: shape.height
+      x: button.width / 2 + labelSizer2.implicitWidth / 2 - roomWidth / 2 - width / 2
+      y: (button.height - height) / 2
+      rotation: 180
+      scale: button.pressScale
+
+      Text {
+        x: -directionIcon.shape.x
+        y: -(iconMetrics.ascent + directionIcon.shape.y)
+        textFormat: Text.PlainText
+        text: root.openBehindIcon
+        color: button.foreground
+        font.family: button.fontFamily
+        font.pixelSize: button.fontSize
+        renderType: Text.NativeRendering
+      }
+    }
+  }
+
+  FontMetrics {
+    id: iconMetrics
+    font.family: button.fontFamily
+    font.pixelSize: button.fontSize
+  }
+
+  TextMetrics {
+    id: spaceSizer
+    font.family: button.fontFamily
+    font.pixelSize: button.fontSize
+    text: " "
   }
 
   // A pointer resting where the menu opens must not move the cursor; only a
