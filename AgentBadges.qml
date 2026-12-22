@@ -357,22 +357,10 @@ Item {
             margins.left: showable ? left : 0
             margins.top: showable ? top : 0
 
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                // Workspace Control's badge colours.
-                color: badge.kind === "blocked" ? "#e5a84b" : "#75c98b"
-                border.width: 2
-                border.color: "#17202b"
-
-                Text {
-                    anchors.centerIn: parent
-                    textFormat: Text.PlainText
-                    text: badge.kind === "blocked" ? "!" : "✓"
-                    color: "#17202b"
-                    font.pixelSize: 14
-                    font.bold: true
-                }
+            AgentBadge {
+                anchors.centerIn: parent
+                kind: badge.kind
+                size: badges.badgeSize
             }
         }
     }

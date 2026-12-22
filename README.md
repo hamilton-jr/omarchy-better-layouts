@@ -93,11 +93,16 @@ middle window's width, are kept across logins too.
 ### AI agent badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
-its layout's main spot finishes its task, a green `✓` badge appears at the top
-centre of the window (where a floating window's title would be, clear of
+its layout's main spot finishes its task, a badge with a check appears at the
+top centre of the window (where a floating window's title would be, clear of
 corner buttons such as a close button); when it asks something (a question or
-a permission), an amber `!`. The badge goes away once that window gets focus,
-and stays away after a shell restart.
+a permission), one with an exclamation mark. The badge goes away once that
+window gets focus, and stays away after a shell restart.
+
+The badges follow the theme: the check is on the theme's green (from its
+`colors.toml`), the exclamation mark on its warning colour (its yellow), both
+Nerd Font icons in the theme's background colour, ringed in it too.
+`AgentBadge.qml` draws one badge.
 
 | Layout | Main spot (no badge) |
 |---|---|
@@ -286,7 +291,7 @@ same, except for `--purge`.
 | Path | What it does |
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load More Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
-| `AgentBadges.qml` | The AI agent badges on windows off their layout's main spot |
+| `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads More Layouts while the plugin is enabled |
 | `hypr/more-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
