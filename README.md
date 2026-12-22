@@ -100,27 +100,57 @@ menu key again to close it, and typing filters the list. With More Layouts
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
 
-The keys for Stage's thumbnails are under [Stage](#stage).
+The keys for Stage's thumbnails are under [Stage](#stage). To change the
+layout keys, see [Configuration](#configuration).
 
-### Changing the keys
+## Configuration
 
-Write the keys you want in `~/.config/omarchy/hamilton-jr.more-layouts.json`:
+More Layouts reads its settings from
+`~/.config/omarchy/hamilton-jr.more-layouts.json`. The file is optional:
+without it, the keys are the defaults below. After changing it, run
+`hyprctl reload` to apply.
+
+### The keys
+
+| Setting | Default | What it does | Omarchy's key it replaces |
+|---|---|---|---|
+| `next` | `SUPER + L` | Next layout | Omarchy's "Cycle workspace layout", same key |
+| `previous` | `SUPER + ALT + L` | Previous layout | Omarchy's "Cycle workspace layout back", same key |
+| `display` | `XF86Display` | Next layout | Omarchy's "Cycle workspace layout", same key |
+| `menu` | `SUPER + SHIFT + L` | Open the layout menu | none, the key is free in Omarchy |
+
+A key you leave out of the file keeps its default, and `""` leaves it unbound.
+Key names are written as in Omarchy's own bindings: modifiers and the key
+joined by ` + `, such as `SUPER + CTRL + L`.
+
+### Example: the menu on SUPER + CTRL + L
+
+To open the menu with `SUPER + CTRL + L` instead of `SUPER + SHIFT + L`,
+write this in `~/.config/omarchy/hamilton-jr.more-layouts.json`:
 
 ```json
 {
   "keys": {
-    "next": "SUPER + L",
-    "previous": "SUPER + ALT + L",
-    "menu": "SUPER + CTRL + L",
-    "display": "XF86Display"
+    "menu": "SUPER + CTRL + L"
   }
 }
 ```
 
-A key you leave out keeps its default, and `""` leaves it unbound. If Omarchy
-already uses a key, More Layouts takes it over. For example,
-`SUPER + CTRL + L` above replaces Omarchy's "Lock system", which is still in
-the system menu. Run `hyprctl reload` to apply your changes.
+Then run `hyprctl reload`. `SUPER + SHIFT + L` is free again.
+
+**This takes away Omarchy's key for locking the screen.** In Omarchy,
+`SUPER + CTRL + L` is "Lock system", and More Layouts takes the key over.
+You can still lock the screen:
+
+- from Omarchy's menu (`SUPER + SPACE`, or `SUPER + ESCAPE` for the system
+  menu): System → Lock;
+- with the command `omarchy-system-lock`;
+- by giving the lock a key of your own in `~/.config/hypr/bindings.lua`, for
+  example `o.bind("SUPER + SHIFT + L", "Lock system", "omarchy-system-lock")`.
+
+The same goes for any key: if Omarchy or your own `bindings.lua` already uses
+it, More Layouts takes it over while the plugin is enabled. Check which keys
+are in use with `omarchy menu keybindings --print`.
 
 ## Install
 
