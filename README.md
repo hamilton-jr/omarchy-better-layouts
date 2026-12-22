@@ -233,7 +233,7 @@ long build in a terminal or a page that is still loading.
 keeps its own setting, across restarts, in
 `~/.local/state/hypr-stage/open-behind`. With Better Layouts Widget on the
 bar, a workspace with open behind on shows an extra icon after the layout's
-name.
+name, and a right click on the widget turns it on or off too.
 
 | Layout | A new window with open behind on |
 |---|---|
@@ -431,6 +431,7 @@ a script that is gone, so run
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
 | `scripts/layout-current.sh` | Print the workspace's layout |
+| `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the widget's right click) |
 | `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 
