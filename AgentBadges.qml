@@ -6,7 +6,8 @@ import Quickshell.Wayland
 
 // Agent badges on Stage thumbnails: when an AI agent running in a thumbnail
 // window finishes (✓) or asks something (!), a badge sits in the thumbnail's
-// top corner until that window gets focus.
+// right corner until that window gets focus: the bottom corner when the bar
+// is at the top of the screen, the top corner otherwise.
 //
 // Agent states come from the file the Workspace Control plugin's agent hooks
 // write (Claude Code, Codex, Pi), keyed by window address. Which reports were
@@ -24,6 +25,9 @@ Item {
     readonly property int maxAge: 4 * 60 * 60
     readonly property int badgeSize: 24
     readonly property int inset: 6
+    // The bar's position ("top", "bottom", "left", "right").
+    property string barPosition: "top"
+    readonly property bool atBottom: barPosition === "top"
 
     property var agents: ({})
     property var seen: ({})
@@ -223,13 +227,15 @@ Item {
             implicitWidth: badges.badgeSize
             implicitHeight: badges.badgeSize
 
-            // Inside the thumbnail's top-right corner.
+            // Inside the thumbnail's right corner, away from a top bar.
             anchors {
                 left: true
                 top: true
             }
             margins.left: showable ? Math.round(info.at[0] + info.size[0] - targetScreen.x - badges.badgeSize - badges.inset) : 0
-            margins.top: showable ? Math.round(info.at[1] - targetScreen.y + badges.inset) : 0
+            margins.top: !showable ? 0 : badges.atBottom
+                ? Math.round(info.at[1] + info.size[1] - targetScreen.y - badges.badgeSize - badges.inset)
+                : Math.round(info.at[1] - targetScreen.y + badges.inset)
 
             Rectangle {
                 anchors.fill: parent
