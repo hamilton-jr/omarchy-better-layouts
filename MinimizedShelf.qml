@@ -24,6 +24,14 @@ import qs.Commons as Commons
 // fullscreen window. Tiled windows minimized go back through the dock, as
 // before.
 //
+// A window minimized in view shrinks and slides into its tab, and a click on
+// a tab grows the window out of it back to the middle: a box in the title
+// bars' colour, the window's size at one end and the tab's at the other,
+// flies between the two on a click-through layer over the screen, while the
+// tab waits hidden. No picture of the window: capturing one as it is
+// minimized made Hyprland drop the shell once. Off with Hyprland's animations
+// (Style.reduceMotion).
+//
 // Nothing polls: windows are asked of Hyprland after a window event.
 Item {
     id: shelf
@@ -70,6 +78,8 @@ Item {
     property int rounding: 0
     property int borderSize: 0
     property color borderColor: "transparent"
+    // Omarchy's title bars (hyprbars), drawn above a floating window's box.
+    property int titleBarHeight: 30
 
     // "aa595959 0deg" (AARRGGBB, then more colours and an angle) as a colour.
     function hyprColor(value) {
@@ -79,7 +89,7 @@ Item {
 
     Process {
         id: lookProcess
-        command: ["bash", "-c", "for o in decoration:rounding general:border_size general:col.inactive_border; do hyprctl getoption \"$o\" -j | tr -d '\\n'; echo; done"]
+        command: ["bash", "-c", "for o in decoration:rounding general:border_size general:col.inactive_border plugin:hyprbars:bar_height; do hyprctl getoption \"$o\" -j | tr -d '\\n'; echo; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var lines = String(text || "").split("\n");
@@ -92,6 +102,9 @@ Item {
                 try {
                     var border = JSON.parse(lines[2]);
                     shelf.borderColor = shelf.hyprColor(border.gradient || border.str || "");
+                } catch (error) {}
+                try {
+                    shelf.titleBarHeight = Math.max(0, JSON.parse(lines[3]).int || 0);
                 } catch (error) {}
             }
         }
@@ -187,6 +200,125 @@ Item {
             "if better_layouts and better_layouts.float and better_layouts.float.restore then better_layouts.float.restore(\"" + selector + "\") end"]);
     }
 
+    // ---- The flight between a window and its tab ----
+
+    readonly property int flightDuration: 300
+    readonly property bool animate: !Style.reduceMotion
+
+    function key(address) {
+        return String(address || "").replace(/^0x/, "").toLowerCase();
+    }
+
+    // Windows just sent to special:minimized, by address, with the time: only
+    // those fly into their tab (not a window SUPER + INSERT lets loose while
+    // it is minimized, which was never in view).
+    property var justMinimized: ({})
+    // Tabs kept hidden while a window flies into or out of them.
+    property var hiddenTabs: ({})
+
+    signal flyIn(var item)
+    // Maps the flight layers ahead, so the first frame isn't late.
+    signal armed()
+
+    function hideTab(toplevel, hidden) {
+        var copy = Object.assign({}, hiddenTabs);
+        if (hidden)
+            copy[key(toplevel.address)] = true;
+        else
+            delete copy[key(toplevel.address)];
+        hiddenTabs = copy;
+    }
+
+    function tabHidden(toplevel) {
+        return toplevel ? hiddenTabs[key(toplevel.address)] === true : false;
+    }
+
+    onMinimizedChanged: {
+        if (!animate)
+            return;
+        var now = Date.now();
+        var pending = justMinimized;
+        var left = {};
+        var changed = false;
+        for (var address in pending)
+            if (now - pending[address] < 1500)
+                left[address] = pending[address];
+        for (var i = 0; i < minimized.length; i++) {
+            var item = minimized[i];
+            var id = key(item.toplevel.address);
+            if (left[id] === undefined)
+                continue;
+            delete left[id];
+            changed = true;
+            if (!inView(item.from))
+                continue;
+            hideTab(item.toplevel, true);
+            flyIn(item);
+        }
+        if (changed || Object.keys(left).length !== Object.keys(pending).length)
+            justMinimized = left;
+    }
+
+    // A workspace shown on a monitor, without a fullscreen window over it.
+    function inView(workspaceId) {
+        var monitors = Hyprland.monitors.values;
+        for (var i = 0; i < monitors.length; i++) {
+            var ws = monitors[i].activeWorkspace;
+            if (ws && ws.id === workspaceId)
+                return !ws.hasFullscreen;
+        }
+        return false;
+    }
+
+    // Has one of Omarchy's title bars (a floating window's, by its tag).
+    function hasTitleBar(toplevel) {
+        var tags = toplevel && toplevel.lastIpcObject && toplevel.lastIpcObject.tags ? toplevel.lastIpcObject.tags : [];
+        for (var i = 0; i < tags.length; i++)
+            if (String(tags[i]).indexOf("omarchy-titlebar") === 0)
+                return true;
+        return false;
+    }
+
+    // Where hypr/float.lua's restore will put the window: Float's opening
+    // size, centred on the monitor, on the first 36 px cascade step no other
+    // floating window of the workspace sits at. Kept in step with
+    // place_open and free_step there. Layout coordinates, or null.
+    function floatSpot(toplevel, monitor, workspaceId) {
+        var m = monitor ? monitor.lastIpcObject : null;
+        if (!m || !m.width || !m.scale)
+            return null;
+        var width = Math.floor(m.width / m.scale + 0.5);
+        var height = Math.floor(m.height / m.scale + 0.5);
+        if ((m.transform || 0) % 2 === 1) {
+            var swap = width;
+            width = height;
+            height = swap;
+        }
+        var w = Math.floor(Math.min(1100, width * 0.64));
+        var h = Math.floor(Math.min(760, height * 0.68));
+        var ox = (m.x || 0) + Math.floor((width - w) / 2);
+        var oy = (m.y || 0) + Math.floor((height - h) / 2);
+        var taken = {};
+        var all = Hyprland.toplevels.values;
+        for (var i = 0; i < all.length; i++) {
+            var other = all[i];
+            var info = other ? other.lastIpcObject : null;
+            if (!info || other === toplevel || !info.floating || !info.at || !other.workspace || other.workspace.id !== workspaceId)
+                continue;
+            for (var slot = 0; slot < 4; slot++)
+                if (Math.abs(info.at[0] - (ox + slot * 36)) <= 2 && Math.abs(info.at[1] - (oy + slot * 36)) <= 2)
+                    taken[slot] = true;
+        }
+        var step = 0;
+        for (var s = 0; s < 4; s++) {
+            if (!taken[s]) {
+                step = s * 36;
+                break;
+            }
+        }
+        return Qt.rect(ox + step, oy + step, w, h);
+    }
+
     Timer {
         id: refreshNow
         interval: 30
@@ -213,6 +345,18 @@ Item {
         target: Hyprland
         function onRawEvent(event) {
             var name = event ? String(event.name) : "";
+            if (name === "movewindowv2" && shelf.animate) {
+                var parts = String(event.data || "").split(",");
+                if (parts.length >= 3 && parts.slice(2).join(",") === shelf.minimizedWorkspace) {
+                    var pending = Object.assign({}, shelf.justMinimized);
+                    pending[shelf.key(parts[0])] = Date.now();
+                    shelf.justMinimized = pending;
+                    // At once, so the flight starts right where the window
+                    // was.
+                    Hyprland.refreshToplevels();
+                    shelf.armed();
+                }
+            }
             if (shelf.windowEvents[name] === true)
                 refreshNow.restart();
             if (name === "configreloaded")
@@ -228,77 +372,339 @@ Item {
     Variants {
         model: Quickshell.screens
 
-        PanelWindow {
-            id: panel
+        Scope {
+            id: screenScope
             required property var modelData
 
-            readonly property var monitor: Hyprland.monitorFor(modelData)
-            readonly property var workspace: monitor ? monitor.activeWorkspace : null
-            // Last first, so the column grows upwards from the first one.
-            readonly property var tabs: {
-                var id = workspace ? workspace.id : -1;
-                return shelf.minimized.filter(function (item) { return item.from === id; }).reverse();
-            }
-            // Every tab as wide as the widest, up to tabMaxWidth.
-            readonly property real tabWidth: {
-                var widest = 0;
-                for (var i = 0; i < tabRepeater.count; i++) {
-                    var item = tabRepeater.itemAt(i);
-                    if (item)
-                        widest = Math.max(widest, item.naturalWidth);
+            PanelWindow {
+                id: panel
+
+                readonly property var monitor: Hyprland.monitorFor(screenScope.modelData)
+                readonly property var workspace: monitor ? monitor.activeWorkspace : null
+                // Last first, so the column grows upwards from the first one.
+                readonly property var tabs: {
+                    var id = workspace ? workspace.id : -1;
+                    return shelf.minimized.filter(function (item) { return item.from === id; }).reverse();
                 }
-                return Math.min(shelf.tabMaxWidth, Math.ceil(widest));
+                // Every tab as wide as the widest, up to tabMaxWidth.
+                readonly property real tabWidth: {
+                    var widest = 0;
+                    for (var i = 0; i < tabRepeater.count; i++) {
+                        var item = tabRepeater.itemAt(i);
+                        if (item)
+                            widest = Math.max(widest, item.naturalWidth);
+                    }
+                    return Math.min(shelf.tabMaxWidth, Math.ceil(widest));
+                }
+
+                // A tab's box on the screen (the panel sits in its corner), or
+                // the corner itself before the tab is laid out.
+                function tabRect(toplevel) {
+                    var x = shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - implicitWidth : shelf.edgeGap;
+                    var y = screenScope.modelData.height - shelf.edgeGap - implicitHeight;
+                    for (var i = 0; i < tabRepeater.count; i++) {
+                        var item = tabRepeater.itemAt(i);
+                        if (item && item.toplevel === toplevel) {
+                            var at = item.mapToItem(column, 0, 0);
+                            return Qt.rect(x + at.x, y + at.y, item.width, item.height);
+                        }
+                    }
+                    var width = Math.max(120, panel.tabWidth);
+                    return Qt.rect(shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - width : shelf.edgeGap,
+                        screenScope.modelData.height - shelf.edgeGap - shelf.tabHeight, width, shelf.tabHeight);
+                }
+
+                screen: screenScope.modelData
+                visible: tabs.length > 0 && !(workspace && workspace.hasFullscreen)
+                // Also read again each time it shows up, for a look changed
+                // without a config reload (hyprctl eval).
+                onVisibleChanged: if (visible) shelf.readLook()
+                color: "transparent"
+
+                WlrLayershell.namespace: "better-layouts-minimized"
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                exclusionMode: ExclusionMode.Ignore
+                mask: Region { item: column }
+
+                anchors {
+                    left: !shelf.onRight
+                    right: shelf.onRight
+                    bottom: true
+                }
+                margins.left: shelf.onRight ? 0 : shelf.edgeGap
+                margins.right: shelf.onRight ? shelf.edgeGap : 0
+                margins.bottom: shelf.edgeGap
+                implicitWidth: Math.max(1, panel.tabWidth)
+                implicitHeight: Math.max(1, column.implicitHeight)
+
+                Column {
+                    id: column
+                    spacing: shelf.tabGap
+
+                    Repeater {
+                        id: tabRepeater
+                        model: panel.tabs
+
+                        Rectangle {
+                            id: tab
+                            required property var modelData
+                            readonly property var toplevel: modelData.toplevel
+
+                            readonly property real naturalWidth: shelf.tabPadding * 2 + shelf.iconSize + 8 + label.implicitWidth
+                            height: shelf.tabHeight
+                            width: panel.tabWidth
+                            opacity: shelf.tabHidden(tab.toplevel) ? 0 : 1
+                            color: area.pressed ? shelf.pressColor : area.containsMouse ? shelf.hoverColor : shelf.barColor
+                            // Hyprland rounds the window inside its border; the
+                            // tab's edge is the border's outer edge.
+                            radius: shelf.rounding > 0 ? shelf.rounding + shelf.borderSize : 0
+                            border.width: shelf.borderSize
+                            border.color: shelf.borderColor
+
+                            Image {
+                                id: icon
+                                anchors.left: parent.left
+                                anchors.leftMargin: shelf.tabPadding
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: shelf.iconSize
+                                height: shelf.iconSize
+                                sourceSize.width: shelf.iconSize * 2
+                                sourceSize.height: shelf.iconSize * 2
+                                source: shelf.iconFor(tab.toplevel)
+                                asynchronous: true
+                            }
+
+                            Text {
+                                id: label
+                                anchors.left: icon.right
+                                anchors.leftMargin: 8
+                                anchors.right: parent.right
+                                anchors.rightMargin: shelf.tabPadding
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: shelf.titleFor(tab.toplevel)
+                                elide: Text.ElideRight
+                                color: shelf.textColor
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            MouseArea {
+                                id: area
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: flight.flyOut(tab.toplevel, panel.workspace ? panel.workspace.id : -1)
+                            }
+                        }
+                    }
+                }
             }
 
-            screen: modelData
-            visible: tabs.length > 0 && !(workspace && workspace.hasFullscreen)
-            // Also read again each time it shows up, for a look changed
-            // without a config reload (hyprctl eval).
-            onVisibleChanged: if (visible) shelf.readLook()
-            color: "transparent"
+            // The flight: a box between the window's place and its tab, on a
+            // click-through layer over the whole screen, mapped only while it
+            // flies (and a moment before, see armed).
+            PanelWindow {
+                id: flight
 
-            WlrLayershell.namespace: "better-layouts-minimized"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            exclusionMode: ExclusionMode.Ignore
-            mask: Region { item: column }
+                readonly property var monitor: Hyprland.monitorFor(screenScope.modelData)
+                readonly property var workspace: monitor ? monitor.activeWorkspace : null
 
-            anchors {
-                left: !shelf.onRight
-                right: shelf.onRight
-                bottom: true
-            }
-            margins.left: shelf.onRight ? 0 : shelf.edgeGap
-            margins.right: shelf.onRight ? shelf.edgeGap : 0
-            margins.bottom: shelf.edgeGap
-            implicitWidth: Math.max(1, panel.tabWidth)
-            implicitHeight: Math.max(1, column.implicitHeight)
+                property var toplevel: null
+                // "in": window → tab (minimize); "out": tab → window (restore).
+                property string direction: ""
+                property bool waiting: false
+                property bool flying: false
+                property bool landing: false
+                property bool primed: false
+                property rect tabBox: Qt.rect(0, 0, 0, 0)
+                property rect windowBox: Qt.rect(0, 0, 0, 0)
+                property real barHeight: 0
+                property real progress: 0
+                // 1 while it is still the window, 0 once it is the tab.
+                readonly property real shape: direction === "in" ? 1 - progress : progress
 
-            Column {
-                id: column
-                spacing: shelf.tabGap
+                function lerp(a, b, t) {
+                    return a + (b - a) * t;
+                }
+                function clamp01(value) {
+                    return Math.max(0, Math.min(1, value));
+                }
 
-                Repeater {
-                    id: tabRepeater
-                    model: panel.tabs
+                // The window's box with its title bar, on this screen.
+                function windowRect(box, bar) {
+                    return Qt.rect(box.x - screenScope.modelData.x, box.y - bar - screenScope.modelData.y, box.width, box.height + bar);
+                }
 
-                    Rectangle {
-                        id: tab
-                        required property var modelData
-                        readonly property var toplevel: modelData.toplevel
+                function begin(toplevel, direction, box) {
+                    stop();
+                    flight.toplevel = toplevel;
+                    flight.direction = direction;
+                    flight.barHeight = shelf.hasTitleBar(toplevel) ? shelf.titleBarHeight : 0;
+                    flight.windowBox = windowRect(box, flight.barHeight);
+                    flight.tabBox = panel.tabRect(toplevel);
+                    flight.progress = 0;
+                    flight.waiting = true;
+                    // Off on the next frame, once a new tab is laid out.
+                    layoutTick.restart();
+                }
 
-                        readonly property real naturalWidth: shelf.tabPadding * 2 + shelf.iconSize + 8 + label.implicitWidth
-                        height: shelf.tabHeight
-                        width: panel.tabWidth
-                        color: area.pressed ? shelf.pressColor : area.containsMouse ? shelf.hoverColor : shelf.barColor
-                        // Hyprland rounds the window inside its border; the
-                        // tab's edge is the border's outer edge.
-                        radius: shelf.rounding > 0 ? shelf.rounding + shelf.borderSize : 0
-                        border.width: shelf.borderSize
-                        border.color: shelf.borderColor
+                // The tabs are laid out: take off.
+                function takeOff() {
+                    if (!waiting)
+                        return;
+                    waiting = false;
+                    layoutTick.stop();
+                    tabBox = panel.tabRect(toplevel);
+                    flying = true;
+                    travel.restart();
+                }
+
+                function land() {
+                    flying = false;
+                    if (direction === "out") {
+                        // The window comes back under the box, at the spot the
+                        // box grew to; the box goes once it is there.
+                        landing = true;
+                        shelf.restore(toplevel);
+                        landTimeout.restart();
+                        return;
+                    }
+                    stop();
+                }
+
+                function stop() {
+                    travel.stop();
+                    layoutTick.stop();
+                    landTimeout.stop();
+                    if (toplevel)
+                        shelf.hideTab(toplevel, false);
+                    waiting = false;
+                    flying = false;
+                    landing = false;
+                    toplevel = null;
+                    direction = "";
+                }
+
+                function flyOut(toplevel, workspaceId) {
+                    var spot = shelf.animate ? shelf.floatSpot(toplevel, monitor, workspaceId) : null;
+                    if (!spot) {
+                        shelf.restore(toplevel);
+                        return;
+                    }
+                    shelf.hideTab(toplevel, true);
+                    begin(toplevel, "out", spot);
+                }
+
+                Connections {
+                    target: shelf
+                    function onFlyIn(item) {
+                        if (!flight.workspace || flight.workspace.id !== item.from)
+                            return;
+                        var info = item.toplevel ? item.toplevel.lastIpcObject : null;
+                        if (!info || !info.at || !info.size) {
+                            shelf.hideTab(item.toplevel, false);
+                            return;
+                        }
+                        flight.begin(item.toplevel, "in", Qt.rect(info.at[0], info.at[1], info.size[0], info.size[1]));
+                    }
+                    function onArmed() {
+                        if (flight.monitor && flight.monitor.focused) {
+                            flight.primed = true;
+                            primeTimeout.restart();
+                        }
+                    }
+                }
+
+                // Restored: the window is out of special:minimized, under the box.
+                Connections {
+                    target: flight.landing && flight.toplevel ? flight.toplevel : null
+                    function onWorkspaceChanged() {
+                        if (flight.toplevel.workspace && flight.toplevel.workspace.name !== shelf.minimizedWorkspace)
+                            settle.restart();
+                    }
+                }
+
+                // A frame or two for the window to be drawn before the box goes.
+                Timer {
+                    id: settle
+                    interval: 50
+                    onTriggered: flight.stop()
+                }
+                Timer {
+                    id: layoutTick
+                    interval: 16
+                    onTriggered: flight.takeOff()
+                }
+                Timer {
+                    id: landTimeout
+                    interval: 600
+                    onTriggered: flight.stop()
+                }
+                Timer {
+                    id: primeTimeout
+                    interval: 800
+                    onTriggered: flight.primed = false
+                }
+
+                NumberAnimation {
+                    id: travel
+                    target: flight
+                    property: "progress"
+                    from: 0
+                    to: 1
+                    duration: Style.duration(shelf.flightDuration)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Style.easeOut
+                    onFinished: flight.land()
+                }
+
+                screen: screenScope.modelData
+                visible: primed || toplevel !== null
+                color: "transparent"
+
+                WlrLayershell.namespace: "better-layouts-minimize-flight"
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                exclusionMode: ExclusionMode.Ignore
+                mask: Region {}
+
+                anchors {
+                    left: true
+                    right: true
+                    top: true
+                    bottom: true
+                }
+
+                // Shaped like the window (with its title bar) at one end and
+                // like its tab at the other, in the title bars' colour and the
+                // border of a window without focus; the tab's icon and title
+                // fade in as it nears the tab.
+                Rectangle {
+                    id: ghost
+                    visible: flight.toplevel !== null
+                    opacity: flight.waiting ? 0 : 1
+                    x: flight.lerp(flight.tabBox.x, flight.windowBox.x, flight.shape)
+                    y: flight.lerp(flight.tabBox.y, flight.windowBox.y, flight.shape)
+                    width: flight.lerp(flight.tabBox.width, flight.windowBox.width, flight.shape)
+                    height: flight.lerp(flight.tabBox.height, flight.windowBox.height, flight.shape)
+                    color: shelf.barColor
+                    radius: shelf.rounding > 0 ? shelf.rounding + shelf.borderSize : 0
+                    border.width: shelf.borderSize
+                    border.color: shelf.borderColor
+                    clip: true
+
+                    readonly property real header: flight.lerp(shelf.tabHeight, flight.barHeight, flight.shape)
+
+
+                    Item {
+                        width: ghost.width
+                        height: ghost.header
+                        opacity: flight.clamp01((0.5 - flight.shape) / 0.4)
 
                         Image {
-                            id: icon
+                            id: ghostIcon
                             anchors.left: parent.left
                             anchors.leftMargin: shelf.tabPadding
                             anchors.verticalCenter: parent.verticalCenter
@@ -306,31 +712,22 @@ Item {
                             height: shelf.iconSize
                             sourceSize.width: shelf.iconSize * 2
                             sourceSize.height: shelf.iconSize * 2
-                            source: shelf.iconFor(tab.toplevel)
+                            source: flight.toplevel ? shelf.iconFor(flight.toplevel) : ""
                             asynchronous: true
                         }
 
                         Text {
-                            id: label
-                            anchors.left: icon.right
+                            anchors.left: ghostIcon.right
                             anchors.leftMargin: 8
                             anchors.right: parent.right
                             anchors.rightMargin: shelf.tabPadding
                             anchors.verticalCenter: parent.verticalCenter
                             textFormat: Text.PlainText
-                            text: shelf.titleFor(tab.toplevel)
+                            text: flight.toplevel ? shelf.titleFor(flight.toplevel) : ""
                             elide: Text.ElideRight
                             color: shelf.textColor
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
-                        }
-
-                        MouseArea {
-                            id: area
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: shelf.restore(tab.toplevel)
                         }
                     }
                 }

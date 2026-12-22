@@ -168,6 +168,12 @@ is taken), in front of the others and focused.
   of `general:col.inactive_border`) and the windows' rounded corners
   (`decoration:rounding`), following Hyprland's settings when they change.
   They are hidden behind a fullscreen window.
+- **It flies there:** a window minimized while you watch shrinks into its
+  tab, and a click on a tab grows the window back out of it to the middle.
+  What flies is a plain box in the title bars' colour (no picture of the
+  window), from the window's size and place to the tab's, in 300 ms. With
+  Hyprland's animations turned off (`omarchy toggle animations`) the tabs
+  just appear and the windows come straight back.
 - The dock still lists the window too, and brings it back the dock's way.
 - The window buttons' minimize lets a tiled window float first, so it gets a
   tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
@@ -490,7 +496,7 @@ a script that is gone, so run
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `WindowButtons.qml`, `WindowButtonIcon.qml` | The buttons in the corner of tiled windows outside Float |
-| `MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner |
+| `MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
 | `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
