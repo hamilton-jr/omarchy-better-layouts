@@ -747,6 +747,13 @@ end
 
 -- Focus events fire mid-update; act on the next tick, once state has settled.
 local pending = false
+
+-- Changed from Stage: tell the shell the windows moved (Hyprland has no event
+-- for a layout pass), so More Layouts' agent badges follow the thumbnails.
+local function tell_shell()
+  hl.dispatch(hl.dsp.event("more-layouts:layout"))
+end
+
 local function relayout_soon()
   if pending then
     return
@@ -757,6 +764,7 @@ local function relayout_soon()
     local ws = stage_focused()
     if ws then
       hl.dispatch(hl.dsp.layout("refresh"))
+      tell_shell()
       update_thumbs(ws)
     end
   end), { timeout = 1, type = "oneshot" })
@@ -789,6 +797,7 @@ hl.timer(guarded(function()
   if is_stage(ws) then
     if stage_focused() then
       hl.dispatch(hl.dsp.layout("refresh"))
+      tell_shell()
     end
     update_thumbs(ws)
     -- A reload mid-flash would strand the swap highlight.
@@ -1279,6 +1288,7 @@ function M.resize(dx)
     center_adjust[ws.id] = adjust
     save_center()
     hl.dispatch(hl.dsp.layout("refresh"))
+    tell_shell()
   end
 end
 
@@ -1322,6 +1332,7 @@ function M.resize_drag(address, dx, grab_x, done)
   if adjust ~= center_adjust[ws.id] then
     center_adjust[ws.id] = adjust
     hl.dispatch(hl.dsp.layout("refresh"))
+    tell_shell()
   end
   if done then
     save_center()

@@ -78,6 +78,20 @@ On a Stage workspace:
 | `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
 | `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
 
+#### AI agent badges
+
+When an AI agent (Claude Code, Codex or Pi) running in a thumbnail's window
+finishes its task, a green `✓` badge appears in the thumbnail's top-right
+corner; when it asks something (a question or a permission), an amber `!`.
+The badge goes away once that window gets focus, and stays away after a shell
+restart. The middle window shows no badge: it's already in view.
+
+The badges read the agents' states from
+`~/.local/state/omarchy/workspace-control-agents.json`, which hooks in the
+agents write (keyed by the address of the agent's window). Without that file
+there are no badges. Nothing polls: the file is watched, and window positions
+are only asked of Hyprland while a badge is due.
+
 ### Master
 
 Master is Hyprland's master layout: the master window on the left, the other
@@ -261,6 +275,7 @@ same, except for `--purge`.
 | Path | What it does |
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load More Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
+| `AgentBadges.qml` | The AI agent badges on Stage thumbnails |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads More Layouts while the plugin is enabled |
 | `hypr/more-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |

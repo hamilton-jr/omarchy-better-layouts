@@ -41,6 +41,9 @@ Item {
 
     Component.onCompleted: start.running = true
 
+    // Badges on Stage thumbnails whose AI agent finished or asks something.
+    AgentBadges {}
+
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.
     Component.onDestruction: Quickshell.execDetached(["bash", root.script, "stop"])
