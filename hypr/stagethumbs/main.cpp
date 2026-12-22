@@ -16,7 +16,9 @@
 //     and where it was dropped, so the window keeps its slot during the drag
 //     and lands in the area it was dropped on (More Layouts),
 //   - does the same for Hyprland's own dwindle layout (Layout Tile): the
-//     dragged window's place stays empty until the drop (More Layouts).
+//     dragged window's place stays empty until the drop (More Layouts),
+//   - passes the sideways motion of a resize drag (SUPER + right drag) to the
+//     layout, which widens or narrows the middle column (More Layouts).
 //
 // The thumbnails only act on tiled, non-fullscreen windows on a workspace
 // whose layout is lua:stage, so a window moved elsewhere goes back to normal
@@ -82,6 +84,14 @@ static CFunctionHook*                          g_hkDragEnd   = nullptr;
 static PHLWINDOWREF                            g_dragged;
 static bool                                    g_draggedOnStage = false;
 static UP<SEventLoopDoLaterLock>               g_dropReport;
+
+// a tiled stage window being resized by a drag: where the pointer grabbed it,
+// the sideways motion not reported yet, and the pending report of it
+static PHLWINDOWREF                            g_resized;
+static double                                  g_resizeGrabX = 0;
+static double                                  g_resizeDx    = 0;
+static CFunctionHook*                          g_hkResize    = nullptr;
+static UP<SEventLoopDoLaterLock>               g_resizeReport;
 
 // set by watch_alt(): report the next ALT release to the switcher
 static bool                                    g_watchAlt = false;
@@ -392,16 +402,55 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     const auto window = target ? target->window() : nullptr;
     g_dragged.reset();
     g_draggedOnStage = false;
+    g_resized.reset();
     dropPlaceholder();
     if (mode == MBIND_MOVE && window && !window->isFloating()) {
         g_dragged        = window;
         g_draggedOnStage = onStage(window);
+    } else if (mode >= MBIND_RESIZE && onStage(window)) {
+        g_resized     = window;
+        g_resizeGrabX = g_pInputManager->getMouseCoordsInternal().x;
+        g_resizeDx    = 0;
     }
     ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
 }
 
+// _G.omarchy_stage.resize_drag(address, dx, grab_x, done): dx is the sideways
+// motion since the last report, grab_x where the pointer took the window.
+static void reportResize(const PHLWINDOW& window, bool done) {
+    const auto addr = std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get()));
+    const auto dx   = g_resizeDx;
+    g_resizeDx      = 0;
+    HyprlandAPI::invokeHyprctlCommand("eval",
+                                         std::format("local s = _G.omarchy_stage; if s and s.resize_drag then s.resize_drag('{}', {}, {}, {}) end", addr, dx,
+                                                     (int)g_resizeGrabX, done ? "true" : "false"));
+}
+
+typedef void (*resizeFn)(Layout::CLayoutManager*, const Vector2D&, SP<Layout::ITarget>, Layout::eRectCorner);
+static void hkResize(Layout::CLayoutManager* self, const Vector2D& delta, SP<Layout::ITarget> target, Layout::eRectCorner corner) {
+    const auto resized = g_resized.lock();
+    if (resized && target && target->window() == resized) {
+        // Deferred like hover; motion piles up until the report runs.
+        g_resizeDx += delta.x;
+        g_resizeReport = g_pEventLoopManager->doLaterLock([] {
+            if (const auto w = g_resized.lock(); w && g_resizeDx != 0)
+                reportResize(w, false);
+        });
+        return; // a Lua layout does nothing with it but lay out again
+    }
+    ((resizeFn)g_hkResize->m_original)(self, delta, target, corner);
+}
+
 typedef bool (*endDragFn)(Layout::CLayoutManager*);
 static bool hkEndDrag(Layout::CLayoutManager* self) {
+    if (const auto resized = g_resized.lock()) {
+        g_resized.reset();
+        g_resizeReport.reset();
+        g_dropReport = g_pEventLoopManager->doLaterLock([w = PHLWINDOWREF{resized}] {
+            if (const auto window = w.lock())
+                reportResize(window, true);
+        });
+    }
     const auto window = g_dragged.lock();
     const auto pos    = g_pInputManager->getMouseCoordsInternal();
     // Still reported as dragged while Hyprland puts it back in the layout,
@@ -541,6 +590,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_hkDamage     = hook("damageSurface", "::damageSurface(", (void*)&hkDamageSurface);
     g_hkDragBegin  = hook("beginDragTarget", "CLayoutManager::beginDragTarget", (void*)&hkBeginDrag);
     g_hkDragEnd    = hook("endDragTarget", "CLayoutManager::endDragTarget", (void*)&hkEndDrag);
+    g_hkResize     = hook("resizeTarget", "CLayoutManager::resizeTarget", (void*)&hkResize);
     g_hkDwRemove   = hook("removeTarget", "CDwindleAlgorithm::removeTarget", (void*)&hkDwRemove);
     g_hkDwAdd      = hook("addTarget", "CDwindleAlgorithm::addTarget", (void*)&hkDwAdd);
     g_hkDwRecalc   = hook("recalcSizePosRecursive", "SDwindleNodeData::recalcSizePosRecursive", (void*)&hkDwRecalc);
@@ -566,12 +616,14 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_keyListener.reset();
     g_closeListener.reset();
     g_placeholderCleanup.reset();
+    g_resizeReport.reset();
+    g_resized.reset();
     g_hoverReport.reset(); // drop pending reports before our code is unloaded
     g_altReport.reset();
     g_dropReport.reset();
     g_dragged.reset();
     g_full.clear();
-    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc}) {
+    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkResize, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc}) {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }

@@ -1282,6 +1282,52 @@ function M.resize(dx)
   end
 end
 
+-- The window with this address ("0x..."), as the stagethumbs plugin names it.
+local function window_at_address(address)
+  for _, w in ipairs(hl.get_windows()) do
+    if w.address == address then
+      return w
+    end
+  end
+end
+
+-- Changed from Stage: SUPER + right drag (Omarchy's mouse resize) on a stage
+-- workspace widens or narrows the middle column, kept centred, by the same
+-- setting as the resize keys. The stagethumbs plugin reports the sideways
+-- motion. A thumbnail dragged towards the middle narrows it; the middle
+-- window dragged towards a side widens it (which side: the half it was taken
+-- by). The column edge follows the pointer; up and down do nothing.
+function M.resize_drag(address, dx, grab_x, done)
+  local w = window_at_address(address)
+  local ws = w and w.workspace
+  if not ws or not w.stable_id or not is_stage(ws) then
+    return
+  end
+  local column = middle_column[ws.id]
+  if not column then
+    return
+  end
+  local edge -- how far each edge of the middle column moves outward
+  if slots_for(ws.id)[1] == w.stable_id then
+    edge = grab_x >= column.x + column.w / 2 and dx or -dx
+  else
+    local cx = centre(w)
+    edge = cx < column.x and -dx or dx
+  end
+  local mon = ws.monitor
+  local width = mon and (mon.width / mon.scale) or 1920
+  local share = default_share({ w = width, h = mon and (mon.height / mon.scale) or 1080 })
+  local adjust = (center_adjust[ws.id] or 0) + 2 * edge / width
+  adjust = math.min(cfg.center_step_max - share, math.max(cfg.center_step_min - share, adjust))
+  if adjust ~= center_adjust[ws.id] then
+    center_adjust[ws.id] = adjust
+    hl.dispatch(hl.dsp.layout("refresh"))
+  end
+  if done then
+    save_center()
+  end
+end
+
 -- Called by the stagethumbs plugin when the pointer moves onto a thumbnail
 -- (its address) or off all of them (""). Hyprland has no hover event for Lua.
 -- Every window on the workspace is brought in line, so a highlight left over
@@ -1320,14 +1366,6 @@ end
 -- side, it swaps places with the thumbnail under the pointer, or with the
 -- nearest thumbnail on that side. Either way it swaps with the window whose
 -- slot it takes, so nothing else moves.
-local function window_at_address(address)
-  for _, w in ipairs(hl.get_windows()) do
-    if w.address == address then
-      return w
-    end
-  end
-end
-
 function M.drop(address, x, y)
   local w = window_at_address(address)
   if not w or not w.stable_id then
