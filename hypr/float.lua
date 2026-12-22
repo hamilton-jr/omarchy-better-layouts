@@ -1,0 +1,130 @@
+-- SUPER + T (the setting "float") and the window buttons' float button: a
+-- tiled window that comes loose outside Float opens where a new window opens
+-- in Float, at the same size: Omarchy's open rule in
+-- default/hypr/workspace-modes.lua, min(1100, 64% of the monitor's width) by
+-- min(760, 68% of its height), centred on the monitor. Float steps each new
+-- window 36 px down and to the right of the last, four steps round; here the
+-- window takes the first of those spots no other floating window on the
+-- workspace sits at, so two loose windows never cover each other exactly and
+-- the first one always lands in the middle.
+--
+-- Hyprland's own toggle puts a window back where it last floated, or wherever
+-- the tiling left it; that is what this replaces. A floating window is tiled
+-- again as before, and on a Float workspace the key does what Omarchy's does.
+--
+--   hyprctl dispatch '_G.better_layouts.float.toggle()'
+--   hyprctl dispatch '_G.better_layouts.float.on("address:0x...")'
+
+local M = {}
+
+-- Kept in step with Omarchy's workspace-modes.lua.
+local OPEN_WIDTH_MAX, OPEN_WIDTH_SHARE = 1100, 0.64
+local OPEN_HEIGHT_MAX, OPEN_HEIGHT_SHARE = 760, 0.68
+local CASCADE_STEP = 36
+local CASCADE_SLOTS = 4
+local FLOAT_WORKSPACE_TAG = "omarchy-floating-workspace"
+
+local function has_tag(window, name)
+  for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
+    if tag == name or tag == name .. "*" then
+      return true
+    end
+  end
+  return false
+end
+
+local function find(selector)
+  if not selector then
+    return hl.get_active_window()
+  end
+  local address = tostring(selector):gsub("^address:", "")
+  for _, w in ipairs(hl.get_windows()) do
+    if w.address == address then
+      return w
+    end
+  end
+  return nil
+end
+
+-- The monitor in the layout's own coordinates, as the open rule's monitor_w
+-- and monitor_h see it.
+local function monitor_box(monitor)
+  -- Rounded: 3840 / 1.6 comes out a hair under 2400.
+  local width = math.floor(monitor.width / monitor.scale + 0.5)
+  local height = math.floor(monitor.height / monitor.scale + 0.5)
+  if (monitor.transform or 0) % 2 == 1 then
+    width, height = height, width
+  end
+  return { x = monitor.x or 0, y = monitor.y or 0, width = width, height = height }
+end
+
+-- The first cascade spot on the workspace no other floating window sits at.
+local function free_step(window, origin)
+  local taken = {}
+  local id = window.workspace and window.workspace.id
+  for _, w in ipairs(id and hl.get_workspace_windows(tostring(id)) or {}) do
+    if w.address ~= window.address and w.floating and w.at then
+      for slot = 0, CASCADE_SLOTS - 1 do
+        local step = slot * CASCADE_STEP
+        if math.abs(w.at.x - (origin.x + step)) <= 2 and math.abs(w.at.y - (origin.y + step)) <= 2 then
+          taken[slot] = true
+        end
+      end
+    end
+  end
+  for slot = 0, CASCADE_SLOTS - 1 do
+    if not taken[slot] then
+      return slot * CASCADE_STEP
+    end
+  end
+  return 0
+end
+
+-- Float a tiled window at Float's opening size and place.
+local function float_open(window)
+  local selector = "address:" .. window.address
+  local monitor = window.monitor
+  hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
+  if not monitor or not monitor.width or not monitor.scale then
+    return
+  end
+  local box = monitor_box(monitor)
+  local width = math.floor(math.min(OPEN_WIDTH_MAX, box.width * OPEN_WIDTH_SHARE))
+  local height = math.floor(math.min(OPEN_HEIGHT_MAX, box.height * OPEN_HEIGHT_SHARE))
+  local origin = {
+    x = box.x + math.floor((box.width - width) / 2),
+    y = box.y + math.floor((box.height - height) / 2),
+  }
+  local step = free_step(window, origin)
+  hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = selector }))
+  hl.dispatch(hl.dsp.window.move({ x = origin.x + step, y = origin.y + step, relative = false, window = selector }))
+end
+
+-- Float a window (the focused one, or the one given): a tiled one outside
+-- Float opens at Float's spot; anything else floats the Hyprland way.
+function M.on(selector)
+  local window = find(selector)
+  if not window or window.floating then
+    return
+  end
+  if (window.fullscreen or 0) ~= 0 or has_tag(window, FLOAT_WORKSPACE_TAG) then
+    hl.dispatch(hl.dsp.window.float({ action = "on", window = "address:" .. window.address }))
+    return
+  end
+  float_open(window)
+end
+
+-- SUPER + T: a floating window tiles again, a tiled one floats as above.
+function M.toggle(selector)
+  local window = find(selector)
+  if not window then
+    return
+  end
+  if window.floating then
+    hl.dispatch(hl.dsp.window.float({ action = "off", window = "address:" .. window.address }))
+  else
+    M.on(selector or ("address:" .. window.address))
+  end
+end
+
+return M

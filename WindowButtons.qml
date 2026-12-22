@@ -158,8 +158,12 @@ Item {
             Hyprland.dispatch("hl.dsp.window.close({ window = \"" + selector(toplevel) + "\" })");
         else if (action === "maximize")
             Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })");
+        // Like SUPER + T (hypr/float.lua): the window comes loose where Float
+        // opens a new window, at its size.
         else if (action === "float")
-            Hyprland.dispatch("hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })");
+            Quickshell.execDetached(["hyprctl", "eval",
+                "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
+                + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
         else if (action === "minimize")
             Quickshell.execDetached(["omarchy-hyprland-window-minimize", address]);
     }

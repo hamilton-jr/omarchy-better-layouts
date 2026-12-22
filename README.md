@@ -23,6 +23,9 @@ floating and scrolling).
 - **Window buttons**: outside Float, every tiled window gets the buttons of
   Float's title bars (minimize, maximize, float, close), on hover in its
   top-right corner.
+- **Floating comes loose in the middle**: outside Float, `SUPER + T` (or the
+  float button) floats a tiled window where Float opens a new one, at its
+  size.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -110,6 +113,20 @@ in: Tile, or Master or Scroll when the workspace was floated from one of them.
 The bar says so, new windows open tiled, and the windows stay where they are.
 An empty workspace stays in Float.
 
+### Floating a window outside Float
+
+In Tile, Scroll, Master or Stage, `SUPER + T` (or the window buttons' float
+button) lets the focused window float where a new window opens in Float, at
+the same size: 64% of the screen's width (1100 px at most) by 68% of its
+height (760 px at most), in the middle of the monitor. Hyprland on its own
+would put it back where it last floated, or leave it where it was tiled.
+
+A second window floated this way opens a step (36 px) down and to the right
+of the first, as Float steps its new windows, so the two never cover each
+other exactly; up to four steps, then the middle again. `SUPER + T` on a
+floating window tiles it again. On a Float workspace the key works as in
+Omarchy.
+
 ### AI agent badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
@@ -172,7 +189,7 @@ closes again when the pointer leaves it.
 |---|---|
 | `−` minimize | Sends the window to the dock |
 | `□` maximize | Fills the workspace with it; again to undo |
-| `⧉` float | Lets the window float (as `SUPER + T`); floating, it has Omarchy's title bar, whose `◫` tiles it back |
+| `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |
 
 - No button focuses the window first. A Stage thumbnail gets only minimize
@@ -203,6 +220,7 @@ close-button plugin, keep one of the two.
 | `SUPER + PAGE_DOWN` | Minimize every other window on the workspace to the dock |
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
+| `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
@@ -278,6 +296,7 @@ After changing a key, run `hyprctl reload` to apply; `"window_buttons": false`
 | `minimize_others` | `SUPER + PAGE_DOWN` | Minimize the workspace's other windows | none, the key is free in Omarchy |
 | `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
 | `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
+| `float` | `SUPER + T` | Float or tile the focused window, floating in the middle at Float's size | Omarchy's "Toggle window floating/tiling", same key |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key
@@ -429,6 +448,7 @@ a script that is gone, so run
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
+| `hypr/float.lua` | `SUPER + T` and the float button: a window floats where Float opens a new one, at its size |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
