@@ -4,6 +4,7 @@
   "layout.tile": "Tile",
   "layout.float": "Float",
   "layout.master": "Master",
+  "layout.semi": "Semi",
   "layout.other": "Other",
   "layout.missing": "Layout"
 }

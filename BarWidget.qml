@@ -14,9 +14,15 @@ BarWidget {
   // The layouts come from the Better Layouts plugin, installed beside this one.
   readonly property string scripts: decodeURIComponent(Qt.resolvedUrl("../hamilton-jr.better-layouts/scripts/").toString().replace(/^file:\/\//, ""))
   readonly property string layoutScript: root.scripts + "layout-current.sh"
+  // Prints "semi" when the workspace has tiled windows and windows you let
+  // loose (SUPER + T, the window buttons, Float); the button then says Semi.
+  readonly property string semiScript: root.scripts + "layout-semi.sh"
   // Without Better Layouts the widget says so and opens no menu.
   property bool missing: false
   property string layoutKey: "other"
+  // Semi is shown, never picked: the menu, SUPER + L and the rest keep
+  // working from layoutKey, the layout the tiled windows are in.
+  property bool semi: false
   property bool refreshPending: false
   property bool menuOpen: false
   // The row the arrow keys are on.
@@ -56,7 +62,7 @@ BarWidget {
   }
 
   readonly property string layoutText: root.missing ? strings.t("layout.missing")
-    : strings.t("layout." + root.layoutKey) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
+    : strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -91,11 +97,15 @@ BarWidget {
     directory: Qt.resolvedUrl("i18n")
   }
 
+  // The layout on the first line, "semi" on the second when the workspace is
+  // Semi.
   function acceptLayout(value) {
-    const mode = String(value || "").trim()
+    const lines = String(value || "").trim().split("\n")
+    const mode = String(lines[0] || "").trim()
     root.missing = mode === "missing"
     const known = ["stage", "scroll", "tile", "float", "master", "other"]
     root.layoutKey = known.indexOf(mode) >= 0 ? mode : "other"
+    root.semi = !root.missing && String(lines[1] || "").trim() === "semi"
   }
 
   function refresh() {
@@ -176,7 +186,8 @@ BarWidget {
 
   Process {
     id: layoutProcess
-    command: ["bash", "-c", "[[ -f $1 ]] && exec bash \"$1\" || echo missing", "layout-current", root.layoutScript]
+    command: ["bash", "-c", "[[ -f $1 ]] || { echo missing; exit; }; bash \"$1\"; [[ ! -f $2 ]] || bash \"$2\" || true",
+      "layout-current", root.layoutScript, root.semiScript]
 
     stdout: StdioCollector {
       onStreamFinished: root.acceptLayout(text)
@@ -211,8 +222,12 @@ BarWidget {
 
     function onRawEvent(event) {
       const name = event ? String(event.name) : ""
+      // Windows floating, tiling, opening, closing or changing workspace can
+      // start or end Semi.
       if (name === "workspacev2" || name === "workspace" || name === "configreloaded" ||
-          name === "moveworkspacev2" || name === "renameworkspace" || name === "activespecial") {
+          name === "moveworkspacev2" || name === "renameworkspace" || name === "activespecial" ||
+          name === "changefloatingmode" || name === "openwindow" || name === "closewindow" ||
+          name === "movewindowv2") {
         root.scheduleRefresh()
       }
     }
@@ -303,7 +318,7 @@ BarWidget {
 
     Repeater {
       id: labelSizer
-      model: root.choices.concat(["other", "missing"])
+      model: root.choices.concat(["other", "missing", "semi"])
 
       Text {
         required property string modelData

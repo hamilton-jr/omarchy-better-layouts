@@ -15,6 +15,13 @@ windows open behind the one you're in). A right click
 on the widget turns open behind on or off for the workspace, like
 `SUPER + END`.
 
+When the workspace is **Semi** (some windows tiled, some you let loose with
+`SUPER + T` or the window buttons, or a Float workspace where you tiled some),
+the widget says **Semi** instead of the layout's name. Semi is only shown,
+never picked: it isn't in the menu, and `SUPER + L` and the menu keep working
+from the layout the tiled windows are in, which the menu marks with its check
+mark. Dialogs and apps that float on their own don't make a workspace Semi.
+
 Better Layouts' README explains the layouts themselves. This one is the guide to
 the keys and menus that change them.
 
