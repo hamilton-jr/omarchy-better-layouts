@@ -1,5 +1,8 @@
 # More Layouts Widget for Omarchy
 
+> **Requires [More Layouts](https://github.com/<you>/omarchy-more-layouts).**
+> Install it first: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable`
+
 The bar widget for [More Layouts](https://github.com/<you>/omarchy-more-layouts):
 it shows the active workspace's layout on the bar (Float, Master, Scroll,
 Stage or Tile), and opens a layout menu under it that you can drive from the
