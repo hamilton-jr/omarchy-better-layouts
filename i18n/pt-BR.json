@@ -5,10 +5,5 @@
   "layout.float": "Float",
   "layout.master": "Master",
   "layout.other": "Outro",
-  "layout.missing": "Layout",
-  "widget.needsBetterLayouts": "Precisa do plugin Better Layouts (hamilton-jr.better-layouts)",
-  "widget.openBehind": "Janelas novas abrem atrás neste workspace",
-  "widget.openBehindOff": "Botão direito: janelas novas abrem na frente",
-  "widget.openBehindOn": "Botão direito: janelas novas abrem atrás",
-  "widget.openFront": "Janelas novas abrem na frente neste workspace"
+  "layout.missing": "Layout"
 }

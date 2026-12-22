@@ -178,11 +178,6 @@ BarWidget {
     openBehindProcess.running = true
   }
 
-  // The tooltip is read when the pointer arrives; a right click changes it
-  // under the pointer, so show the new one.
-  onOpenBehindChanged: {
-    if (button.tooltipHovered && root.bar) root.bar.showTooltip(button, button.tooltipText)
-  }
 
   Connections {
     target: Hyprland
@@ -302,9 +297,6 @@ BarWidget {
       : Math.ceil(root.widestLabel + (root.missing ? 0 : openBehindSizer.implicitWidth) + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
-    tooltipText: root.missing ? strings.t("widget.needsBetterLayouts")
-      : root.openBehind ? strings.t("widget.openBehind") + "\n" + strings.t("widget.openBehindOff")
-      : strings.t("widget.openFront") + "\n" + strings.t("widget.openBehindOn")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
       else root.toggle()

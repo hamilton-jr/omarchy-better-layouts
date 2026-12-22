@@ -11,7 +11,7 @@ layout menu under it that you can drive from the keyboard.
 An icon after the layout's name shows which way new windows open on the
 workspace: the front window filled when they open in front (the default), the
 back one filled when Better Layouts' open behind is on (`SUPER + END`: new
-windows open behind the one you're in). The tooltip says so too. A right click
+windows open behind the one you're in). A right click
 on the widget turns open behind on or off for the workspace, like
 `SUPER + END`.
 
@@ -31,8 +31,8 @@ The widget's install asks which bar section to put it in (left by default).
 Move it later by dragging it on the bar, or with
 `omarchy bar move hamilton-jr.better-layouts-widget --section <section>`.
 
-Without Better Layouts, the widget shows "Layout" and opens no menu; its
-tooltip says Better Layouts is needed.
+Without Better Layouts, the widget shows "Layout" and opens no menu. The
+widget has no tooltip: resting the pointer on it does nothing.
 
 ## Keys at a glance
 
