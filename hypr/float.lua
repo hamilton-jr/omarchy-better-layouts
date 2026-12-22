@@ -24,6 +24,14 @@ local OPEN_HEIGHT_MAX, OPEN_HEIGHT_SHARE = 760, 0.68
 local CASCADE_STEP = 36
 local CASCADE_SLOTS = 4
 local FLOAT_WORKSPACE_TAG = "omarchy-floating-workspace"
+-- Windows floated here carry this tag, so scripts/layout-semi.sh can tell
+-- them from dialogs and apps that float on their own: a workspace with tiled
+-- windows and windows you let loose is Semi.
+local FLOATED_TAG = "better-layouts-floated"
+
+local function set_floated(selector, on)
+  hl.dispatch(hl.dsp.window.tag({ tag = (on and "+" or "-") .. FLOATED_TAG, window = selector }))
+end
 
 local function has_tag(window, name)
   for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
@@ -85,6 +93,8 @@ end
 local function float_open(window)
   local selector = "address:" .. window.address
   local monitor = window.monitor
+  -- Tagged before it floats, so whoever hears of the float sees the tag.
+  set_floated(selector, true)
   hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
   if not monitor or not monitor.width or not monitor.scale then
     return
@@ -109,6 +119,7 @@ function M.on(selector)
     return
   end
   if (window.fullscreen or 0) ~= 0 or has_tag(window, FLOAT_WORKSPACE_TAG) then
+    set_floated("address:" .. window.address, true)
     hl.dispatch(hl.dsp.window.float({ action = "on", window = "address:" .. window.address }))
     return
   end
@@ -122,6 +133,7 @@ function M.toggle(selector)
     return
   end
   if window.floating then
+    set_floated("address:" .. window.address, false)
     hl.dispatch(hl.dsp.window.float({ action = "off", window = "address:" .. window.address }))
   else
     M.on(selector or ("address:" .. window.address))

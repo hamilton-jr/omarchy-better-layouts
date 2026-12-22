@@ -26,6 +26,8 @@ floating and scrolling).
 - **Floating comes loose in the middle**: outside Float, `SUPER + T` (or the
   float button) floats a tiled window where Float opens a new one, at its
   size.
+- **Semi**: a workspace with tiled windows and windows you let loose; the
+  widget names it so on the bar.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -130,6 +132,20 @@ Omarchy.
 The window buttons' maximize button goes through the same step first: the
 window comes loose in the middle, then is maximized, so it covers the
 workspace in front of the others and keeps a title bar to put it back with.
+
+### Semi
+
+A workspace is **Semi** while some of its windows are tiled and some float
+because you let them: with `SUPER + T` or the window buttons in Tile, Scroll,
+Master or Stage, or by tiling some windows of a Float workspace. Dialogs and
+apps that float on their own account (a file picker, a popup) don't count,
+nor do minimized windows.
+
+Semi is a state, not a layout you can pick: Better Layouts Widget shows
+**Semi** on the bar in place of the layout's name, and nothing else changes.
+The menus, `SUPER + L` and `SUPER + T` keep working from the layout the tiled
+windows are in. `scripts/layout-semi.sh` prints `semi` for the active
+workspace (or the one given) when it is Semi.
 
 ### AI agent badges
 
@@ -458,6 +474,7 @@ a script that is gone, so run
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
 | `scripts/layout-current.sh` | Print the workspace's layout |
+| `scripts/layout-semi.sh` | Print `semi` when the workspace is [Semi](#semi) |
 | `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the widget's right click) |
 | `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
