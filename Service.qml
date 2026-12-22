@@ -10,9 +10,6 @@ import Quickshell.Hyprland
 Item {
     id: root
 
-    // Given by the shell: its bar (position, size...).
-    property var shell: null
-
     readonly property string script: decodeURIComponent(Qt.resolvedUrl("hypr/service.sh").toString().replace(/^file:\/\//, ""))
 
     Process {
@@ -45,9 +42,7 @@ Item {
     Component.onCompleted: start.running = true
 
     // Badges on Stage thumbnails whose AI agent finished or asks something.
-    AgentBadges {
-        barPosition: root.shell && root.shell.bar ? root.shell.bar.position : "top"
-    }
+    AgentBadges {}
 
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.

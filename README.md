@@ -81,10 +81,10 @@ On a Stage workspace:
 #### AI agent badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a thumbnail's window
-finishes its task, a green `✓` badge appears in the thumbnail's right
-corner; when it asks something (a question or a permission), an amber `!`.
-It sits on the side away from the bar: the bottom corner when Omarchy's bar
-is at the top of the screen, the top corner otherwise.
+finishes its task, a green `✓` badge appears at the top centre of the
+thumbnail (where a floating window's title would be, clear of corner buttons
+such as a close button); when it asks something (a question or a
+permission), an amber `!`.
 The badge goes away once that window gets focus, and stays away after a shell
 restart. The middle window shows no badge: it's already in view.
 

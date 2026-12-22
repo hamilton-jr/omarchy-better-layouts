@@ -5,9 +5,9 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // Agent badges on Stage thumbnails: when an AI agent running in a thumbnail
-// window finishes (✓) or asks something (!), a badge sits in the thumbnail's
-// right corner until that window gets focus: the bottom corner when the bar
-// is at the top of the screen, the top corner otherwise.
+// window finishes (✓) or asks something (!), a badge sits at the top centre
+// of the thumbnail (where a floating window's title is, clear of corner
+// buttons such as a close button) until that window gets focus.
 //
 // Agent states come from the file the Workspace Control plugin's agent hooks
 // write (Claude Code, Codex, Pi), keyed by window address. Which reports were
@@ -24,10 +24,7 @@ Item {
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
     readonly property int maxAge: 4 * 60 * 60
     readonly property int badgeSize: 24
-    readonly property int inset: 16 // from the thumbnail's edges
-    // The bar's position ("top", "bottom", "left", "right").
-    property string barPosition: "top"
-    readonly property bool atBottom: barPosition === "top"
+    readonly property int inset: 8 // from the thumbnail's top edge
 
     property var agents: ({})
     property var seen: ({})
@@ -227,15 +224,13 @@ Item {
             implicitWidth: badges.badgeSize
             implicitHeight: badges.badgeSize
 
-            // Inside the thumbnail's right corner, away from a top bar.
+            // At the thumbnail's top centre.
             anchors {
                 left: true
                 top: true
             }
-            margins.left: showable ? Math.round(info.at[0] + info.size[0] - targetScreen.x - badges.badgeSize - badges.inset) : 0
-            margins.top: !showable ? 0 : badges.atBottom
-                ? Math.round(info.at[1] + info.size[1] - targetScreen.y - badges.badgeSize - badges.inset)
-                : Math.round(info.at[1] - targetScreen.y + badges.inset)
+            margins.left: showable ? Math.round(info.at[0] + (info.size[0] - badges.badgeSize) / 2 - targetScreen.x) : 0
+            margins.top: showable ? Math.round(info.at[1] - targetScreen.y + badges.inset) : 0
 
             Rectangle {
                 anchors.fill: parent
