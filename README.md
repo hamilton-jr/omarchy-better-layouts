@@ -1,5 +1,8 @@
 # More Layouts for Omarchy
 
+> **Optional add-on: [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)**, a layout button on the bar.
+> Install it after More Layouts: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable`
+
 More workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland, and a
 faster way to move between them.
 

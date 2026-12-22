@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Stage and Master layouts for Omarchy, a layout cycle and a layout menu on keys, and each layout's main window kept for the window you're working in. Add More Layouts Widget for the layout on the bar.",
+  "description": "Optional add-on: More Layouts Widget (a layout button on the bar). Stage and Master layouts for Omarchy, a layout cycle and a layout menu on keys, and each layout's main window kept for the window you're working in.",
   "kinds": [
     "service"
   ],
