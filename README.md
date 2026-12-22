@@ -169,7 +169,8 @@ is taken), in front of the others and focused.
   They are hidden behind a fullscreen window.
 - The dock still lists the window too, and brings it back the dock's way.
 - Tiled windows minimized get no tab; the dock (or `SUPER + PAGE_UP`) brings
-  them back as before.
+  them back as before. `SUPER + INSERT` turns the workspace's minimized tiled
+  windows into loose ones: they stay minimized, and get a tab each.
 
 ### AI agent badges
 
@@ -265,6 +266,7 @@ close-button plugin, keep one of the two.
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
+| `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as tabs](#minimized-loose-windows) |
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
@@ -341,6 +343,7 @@ After changing a key, run `hyprctl reload` to apply; `"window_buttons": false`
 | `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
 | `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
 | `float` | `SUPER + T` | Float or tile the focused window, floating in the middle at Float's size | Omarchy's "Toggle window floating/tiling", same key |
+| `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a tab each | none, the key is free in Omarchy |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key

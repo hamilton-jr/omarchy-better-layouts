@@ -9,7 +9,9 @@
 --               windows
 --   open-behind.lua  new windows open behind the one you're in, per workspace
 --   float.lua   SUPER + T: a tiled window comes loose where Float opens a
---               new window, at its size
+--               new window, at its size; minimized loose windows come back
+--               there; SUPER + INSERT lets this workspace's minimized tiled
+--               windows loose
 --
 -- Loaded on every config run by hypr/preload.lua (the line the plugin adds to
 -- ~/.config/hypr/hyprland.lua), and by the plugin's service with hyprctl eval
@@ -22,7 +24,8 @@
 --               "close_others": "SUPER + DELETE",
 --               "minimize_others": "SUPER + PAGE_DOWN",
 --               "restore_minimized": "SUPER + PAGE_UP",
---               "open_behind": "SUPER + END", "float": "SUPER + T" } }
+--               "open_behind": "SUPER + END", "float": "SUPER + T",
+--               "loosen_minimized": "SUPER + INSERT" } }
 -- Any key left out keeps the default below; "" leaves it unbound.
 
 if _G.better_layouts and _G.better_layouts.loaded then
@@ -48,6 +51,7 @@ local DEFAULT_KEYS = {
   restore_minimized = "SUPER + PAGE_UP",
   open_behind = "SUPER + END",
   float = "SUPER + T",
+  loosen_minimized = "SUPER + INSERT",
 }
 
 -- The settings file is small, flat JSON; only "key": "value" strings are read.
@@ -96,6 +100,7 @@ bind(keys.minimize_others, "Minimize other windows on this workspace", M.other_w
 bind(keys.restore_minimized, "Restore minimized windows on this workspace", M.other_windows.restore)
 bind(keys.open_behind, "New windows open behind or in front (this workspace)", M.open_behind.toggle)
 bind(keys.float, "Toggle window floating/tiling", function() M.float.toggle() end)
+bind(keys.loosen_minimized, "Minimized tiled windows join the minimized loose windows (this workspace)", M.float.loosen_minimized)
 
 M.keys = keys
 M.loaded = true

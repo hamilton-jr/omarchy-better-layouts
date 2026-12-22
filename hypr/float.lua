@@ -204,4 +204,23 @@ function M.restore(selector)
   end, { type = "oneshot", timeout = 400 })
 end
 
+-- SUPER + INSERT: the windows minimized from this workspace that were tiled
+-- become loose ones. They stay minimized, now floating and tagged as let
+-- loose, so they join the shelf of minimized loose windows
+-- (MinimizedShelf.qml) and a click there brings each one back to the middle.
+function M.loosen_minimized()
+  local ws = hl.get_active_workspace()
+  if not ws or ws.special or not ws.id or ws.id <= 0 then
+    return
+  end
+  for _, w in ipairs(hl.get_windows()) do
+    if w.workspace and w.workspace.name == "special:minimized" and not w.floating
+      and has_tag(w, MINIMIZED_FROM .. ws.id) then
+      local target = "address:" .. w.address
+      set_floated(target, true)
+      hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+    end
+  end
+end
+
 return M
