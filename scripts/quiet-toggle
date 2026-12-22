@@ -1,0 +1,29 @@
+#!/bin/bash
+# Omarchy's omarchy-hyprland-workspace-layout-toggle, with More Layouts around
+# it. Same arguments: [back|dwindle|floating|scrolling] (Omarchy's names).
+#  - No "layout set" notification: quiet/omarchy-notification-send stands in
+#    for the real one while the toggle runs, and lets warnings through.
+#  - From Stage, the toggle would read the scrolling saved under it and step
+#    back to floating with Stage still on underneath; leave Stage for Float in
+#    place instead (stage.lua's float_in_place).
+#  - Into Scroll or Tile, the focused window takes the layout's main spot
+#    (hypr/focus.lua), and the cursor waits hidden in the middle of the screen
+#    until the mouse moves (hypr/cursor.lua).
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+if [[ ${1:-next} == back || ${1:-} == floating ]] &&
+  [[ $(hyprctl activeworkspace -j | jq -r '.tiledLayout') == lua:stage ]] &&
+  hyprctl eval '_G.omarchy_stage.float_in_place()' >/dev/null 2>&1; then
+  hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
+  exit 0
+fi
+
+before=$(omarchy-hyprland-workspace-layout-current 2>/dev/null)
+PATH="$here/quiet:$PATH" /usr/bin/omarchy-hyprland-workspace-layout-toggle "$@"
+status=$?
+after=$(omarchy-hyprland-workspace-layout-current 2>/dev/null)
+if [[ $after != "$before" && ( $after == scrolling || $after == dwindle ) ]]; then
+  hyprctl eval '_G.more_layouts.promote()' >/dev/null 2>&1 || true
+fi
+hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
+exit $status

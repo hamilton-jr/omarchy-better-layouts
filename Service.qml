@@ -3,13 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Loads the stage layout into the running Hyprland while the plugin is
-// enabled. Nothing is written to your Hyprland config; see
-// hypr/stage-service.sh for what each step does.
+// Loads More Layouts into the running Hyprland while the plugin is enabled,
+// and keeps the one line in ~/.config/hypr/hyprland.lua that loads it on every
+// config run (taken out again when the plugin is disabled or removed). See
+// hypr/service.sh for what each step does.
 Item {
     id: root
 
-    readonly property string script: decodeURIComponent(Qt.resolvedUrl("hypr/stage-service.sh").toString().replace(/^file:\/\//, ""))
+    readonly property string script: decodeURIComponent(Qt.resolvedUrl("hypr/service.sh").toString().replace(/^file:\/\//, ""))
 
     Process {
         id: start
@@ -22,7 +23,8 @@ Item {
     }
 
     // A config reload (save, `hyprctl reload`, `omarchy refresh`) starts a
-    // fresh Lua state without stage; load it again once the reload settles.
+    // fresh Lua state. The preload line loads More Layouts in it; if the line
+    // is missing, load it again once the reload settles (a no-op otherwise).
     Timer {
         id: reloadDebounce
         interval: 150

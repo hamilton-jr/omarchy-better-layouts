@@ -1,0 +1,10 @@
+#!/bin/bash
+# Stand-in for omarchy-notification-send while a workspace layout changes: the
+# "layout set to ..." notice is dropped, and the warnings still go through.
+for key in layout.needsReload layout.workspaceTilingUnsaved layout.workspaceScrollingUnsaved layout.workspaceFloatingUnsaved; do
+  warning=$(omarchy-i18n "$key" 2>/dev/null) || continue
+  for arg in "$@"; do
+    [[ -n $warning && $arg == "$warning" ]] && exec /usr/bin/omarchy-notification-send "$@"
+  done
+done
+exit 0

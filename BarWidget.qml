@@ -1,0 +1,361 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+BarWidget {
+  id: root
+  moduleName: "hamilton-jr.more-layouts"
+
+  readonly property var monitor: Hyprland.focusedMonitor
+  readonly property string layoutScript: decodeURIComponent(Qt.resolvedUrl("scripts/layout-current.sh").toString().replace(/^file:\/\//, ""))
+  property string layoutKey: "other"
+  property bool refreshPending: false
+  property bool menuOpen: false
+  // The row the arrow keys are on.
+  property int cursor: 0
+  // The shell's panel hotkeys ({ panel = "hamilton-jr.more-layouts" }) find the
+  // widget through open(), close() and this.
+  readonly property bool opened: menuOpen
+
+  readonly property string setScript: decodeURIComponent(Qt.resolvedUrl("scripts/layout-set.sh").toString().replace(/^file:\/\//, ""))
+  // Listed by their shown names in alphabetical order, re-sorted when the
+  // language (and so the names) changes.
+  readonly property var choices: ["tile", "float", "scroll", "stage", "master"].sort(function(a, b) {
+    return strings.t("layout." + a).localeCompare(strings.t("layout." + b))
+  })
+
+  readonly property string layoutText: strings.t("layout." + root.layoutKey)
+
+  // The widest layout name in the current language, so the button keeps one
+  // width whichever layout is shown.
+  readonly property real widestLabel: {
+    var widest = 0
+    for (var i = 0; i < labelSizer.count; i++) {
+      var item = labelSizer.itemAt(i)
+      if (item) widest = Math.max(widest, item.implicitWidth)
+    }
+    return widest
+  }
+
+  // The menu card fits its names: the widest one in the menu's font, the
+  // check mark, the row margins and the card's own padding (menu.padding,
+  // counted in its content width), with a gap between name and mark.
+  readonly property real menuWidest: {
+    var widest = 0
+    for (var i = 0; i < menuSizer.count; i++) {
+      var item = menuSizer.itemAt(i)
+      if (item) widest = Math.max(widest, item.implicitWidth)
+    }
+    return widest
+  }
+  readonly property int menuWidth: Math.ceil(root.menuWidest + checkSizer.implicitWidth
+    + Style.spacing.controlPaddingX * 2 + Style.space(8) * 2 + Style.space(20))
+
+  implicitWidth: button.implicitWidth
+  implicitHeight: button.implicitHeight
+
+  Translations {
+    id: strings
+    directory: Qt.resolvedUrl("i18n")
+  }
+
+  function acceptLayout(value) {
+    const mode = String(value || "").trim()
+    const known = ["stage", "scroll", "tile", "float", "master", "other"]
+    root.layoutKey = known.indexOf(mode) >= 0 ? mode : "other"
+  }
+
+  function refresh() {
+    if (layoutProcess.running) {
+      root.refreshPending = true
+      return
+    }
+    layoutProcess.running = true
+  }
+
+  // Opens on the current layout, so Enter right away changes nothing.
+  function open() {
+    var current = root.choices.indexOf(root.layoutKey)
+    root.cursor = current >= 0 ? current : 0
+    root.pointerStart = null
+    root.pointerMoved = false
+    root.menuOpen = true
+    root.refresh()
+  }
+
+  // The panel closes the menu through this too, when a click lands elsewhere.
+  function close() { root.menuOpen = false }
+
+  function toggle() { root.menuOpen ? root.close() : root.open() }
+
+  function moveCursor(step) {
+    var count = root.choices.length
+    root.cursor = ((root.cursor + step) % count + count) % count
+  }
+
+  function chooseLayout(mode) {
+    root.menuOpen = false
+    if (mode === root.layoutKey || setProcess.running) return
+    setProcess.command = ["bash", root.setScript, mode]
+    setProcess.running = true
+  }
+
+  function scheduleRefresh() {
+    refreshDebounce.restart()
+  }
+
+  Component.onCompleted: root.refresh()
+
+  Timer {
+    id: refreshDebounce
+    interval: 80
+    repeat: false
+    onTriggered: root.refresh()
+  }
+
+  Process {
+    id: layoutProcess
+    command: ["bash", root.layoutScript]
+
+    stdout: StdioCollector {
+      onStreamFinished: root.acceptLayout(text)
+    }
+
+    onExited: {
+      if (!root.refreshPending) return
+      root.refreshPending = false
+      root.scheduleRefresh()
+    }
+  }
+
+  Process {
+    id: setProcess
+    onExited: root.scheduleRefresh()
+  }
+
+  Connections {
+    target: Hyprland
+
+    function onRawEvent(event) {
+      const name = event ? String(event.name) : ""
+      if (name === "workspacev2" || name === "workspace" || name === "configreloaded" ||
+          name === "moveworkspacev2" || name === "renameworkspace" || name === "activespecial") {
+        root.scheduleRefresh()
+      }
+    }
+
+    function onFocusedMonitorChanged() { root.scheduleRefresh() }
+  }
+
+  Connections {
+    target: root.monitor
+    function onActiveWorkspaceChanged() { root.scheduleRefresh() }
+  }
+
+  // The native Omarchy layout toggle broadcasts this refresh after changing a
+  // workspace. Stage changes also update the state file watched below.
+  ShellIpc {
+    target: "omarchy.workspaces"
+    function refresh(): void { root.scheduleRefresh() }
+  }
+
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypr-stage/workspaces"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: {
+      reload()
+      root.scheduleRefresh()
+    }
+    onLoaded: root.scheduleRefresh()
+    onLoadFailed: root.scheduleRefresh()
+  }
+
+  Item {
+    visible: false
+
+    Repeater {
+      id: menuSizer
+      model: root.choices
+
+      Text {
+        required property string modelData
+        textFormat: Text.PlainText
+        text: strings.t("layout." + modelData)
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+    }
+
+    Text {
+      id: checkSizer
+      textFormat: Text.PlainText
+      text: "✓"
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+    }
+
+    Repeater {
+      id: labelSizer
+      model: root.choices.concat(["other"])
+
+      Text {
+        required property string modelData
+        textFormat: Text.PlainText
+        text: strings.t("layout." + modelData)
+        font.family: button.fontFamily
+        font.pixelSize: button.fontSize
+      }
+    }
+  }
+
+  WidgetButton {
+    id: button
+    anchors.fill: parent
+    bar: root.bar
+    text: root.layoutText
+    fixedWidth: button.vertical || root.widestLabel <= 0 ? -1
+      : Math.ceil(root.widestLabel + button.scaledHorizontalMargin * 2)
+    horizontalMargin: 6
+    verticalPadding: 6
+    onPressed: function(mouseButton) { root.toggle() }
+  }
+
+  // A pointer resting where the menu opens must not move the cursor; only a
+  // real pointer move does. Compared on screen, since the rows themselves move
+  // under a still pointer while the menu grows open.
+  property var pointerStart: null
+  property bool pointerMoved: false
+
+  function pointerAt(item, mouse) {
+    var at = item.mapToGlobal(mouse.x, mouse.y)
+    if (!root.pointerStart) root.pointerStart = at
+    else if (Math.abs(at.x - root.pointerStart.x) > 2 || Math.abs(at.y - root.pointerStart.y) > 2) root.pointerMoved = true
+    return root.pointerMoved
+  }
+
+  // A keyboard panel rather than a popup card, so a hotkey can open it with
+  // the keyboard: Up/Down (or j/k) pick a layout, Home and End jump to the
+  // first and the last, PageUp to Master, PageDown to Stage and Left to Scroll,
+  // Enter (or Right, or l) applies it, Esc closes.
+  KeyboardPanel {
+    id: menu
+    anchorItem: root
+    owner: root
+    bar: root.bar
+    open: root.menuOpen
+    padding: Style.space(8)
+    focusTarget: menu.loadedContent
+    contentWidth: menu.fittedContentWidth(root.menuWidth)
+    contentHeight: menu.fittedContentHeight(menu.loadedContentHeight)
+
+    content: PanelKeyCatcher {
+      anchors.fill: parent
+      implicitHeight: menuColumn.implicitHeight
+      // Up/Down step through the list; Left/Right (h/l) do nothing here: the
+      // arrows are shortcuts below.
+      onMoveRequested: function(dx, dy) {
+        if (dy !== 0) root.moveCursor(dy)
+      }
+      onActivateRequested: root.chooseLayout(root.choices[root.cursor])
+      onCloseRequested: root.close()
+
+      // Home and End jump to the first and the last layout, PageUp to Master
+      // and PageDown to Stage, the Left arrow to Scroll (found by name,
+      // wherever the sorting puts them).
+      // PanelKeyCatcher passes over these keys, so they are shortcuts of the
+      // menu's own window, live only while it is open.
+      Shortcut {
+        sequence: "Home"
+        enabled: root.menuOpen
+        onActivated: root.cursor = 0
+      }
+      Shortcut {
+        sequence: "End"
+        enabled: root.menuOpen
+        onActivated: root.cursor = root.choices.length - 1
+      }
+      Shortcut {
+        sequence: "PgUp"
+        enabled: root.menuOpen
+        onActivated: root.cursor = Math.max(0, root.choices.indexOf("master"))
+      }
+      Shortcut {
+        sequence: "PgDown"
+        enabled: root.menuOpen
+        onActivated: root.cursor = Math.max(0, root.choices.indexOf("stage"))
+      }
+      Shortcut {
+        sequence: "Left"
+        enabled: root.menuOpen
+        onActivated: root.cursor = Math.max(0, root.choices.indexOf("scroll"))
+      }
+      // The Right arrow and l apply the selected layout, like Enter.
+      Shortcut {
+        sequences: ["Right", "L"]
+        enabled: root.menuOpen
+        onActivated: root.chooseLayout(root.choices[root.cursor])
+      }
+
+      Column {
+        id: menuColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+
+        Repeater {
+          model: root.choices
+
+          // Styled like Omarchy's PopupMenuRow, but lit only by the cursor, so
+          // the keyboard and the pointer never light two rows at once.
+          Rectangle {
+            id: row
+            required property string modelData
+            required property int index
+            width: parent ? parent.width : 0
+            height: Style.spacing.popupRowHeight
+            radius: Style.cornerRadius
+            color: root.cursor === index ? Style.hoverFill : "transparent"
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.left: parent.left
+              anchors.leftMargin: Style.spacing.controlPaddingX
+              textFormat: Text.PlainText
+              text: strings.t("layout." + row.modelData)
+              color: Commons.Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+            }
+
+            Text {
+              visible: root.layoutKey === row.modelData
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.right: parent.right
+              anchors.rightMargin: Style.spacing.controlPaddingX
+              textFormat: Text.PlainText
+              text: "✓"
+              color: Commons.Color.accent
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onPositionChanged: function(mouse) {
+                if (root.pointerAt(row, mouse)) root.cursor = row.index
+              }
+              onClicked: root.chooseLayout(row.modelData)
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+-- More Layouts (hamilton-jr.more-layouts): loads the pieces into Hyprland's Lua
+-- state and binds the layout keys.
+--
+--   cursor.lua  after a layout change the cursor waits hidden in the middle
+--   focus.lua   Scroll's and Tile's main window (switching to a workspace, and
+--               the focused window on a layout change)
+--   stage.lua   the Stage layout and the Master step (a fork of Stage)
+--
+-- Loaded on every config run by hypr/preload.lua (the line the plugin adds to
+-- ~/.config/hypr/hyprland.lua), and by the plugin's service with hyprctl eval
+-- when that line is missing. Each config run is a fresh Lua state; within one,
+-- it loads once.
+--
+-- Keys come from ~/.config/omarchy/hamilton-jr.more-layouts.json, for example
+--   { "keys": { "next": "SUPER + L", "previous": "SUPER + ALT + L",
+--               "menu": "SUPER + SHIFT + L", "display": "XF86Display" } }
+-- Any key left out keeps the default below; "" leaves it unbound.
+
+if _G.more_layouts and _G.more_layouts.loaded then
+  return _G.more_layouts
+end
+
+local ID = "hamilton-jr.more-layouts"
+local here = debug.getinfo(1, "S").source:match("^@(.*/)")
+local root = here:gsub("hypr/$", "")
+
+_G.more_layouts = _G.more_layouts or {}
+local M = _G.more_layouts
+M.id = ID
+M.root = root
+
+local DEFAULT_KEYS = {
+  next = "SUPER + L",
+  previous = "SUPER + ALT + L",
+  menu = "SUPER + SHIFT + L",
+  display = "XF86Display",
+}
+
+-- The settings file is small, flat JSON; only "key": "value" strings are read.
+local function read_keys()
+  local keys = {}
+  for name, value in pairs(DEFAULT_KEYS) do
+    keys[name] = value
+  end
+  local file = io.open(os.getenv("HOME") .. "/.config/omarchy/" .. ID .. ".json", "r")
+  if not file then
+    return keys
+  end
+  local text = file:read("a") or ""
+  file:close()
+  for name in pairs(DEFAULT_KEYS) do
+    local value = text:match('"' .. name .. '"%s*:%s*"([^"]*)"')
+    if value then
+      keys[name] = value
+    end
+  end
+  return keys
+end
+
+dofile(here .. "cursor.lua")
+dofile(here .. "focus.lua")
+dofile(here .. "stage.lua")
+
+local cycle = root .. "scripts/layout-cycle.sh"
+local keys = read_keys()
+local function bind(key, description, dispatcher)
+  if key and key ~= "" then
+    o.rebind(key, description, dispatcher)
+  end
+end
+bind(keys.next, "Next workspace layout", cycle .. " next")
+bind(keys.display, "Next workspace layout", cycle .. " next")
+bind(keys.previous, "Previous workspace layout", cycle .. " back")
+bind(keys.menu, "Choose workspace layout", { panel = ID })
+
+M.keys = keys
+M.loaded = true
+return M

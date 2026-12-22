@@ -1,27 +1,48 @@
 #!/bin/bash
-# Remove the stage layout and everything install.sh added.
-
+# Uninstall More Layouts.
+#
+#   ./uninstall.sh [--yes] [--purge]
+#
+# 1. Takes the plugin's preload line out of ~/.config/hypr/hyprland.lua (the
+#    plugin also does this itself when it is disabled or removed).
+# 2. Removes the plugin with `omarchy plugin remove`, which disables it first;
+#    --yes is passed on to skip its confirmation.
+# 3. Reloads Hyprland, so the layouts and their keys are gone. The thumbnails
+#    plugin (stagethumbs) stays loaded until you log out, idle.
+#
+# --purge also deletes the settings file and the saved Stage state:
+#   ~/.config/omarchy/hamilton-jr.more-layouts.json
+#   ~/.local/state/hypr-stage/
+# Workspaces left in Stage then come back in Scroll, and in Master as saved.
 set -euo pipefail
 
-HYPR="$HOME/.config/hypr"
-CONFIG="$HYPR/hyprland.lua"
-STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
+ID="hamilton-jr.more-layouts"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-if [[ -f $CONFIG ]]; then
-  # Drop the require line and the comment install.sh put above it.
-  sed -i -e '/^-- Stage Manager-style layout, added to the SUPER+L layout cycle/d' \
-    -e '/^require("hypr\.stage")$/d' "$CONFIG"
+yes=()
+purge=0
+for arg in "$@"; do
+  case "$arg" in
+    --yes | -y) yes=(--yes) ;;
+    --purge) purge=1 ;;
+    *)
+      echo "Usage: uninstall.sh [--yes] [--purge]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+bash "$here/hypr/service.sh" unpreload
+echo "Removed the preload line from ~/.config/hypr/hyprland.lua."
+
+if [[ -e $HOME/.config/omarchy/plugins/$ID ]]; then
+  omarchy plugin remove "$ID" "${yes[@]}"
 fi
 
-rm -f "$HYPR/stage.lua" "$HYPR/stage-maintain.sh"
-rm -rf "$HYPR/stagethumbs" "$STATE"
-rm -f "$HOME/.config/omarchy/hooks/post-update.d/hypr-stage-update.hook" \
-  "$HOME/.config/omarchy/hooks/post-boot.d/hypr-stage-boot.hook"
-
-# Reloading also unloads the thumbnails plugin, since nothing registers it anymore,
-# and stage workspaces fall back to the default layout.
-if command -v hyprctl >/dev/null && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-  hyprctl reload >/dev/null
+if (( purge )); then
+  rm -f "$HOME/.config/omarchy/$ID.json"
+  rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
+  echo "Deleted the settings file and the saved Stage state."
 fi
 
-echo "Stage removed. Backups (*.bak.*) in $HYPR were left in place."
+hyprctl reload >/dev/null 2>&1 || true

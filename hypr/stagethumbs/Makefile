@@ -1,5 +1,5 @@
-# Rebuilt automatically after Hyprland updates by ~/.config/hypr/stage-maintain.sh.
-# Manual rebuild: make -C ~/.config/hypr/stagethumbs
+# Built by hypr/service.sh when the plugin starts and the hyprland package version
+# or this source changed. Manual rebuild: make -C <plugin folder>/hypr/stagethumbs
 CXXFLAGS = -shared -fPIC -O2 -std=c++26 -Wall -Wno-deprecated-declarations
 INCLUDES = $(shell pkg-config --cflags hyprland pixman-1 libdrm hyprutils hyprlang aquamarine hyprgraphics lua5.5)
 

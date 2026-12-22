@@ -1,0 +1,8 @@
+{
+  "layout.stage": "Stage",
+  "layout.scroll": "Scroll",
+  "layout.tile": "Tile",
+  "layout.float": "Float",
+  "layout.master": "Master",
+  "layout.other": "Outro"
+}

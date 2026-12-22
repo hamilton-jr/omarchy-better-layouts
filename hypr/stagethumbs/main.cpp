@@ -1,4 +1,4 @@
-// stagethumbs: true miniatures for the Lua "stage" layout (~/.config/hypr/stage.lua).
+// stagethumbs: true miniatures for the Lua "stage" layout (hypr/stage.lua in More Layouts, from Stage).
 //
 // The layout gives thumbnail windows a small box. Normally the app is then
 // resized to that box and re-lays itself out with full-size text. Instead,
@@ -334,7 +334,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     PHANDLE = handle;
 
     if (__hyprland_api_get_hash() != std::string{__hyprland_api_get_client_hash()})
-        throw std::runtime_error("stagethumbs: built for a different Hyprland version, rebuild it (make -C ~/.config/hypr/stagethumbs)");
+        throw std::runtime_error("stagethumbs: built for a different Hyprland version, rebuild it (make -C ~/.config/omarchy/plugins/hamilton-jr.more-layouts/hypr/stagethumbs)");
 
     g_hkSendSize   = hook("sendWindowSize", "CWindowTarget::sendWindowSize", (void*)&hkSendWindowSize);
     g_hkUV         = hook("calculateUVForSurface", "IElementRenderer::calculateUVForSurface", (void*)&hkCalculateUVForSurface);

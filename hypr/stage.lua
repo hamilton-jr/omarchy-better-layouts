@@ -1,4 +1,7 @@
--- Stage: a Stage Manager-style layout for Hyprland.
+-- Stage: a Stage Manager-style layout for Hyprland, as shipped in More Layouts
+-- (hamilton-jr.more-layouts), a fork of Stage by Sulejman Sarajlija
+-- (https://github.com/Sulejman/omarchy-stage, MIT). Changes from Stage are
+-- marked "Changed from Stage".
 --
 -- The window you're using sits alone in the middle of the screen. Every
 -- other window on the workspace becomes a thumbnail in columns on the left
@@ -7,7 +10,10 @@
 --
 -- Thumbnails keep their spot. Bringing a window into the middle only swaps
 -- it with the current middle window; nothing else moves.
---   click a thumbnail      swap it into the middle
+--   hover / click a        focus it (it stays where it is)
+--   thumbnail
+--   right-click a          swap it into the middle
+--   thumbnail
 --   ALT + TAB              hold ALT, tap TAB to move the highlight across the
 --   ALT + SHIFT + TAB      thumbnails (left side, then right); release ALT
 --                          to open it
@@ -19,25 +25,20 @@
 --                          CTRL: a lot); thumbnails resize to use the
 --                          space that's left
 --
--- SUPER + L keeps Omarchy's dwindle -> floating -> scrolling cycle, then adds
--- stage -> master before returning to dwindle. This file owns the stage and
--- master steps; Omarchy's toggle handles the other layouts.
+-- The layout cycle (SUPER + L) and the layout menu are More Layouts' own
+-- (more-layouts.lua, scripts/); this file owns the Stage layout, the way into
+-- and out of it, and the Master step.
 --
 -- Inspired by Scott Jenson's talk "Are we really going to use the same Desktop
 -- UX forever?" (https://www.youtube.com/watch?v=V7AfAcQwLW0).
 --
--- From https://github.com/Sulejman/omarchy-stage. As an Omarchy plugin it is
--- loaded at runtime and removed with `omarchy plugin remove
--- io.github.sulejman.stage`. A manual install (install.sh) is removed with
--- uninstall.sh, or by hand:
---   1. delete the `require("hypr.stage")` line in ~/.config/hypr/hyprland.lua
---   2. rm ~/.config/hypr/stage.lua
---   3. rm -r ~/.local/state/hypr-stage ~/.config/hypr/stagethumbs
---   4. hyprctl plugin unload ~/.config/hypr/stagethumbs/stagethumbs.so (or log out)
+-- Loaded by more-layouts.lua; see the README for how the plugin loads and
+-- removes itself.
 
 -- Loaded once per Hyprland Lua state. A config reload starts a fresh state,
--- so this only stops a second copy (e.g. both the Omarchy plugin and a manual
--- `require`) from registering everything twice.
+-- so this only stops a second copy (the plugin's service and the hyprland.lua
+-- preload) from registering everything twice. The global keeps Stage's name:
+-- the stagethumbs plugin calls _G.omarchy_stage.hover.
 if _G.omarchy_stage then
   return _G.omarchy_stage
 end
@@ -56,8 +57,10 @@ local cfg = {
 }
 
 local LAYOUT = "lua:stage"
--- Local edit: the quiet wrapper, so layout changes send no notification.
-local OMARCHY_TOGGLE = os.getenv("HOME") .. "/.local/share/omarchy-quiet-layout/toggle"
+-- Changed from Stage: the plugin's quiet toggle, so layout changes send no
+-- notification.
+local PLUGIN_ROOT = (debug.getinfo(1, "S").source:match("^@(.*/)hypr/") or "")
+local OMARCHY_TOGGLE = PLUGIN_ROOT .. "scripts/quiet-toggle"
 -- Nerd Font md-view_carousel_outline: one window in the middle, others at the
 -- sides. Shown like the icons on Omarchy's dwindle/scrolling notifications.
 local STAGE_ICON = "\u{F1486}"
@@ -89,7 +92,7 @@ end
 -- navigation (SUPER + arrows), hover, workspace switches and windows closing
 -- don't count; SUPER + RETURN on a thumbnail promotes explicitly.
 --
--- Local edit: Hyprland 0.57 numbers focus reasons as bit flags (see
+-- Changed from Stage: Hyprland 0.57 numbers focus reasons as bit flags (see
 -- eFocusReason in hyprland/src/desktop/state/FocusState.hpp). The old
 -- sequential numbers (3, 5, 8, 9, 16) no longer meant what they said: 8 had
 -- become "moved into a group" and 16 a click.
@@ -100,7 +103,7 @@ local DELIBERATE = {
   [1 << 16] = true, -- new window
 }
 
--- Local edit: a left click on a thumbnail only focuses it; a right click
+-- Changed from Stage: a left click on a thumbnail only focuses it; a right click
 -- swaps it into the middle (see M.right_click). So a click focus
 -- (FOCUS_REASON_CLICK, 1 << 4) is not deliberate here.
 local function deliberate(reason)
@@ -219,7 +222,7 @@ local function slots_for(ws_id)
   return slots[ws_id]
 end
 
--- Local edit: workspace id -> stable_id of the window that takes the middle as
+-- Changed from Stage: workspace id -> stable_id of the window that takes the middle as
 -- the workspace enters Stage (the focused one). Hyprland hands the windows to
 -- the layout one at a time, and sync rebuilds the slots on each pass, so every
 -- recalculate puts it back in the middle until the change settles.
@@ -338,7 +341,7 @@ local function fill_side(targets, area, inner, side_w, dir, aspect)
   end
 end
 
--- The optional stagethumbs plugin (~/.config/hypr/stagethumbs) turns
+-- The optional stagethumbs plugin (hypr/stagethumbs) turns
 -- thumbnails into real miniatures: the app keeps its full size and is drawn
 -- scaled down. Without it, thumbnails are just small windows.
 local function thumbs()
@@ -354,7 +357,7 @@ end
 -- When the Omarchy plugin loads this file at runtime (hyprctl eval), it sets
 -- stage_runtime and loads the .so itself with `hyprctl plugin load`, which
 -- survives config reloads; hl.plugin.load only takes effect during a config run.
-local here = debug.getinfo(1, "S").source:match("^@(.*/)") or (os.getenv("HOME") .. "/.config/hypr/")
+local here = PLUGIN_ROOT .. "hypr/"
 local plugin_so = here .. "stagethumbs/stagethumbs.so"
 local built = io.open(plugin_so, "r")
 if built then
@@ -541,7 +544,7 @@ local function stage_focused()
   end
 end
 
--- Local edit: thumbnails take focus when the mouse passes over them, like any
+-- Changed from Stage: thumbnails take focus when the mouse passes over them, like any
 -- other window (input:follow_mouse). Upstream blocked that so a click could
 -- promote them; promotion is a right click now, so it no longer has to. They carry
 -- the "stage-thumb" tag, which the highlight rules below style. The tag itself
@@ -698,7 +701,7 @@ hl.timer(guarded(function()
       end
     end
   end
-  -- Local edit: thumbnails made before hover focus was allowed still carry
+  -- Changed from Stage: thumbnails made before hover focus was allowed still carry
   -- no_follow_mouse; give them follow-mouse back.
   for _, w in ipairs(hl.get_windows()) do
     if has_thumb_tag(w) then
@@ -728,7 +731,7 @@ function M.promote()
 end
 
 -- dwindle -> floating -> scrolling -> stage -> master -> dwindle
--- Local edits (user request): the big window is the middle one in Stage and
+-- Changed from Stage: the big window is the middle one in Stage and
 -- the master in Master.
 --  * Changing layout on a workspace: the focused window, the one being worked
 --    on, takes the big spot as Stage or Master begins, and keeps focus.
@@ -821,7 +824,7 @@ hl.on("window.active", guarded(function(_, reason)
   end)
 end))
 
--- Local edit: Omarchy's floating mode keeps the tiled layout underneath, so a
+-- Changed from Stage: Omarchy's floating mode keeps the tiled layout underneath, so a
 -- workspace floated from scrolling still reports scrolling. Read the saved mode
 -- the way omarchy-hyprland-workspace-layout-current does, so SUPER + L goes
 -- floating -> scrolling there instead of jumping to stage.
@@ -856,7 +859,7 @@ function M.cycle()
     write_state(set)
     stage_take_middle(ws)
     hl.workspace_rule({ workspace = key, layout = LAYOUT })
-    -- Local edit: no "layout set to stage" notification.
+    -- Changed from Stage: no "layout set to stage" notification.
     soon(function() stage_settle(false) end)
     return
   end
@@ -882,7 +885,7 @@ function M.cycle()
     hl.exec_cmd("omarchy-shell -q omarchy.workspaces refresh")
     hl.exec_cmd("omarchy-shell -q omarchy.dock refresh")
     soon(M.promote_master)
-    -- Local edit: only the warning is still sent.
+    -- Changed from Stage: only the warning is still sent.
     if not saved then
       hl.exec_cmd("omarchy-notification-send -g " .. STAGE_ICON .. " 'Master is active but could not be saved'")
     end
@@ -893,8 +896,8 @@ function M.cycle()
   hl.exec_cmd(OMARCHY_TOGGLE)
 end
 
--- Local edit: enter Stage straight from any layout (floating, dwindle, master),
--- for the jun.workspace-layout menu. M.cycle only enters it from scrolling, so
+-- Changed from Stage: enter Stage straight from any layout (floating, dwindle, master),
+-- for the layout menu and cycle. M.cycle only enters it from scrolling, so
 -- the menu used to switch to scrolling first and the windows animated twice.
 -- Hyprland applies layout changes once this call returns, so the scrolling set
 -- here (which also ends Omarchy's floating mode and is what gets saved) is never
@@ -921,7 +924,7 @@ function M.enter_stage()
   return true
 end
 
--- Local edit: leave Stage straight for another layout (Omarchy's names:
+-- Changed from Stage: leave Stage straight for another layout (Omarchy's names:
 -- dwindle, scrolling, master or floating), in one call so the windows move
 -- once. Going through Master first (the cycle's way out) moved them twice.
 -- The thumbnails are turned back into plain windows first. For floating, Omarchy
@@ -961,8 +964,8 @@ function M.leave_stage(mode)
     soon(M.promote_master)
   elseif mode ~= "floating" then
     soon(function()
-      if _G.jun_layout_promote then
-        _G.jun_layout_promote()
+      if _G.more_layouts and _G.more_layouts.promote then
+        _G.more_layouts.promote()
       end
     end)
   end
@@ -991,7 +994,7 @@ function M.focus(dir)
   return function()
     local ws = stage_focused()
     if not ws then
-      -- Local edit: keyboard navigation never promotes, also from a floating
+      -- Changed from Stage: keyboard navigation never promotes, also from a floating
       -- window onto a Stage workspace (a dispatched focus now counts).
       navigating = true
       hl.dispatch(hl.dsp.focus({ direction = dir }))
@@ -1150,7 +1153,7 @@ end
 -- (its address) or off all of them (""). Hyprland has no hover event for Lua.
 -- Every window on the workspace is brought in line, so a highlight left over
 -- from before a config reload is cleared too.
--- Local edit: right click a thumbnail to swap it into the middle (and focus
+-- Changed from Stage: right click a thumbnail to swap it into the middle (and focus
 -- it). The right button is taken only while the mouse is over a thumbnail, so
 -- everywhere else right clicks reach the apps (context menus) as usual.
 local function thumbnail_at(ws, x, y)
@@ -1209,11 +1212,10 @@ function M.hover(address)
   take_right_click(over_thumb)
 end
 
--- Local edit: SUPER + L and SUPER + ALT + L are bound in
--- ~/.config/hypr/bindings.lua to the jun.workspace-layout plugin's
--- layout-cycle.sh, which steps through the layouts in its menu's order (Float,
--- Master, Scroll, Stage, Tile). M.cycle stays for that plugin's fallbacks.
--- Local edit: SUPER + RETURN swaps a focused thumbnail into the middle. With
+-- Changed from Stage: SUPER + L and SUPER + ALT + L are More Layouts' layout
+-- cycle (more-layouts.lua), in its menu's order (Float, Master, Scroll, Stage,
+-- Tile). M.cycle stays for its fallbacks.
+-- Changed from Stage: SUPER + RETURN swaps a focused thumbnail into the middle. With
 -- anything else focused it opens a terminal, as Omarchy's own SUPER + RETURN
 -- does (default/hypr/bindings/applications.lua). Was SUPER + Z, then
 -- SUPER + PAGE_UP.

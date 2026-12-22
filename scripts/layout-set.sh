@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Set the active workspace's layout: tile, float, scroll, stage or master.
+#
+# Omarchy's toggle handles Tile, Float and Scroll, under its own names: dwindle,
+# floating and scrolling (omarchy_mode below), through scripts/quiet-toggle.
+# Master is set here. Stage comes from hypr/stage.lua (a fork of Stage):
+# enter_stage() enters it from any layout and leave_stage() leaves it straight
+# for any other, so the windows move once.
+set -euo pipefail
+
+target=${1:-}
+case "$target" in
+  tile|float|scroll|stage|master) ;;
+  *)
+    echo "Usage: layout-set.sh <tile|float|scroll|stage|master>" >&2
+    exit 1
+    ;;
+esac
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+current() { bash "$here/layout-current.sh"; }
+# Omarchy's toggle without its "layout set" notification. It takes Omarchy's
+# names for the layouts.
+toggle() { "$here/quiet-toggle" "$(omarchy_mode "$1")"; }
+omarchy_mode() {
+  case "$1" in
+    tile) echo dwindle ;;
+    float) echo floating ;;
+    scroll) echo scrolling ;;
+    *) echo "$1" ;;
+  esac
+}
+
+workspace_id=$(hyprctl activeworkspace -j | jq -r '.id // empty')
+# Named and special workspaces report a non-positive id; Omarchy's saved
+# layouts only cover numbered ones.
+[[ $workspace_id =~ ^[0-9]+$ ]] && (( workspace_id > 0 )) || exit 1
+
+[[ $(current) == "$target" ]] && exit 0
+
+# A layout change rewrites the workspace's saved file under
+# ~/.local/state/omarchy/workspace-layouts, which Hyprland watches: it reloads
+# its config. Without the plugin's preload line that drops Stage until the
+# plugin's service loads it again a moment later. Wait for it rather than
+# finding it missing.
+wait_for_stage() {
+  local i
+  for ((i = 0; i < 60; i++)); do
+    hyprctl eval 'assert(_G.omarchy_stage)' >/dev/null 2>&1 && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+# The Stage layout lives in Lua; call it once it is there.
+stage_call() {
+  wait_for_stage && hyprctl eval "_G.omarchy_stage.$1" >/dev/null 2>&1 || {
+    omarchy-notification-send "More Layouts" "The Stage layout is not loaded" || true
+    exit 1
+  }
+}
+
+set_master() {
+  local apply="o.workspace_mode({ workspace = \"$workspace_id\", mode = \"master\" })"
+  local dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
+  hyprctl eval "$apply" >/dev/null 2>&1 || exit 1
+  mkdir -p "$dir" && printf '%s\n' "$apply" >"$dir/$workspace_id.lua"
+  omarchy-shell -q omarchy.workspaces refresh || true
+  omarchy-shell -q omarchy.dock refresh || true
+}
+
+case "$target" in
+  tile|scroll|float|master)
+    # Out of Stage straight into the target in one move (leave_stage); into
+    # Float the windows stay where Stage drew them.
+    if [[ $(current) == "stage" ]]; then
+      stage_call "leave_stage(\"$(omarchy_mode "$target")\")"
+    elif [[ $target == master ]]; then
+      set_master
+    else
+      toggle "$target"
+    fi
+    # The focused window becomes the master; a separate call, so the layout
+    # has applied by then. (Into Tile and Scroll, the quiet toggle and
+    # leave_stage see to the main window.)
+    if [[ $target == master ]]; then
+      hyprctl eval '_G.omarchy_stage.promote_master()' >/dev/null 2>&1 || true
+    fi
+    ;;
+  stage)
+    # Straight from any layout in one step, so the windows animate once.
+    stage_call "enter_stage()"
+    ;;
+esac
+
+omarchy-shell -q omarchy.workspaces refresh || true
+# The cursor hides in the middle of the screen until the mouse moves
+# (hypr/cursor.lua).
+hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
