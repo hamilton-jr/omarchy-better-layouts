@@ -38,10 +38,14 @@ BarWidget {
   property var openBehindIds: []
   readonly property int workspaceId: root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : -1
   readonly property bool openBehind: !root.missing && root.openBehindIds.indexOf(root.workspaceId) >= 0
-  readonly property string openBehindIcon: "\u{F003F}" // md-arrange_send_backward
+  // Which way new windows open on this workspace, always after the layout's
+  // name: the front window filled (in front, the default) or the back one
+  // (open behind).
+  readonly property string openBehindIcon: root.openBehind ? "\u{F003F}" // md-arrange_send_backward
+    : "\u{F003D}" // md-arrange_bring_forward
 
   readonly property string layoutText: root.missing ? strings.t("layout.missing")
-    : strings.t("layout." + root.layoutKey) + (root.openBehind ? " " + root.openBehindIcon : "")
+    : strings.t("layout." + root.layoutKey) + (root.missing ? "" : " " + root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -276,12 +280,12 @@ BarWidget {
     bar: root.bar
     text: root.layoutText
     fixedWidth: button.vertical || root.widestLabel <= 0 ? -1
-      : Math.ceil(root.widestLabel + (root.openBehind ? openBehindSizer.implicitWidth : 0) + button.scaledHorizontalMargin * 2)
+      : Math.ceil(root.widestLabel + (root.missing ? 0 : openBehindSizer.implicitWidth) + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
     tooltipText: root.missing ? strings.t("widget.needsBetterLayouts")
       : root.openBehind ? strings.t("widget.openBehind") + "\n" + strings.t("widget.openBehindOff")
-      : strings.t("widget.openBehindOn")
+      : strings.t("widget.openFront") + "\n" + strings.t("widget.openBehindOn")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
       else root.toggle()
