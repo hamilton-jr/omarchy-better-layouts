@@ -75,14 +75,20 @@ case "$target" in
     # Float the windows stay where Stage drew them.
     if [[ $(current) == "stage" ]]; then
       stage_call "leave_stage(\"$(omarchy_mode "$target")\")"
+      # The focused window takes Tile's or Scroll's main spot. leave_stage
+      # schedules this too, but the config reload its layout change sets off
+      # can drop the schedule; a separate call is done either way. (Toggling
+      # from other layouts, the quiet toggle sees to it.)
+      if [[ $target == tile || $target == scroll ]]; then
+        hyprctl eval '_G.more_layouts.promote()' >/dev/null 2>&1 || true
+      fi
     elif [[ $target == master ]]; then
       set_master
     else
       toggle "$target"
     fi
     # The focused window becomes the master; a separate call, so the layout
-    # has applied by then. (Into Tile and Scroll, the quiet toggle and
-    # leave_stage see to the main window.)
+    # has applied by then.
     if [[ $target == master ]]; then
       hyprctl eval '_G.omarchy_stage.promote_master()' >/dev/null 2>&1 || true
     fi

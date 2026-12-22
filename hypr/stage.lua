@@ -113,7 +113,61 @@ end
 -- workspace id -> list of window stable_ids. [1] is the window in the
 -- middle; [2], [3], ... are thumbnail slots (alternating left and right,
 -- inner column first). Windows only change slot when swapped.
+--
+-- Changed from Stage: the slots are kept in a state file as well. A layout
+-- change on a workspace whose layout Omarchy has saved reloads Hyprland's
+-- config, and a reload starts a fresh Lua state; without the file every Stage
+-- workspace came back in opening order (the oldest window in the middle), and
+-- the window just taken into the middle on entering Stage lost its place.
+local slots_file = state_dir .. "/slots"
 local slots = {}
+
+local function slots_text()
+  local lines = {}
+  for id, list in pairs(slots) do
+    if #list > 0 then
+      lines[#lines + 1] = id .. " " .. table.concat(list, " ")
+    end
+  end
+  table.sort(lines)
+  return table.concat(lines, "\n")
+end
+
+do
+  local file = io.open(slots_file, "r")
+  if file then
+    for line in file:lines() do
+      local id, rest = line:match("^(%-?%d+)%s+(.+)$")
+      if id then
+        local list = {}
+        for sid in rest:gmatch("%S+") do
+          list[#list + 1] = sid
+        end
+        slots[tonumber(id)] = list
+      end
+    end
+    file:close()
+  end
+end
+local saved_slots = slots_text()
+
+-- Written only when the slots changed since the last write.
+local function save_slots()
+  local text = slots_text()
+  if text == saved_slots then
+    return
+  end
+  local file = io.open(slots_file, "w")
+  if not file then
+    os.execute("mkdir -p '" .. state_dir .. "'")
+    file = io.open(slots_file, "w")
+  end
+  if file then
+    file:write(text, "\n")
+    file:close()
+    saved_slots = text
+  end
+end
 
 local function index_of(list, value)
   for i, v in ipairs(list) do
@@ -402,16 +456,38 @@ hl.layout.register("stage", {
 
     local middle, side = nil, {}
     if #windows > 0 then
-      local list = slots_for(windows[1].workspace.id)
+      local ws = windows[1].workspace
+      local list = slots_for(ws.id)
       local active = hl.get_active_window()
-      sync(list, windows, active and active.stable_id)
-      local want = want_middle[windows[1].workspace.id]
+      -- Changed from Stage: Hyprland can hand the windows over one at a time
+      -- (entering Stage, after a config reload), so a window missing from
+      -- this pass may still be on the workspace. Only windows that left it
+      -- give up their slot; the slots of the rest wait for them.
+      local all, seen = {}, {}
+      for _, w in ipairs(windows) do
+        all[#all + 1] = w
+        seen[w.stable_id] = true
+      end
+      for _, w in ipairs(hl.get_workspace_windows(ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name))) do
+        if w.mapped and not w.floating and w.stable_id and not seen[w.stable_id] then
+          all[#all + 1] = w
+          seen[w.stable_id] = true
+        end
+      end
+      sync(list, all, active and active.stable_id)
+      local want = want_middle[ws.id]
       if want and index_of(list, want) then
         swap_in(list, want)
       end
+      save_slots()
       middle = by_id[list[1]]
       for k = 2, #list do
         side[#side + 1] = by_id[list[k]]
+      end
+      -- While the middle window hasn't been handed over yet, the first
+      -- thumbnail stands in for it.
+      if not middle and #side > 0 then
+        middle = table.remove(side, 1)
       end
     end
     for _, t in ipairs(others) do
@@ -423,6 +499,9 @@ hl.layout.register("stage", {
     end
 
     local area = ctx.area
+    if not middle then
+      return
+    end
     if #side == 0 then
       show_full(middle)
       middle:place(area)
@@ -745,6 +824,9 @@ local function stage_take_middle(ws)
   if w and w.stable_id and w.workspace and w.workspace.id == ws.id then
     want_middle[ws.id] = w.stable_id
     swap_in(slots_for(ws.id), w.stable_id)
+    -- The reload that this layout change sets off starts a fresh Lua state;
+    -- the saved slots carry the choice over.
+    save_slots()
   end
 end
 

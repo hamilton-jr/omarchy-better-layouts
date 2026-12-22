@@ -83,8 +83,10 @@ windows stacked beside it. Changing a workspace to Master makes the window
 you're working in the master. Switching to a Master workspace focuses its
 master.
 
-More Layouts remembers which workspaces are in Stage or Master, and how wide
-each Stage workspace's middle window is, across reloads and logins.
+More Layouts remembers which workspaces are in Stage or Master, how wide each
+Stage workspace's middle window is, and where each window sits in Stage,
+across config reloads. Which workspaces are in Stage or Master, and the
+middle window's width, are kept across logins too.
 
 ## Keys
 
@@ -292,6 +294,9 @@ More Layouts started from Stage v1.1.0 and adds:
   into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
 - `SUPER + SHIFT + arrows` move the focused window in Stage, as they swap
   windows in Omarchy's other layouts.
+- Stage keeps where each window sits across config reloads (which every
+  layout change on a workspace with a saved layout sets off), so entering
+  Stage puts the focused window in the middle there too.
 - New windows open in the middle again on Hyprland 0.57, which numbers focus
   reasons as bit flags.
 - No "layout set" notifications, and the cursor waits hidden in the middle
