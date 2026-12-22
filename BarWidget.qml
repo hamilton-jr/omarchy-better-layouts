@@ -8,20 +8,20 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "hamilton-jr.more-layouts-widget"
+  moduleName: "hamilton-jr.better-layouts-widget"
 
   readonly property var monitor: Hyprland.focusedMonitor
-  // The layouts come from the More Layouts plugin, installed beside this one.
-  readonly property string scripts: decodeURIComponent(Qt.resolvedUrl("../hamilton-jr.more-layouts/scripts/").toString().replace(/^file:\/\//, ""))
+  // The layouts come from the Better Layouts plugin, installed beside this one.
+  readonly property string scripts: decodeURIComponent(Qt.resolvedUrl("../hamilton-jr.better-layouts/scripts/").toString().replace(/^file:\/\//, ""))
   readonly property string layoutScript: root.scripts + "layout-current.sh"
-  // Without More Layouts the widget says so and opens no menu.
+  // Without Better Layouts the widget says so and opens no menu.
   property bool missing: false
   property string layoutKey: "other"
   property bool refreshPending: false
   property bool menuOpen: false
   // The row the arrow keys are on.
   property int cursor: 0
-  // The shell's panel hotkeys ({ panel = "hamilton-jr.more-layouts-widget" }) find the
+  // The shell's panel hotkeys ({ panel = "hamilton-jr.better-layouts-widget" }) find the
   // widget through open(), close() and this.
   readonly property bool opened: menuOpen
 
@@ -228,7 +228,7 @@ BarWidget {
       : Math.ceil(root.widestLabel + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
-    tooltipText: root.missing ? strings.t("widget.needsMoreLayouts") : ""
+    tooltipText: root.missing ? strings.t("widget.needsBetterLayouts") : ""
     onPressed: function(mouseButton) { root.toggle() }
   }
 

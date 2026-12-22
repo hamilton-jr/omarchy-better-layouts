@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "hamilton-jr.more-layouts-widget",
-  "name": "More Layouts Widget",
+  "id": "hamilton-jr.better-layouts-widget",
+  "name": "Better Layouts Widget",
   "version": "0.1.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Requires the More Layouts plugin. An optional layout button for More Layouts: shows the workspace layout on the bar and opens a keyboard-driven layout menu.",
+  "description": "Requires the Better Layouts plugin. An optional layout button for Better Layouts: shows the workspace layout on the bar and opens a keyboard-driven layout menu.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,8 +13,8 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "More Layouts",
-    "description": "Shows the workspace layout and opens the layout menu (requires More Layouts).",
+    "displayName": "Better Layouts",
+    "description": "Shows the workspace layout and opens the layout menu (requires Better Layouts).",
     "category": "Compositor",
     "allowMultiple": false,
     "defaultSection": "left"

@@ -1,31 +1,31 @@
-# More Layouts Widget for Omarchy
+# Better Layouts Widget for Omarchy
 
-> **Requires [More Layouts](https://github.com/<you>/omarchy-more-layouts).**
-> Install it first: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable`
+> **Requires [Better Layouts](https://github.com/<you>/omarchy-better-layouts).**
+> Install it first: `omarchy plugin add https://github.com/<you>/omarchy-better-layouts --enable`
 
 A layout button on the bar for
-[More Layouts](https://github.com/<you>/omarchy-more-layouts). It shows the
+[Better Layouts](https://github.com/<you>/omarchy-better-layouts). It shows the
 active workspace's layout (Float, Master, Scroll, Stage or Tile) and opens a
 layout menu under it that you can drive from the keyboard.
 
-More Layouts' README explains the layouts themselves. This one is the guide to
+Better Layouts' README explains the layouts themselves. This one is the guide to
 the keys and menus that change them.
 
 ## Install
 
-Install More Layouts first, then the widget:
+Install Better Layouts first, then the widget:
 
 ```bash
-omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable
-omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable
+omarchy plugin add https://github.com/<you>/omarchy-better-layouts --enable
+omarchy plugin add https://github.com/<you>/omarchy-better-layouts-widget --enable
 ```
 
 The widget's install asks which bar section to put it in (left by default).
 Move it later by dragging it on the bar, or with
-`omarchy bar move hamilton-jr.more-layouts-widget --section <section>`.
+`omarchy bar move hamilton-jr.better-layouts-widget --section <section>`.
 
-Without More Layouts, the widget shows "Layout" and opens no menu; its
-tooltip says More Layouts is needed.
+Without Better Layouts, the widget shows "Layout" and opens no menu; its
+tooltip says Better Layouts is needed.
 
 ## Keys at a glance
 
@@ -37,7 +37,7 @@ tooltip says More Layouts is needed.
 | `SUPER + SHIFT + L` | Open the layout menu | for the widget's menu (see [Which menu opens](#which-menu-opens)) |
 | Click the widget | Open the widget's menu | yes |
 
-These keys belong to More Layouts, and you can change them (see
+These keys belong to Better Layouts, and you can change them (see
 [Changing the keys](#changing-the-keys)). A layout change works the same way
 whichever key you use: it goes straight to the new layout, and the window
 you're working in moves to the layout's main spot.
@@ -90,8 +90,8 @@ The widget menu's own keys (`Home`, `Page Up`, `Left`, `Page Down`, `End`,
 
 ## Changing the keys
 
-The keys are More Layouts' settings, in
-`~/.config/omarchy/hamilton-jr.more-layouts.json`; More Layouts' README has
+The keys are Better Layouts' settings, in
+`~/.config/omarchy/hamilton-jr.better-layouts.json`; Better Layouts' README has
 the full list under Configuration. For example, to open the menu with
 `SUPER + CTRL + L` instead of `SUPER + SHIFT + L`:
 
@@ -114,10 +114,10 @@ your own in `~/.config/hypr/bindings.lua`, for example
 ## Uninstall
 
 ```bash
-omarchy plugin remove hamilton-jr.more-layouts-widget
+omarchy plugin remove hamilton-jr.better-layouts-widget
 ```
 
-More Layouts keeps working, and its menu key goes back to opening Omarchy's
+Better Layouts keeps working, and its menu key goes back to opening Omarchy's
 menu.
 
 ## License

@@ -6,5 +6,5 @@
   "layout.master": "Master",
   "layout.other": "Other",
   "layout.missing": "Layout",
-  "widget.needsMoreLayouts": "Needs the More Layouts plugin (hamilton-jr.more-layouts)"
+  "widget.needsBetterLayouts": "Needs the Better Layouts plugin (hamilton-jr.better-layouts)"
 }
