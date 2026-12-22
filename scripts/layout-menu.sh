@@ -27,7 +27,8 @@ if on_bar; then
 fi
 
 # Omarchy's menu: the layouts in the widget menu's order, a check mark on the
-# current one. Its cursor starts on the first row; typing filters the rows.
+# current one, and an Open behind row. Its cursor starts on the first row;
+# typing filters the rows, and Enter picks the first one left.
 #
 # Pressing the key again while it is open closes it, like the widget's menu.
 # omarchy-menu-select waits until its own menu answers, and a menu opened over
@@ -49,16 +50,39 @@ echo $$ >"$pid_file"
 trap '[[ $(cat "$pid_file" 2>/dev/null) == $$ ]] && rm -f "$pid_file"' EXIT
 
 labels=(Float Master Scroll Stage Tile)
-current=$("$here/layout-current.sh" 2>/dev/null || echo other)
-rows=()
-for label in "${labels[@]}"; do
-  if [[ ${label,,} == "$current" ]]; then
-    rows+=($'\u2713\t'"$label")
-  else
-    rows+=($' \t'"$label")
-  fi
-done
+# The last row turns open behind on or off for this workspace (SUPER + END,
+# a right click on the widget); its check mark says it's on. The menu then
+# opens again, so a layout can still be picked.
+OPEN_BEHIND="Open behind"
+open_behind_file="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/open-behind"
 
-choice=$(printf '%s\n' "${rows[@]}" | omarchy-menu-select "Layout") || exit 0
-[[ -n $choice ]] || exit 0
-exec "$here/layout-set.sh" "${choice,,}"
+open_behind_on() {
+  local id
+  id=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // empty') || return 1
+  [[ -n $id && -f $open_behind_file ]] && grep -qx "$id" "$open_behind_file"
+}
+
+while true; do
+  current=$("$here/layout-current.sh" 2>/dev/null || echo other)
+  rows=()
+  for label in "${labels[@]}"; do
+    if [[ ${label,,} == "$current" ]]; then
+      rows+=($'\u2713\t'"$label")
+    else
+      rows+=($' \t'"$label")
+    fi
+  done
+  if open_behind_on; then
+    rows+=($'\u2713\t'"$OPEN_BEHIND")
+  else
+    rows+=($' \t'"$OPEN_BEHIND")
+  fi
+
+  choice=$(printf '%s\n' "${rows[@]}" | omarchy-menu-select "Layout") || exit 0
+  [[ -n $choice ]] || exit 0
+  if [[ $choice == "$OPEN_BEHIND" ]]; then
+    "$here/open-behind-toggle.sh" || true
+    continue
+  fi
+  exec "$here/layout-set.sh" "${choice,,}"
+done

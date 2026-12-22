@@ -206,7 +206,9 @@ close-button plugin, keep one of the two.
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
-menu key again to close it, and typing filters the list. With Better Layouts
+menu key again to close it, and typing filters the list (`ti` and `Enter` for
+Tile, `st` and `Enter` for Stage). Its last row, Open behind, turns
+[open behind](#open-behind) on or off and opens the menu again. With Better Layouts
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
 
