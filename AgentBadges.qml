@@ -11,8 +11,8 @@ import Quickshell.Wayland
 //
 // The main spot is the one hypr/focus.lua and hypr/stage.lua use: Stage's
 // middle window (the others are tagged "stage-thumb"), the last column in
-// Scroll, the biggest window in Tile and Master. Floating windows, and every
-// window in Float, have no main spot.
+// Scroll, the biggest window in Tile and Master. Floating windows have no main
+// spot, so they get badges, except in Float, where no window gets one.
 //
 // Agent states come from the file the Workspace Control plugin's agent hooks
 // write (Claude Code, Codex, Pi), keyed by window address. Which reports were
@@ -166,11 +166,70 @@ Item {
         return best ? String(best.address) : "";
     }
 
+    // Float isn't a Hyprland layout (the workspace keeps the tiled layout it came
+    // from): Omarchy names it in the workspace's layouts file, as
+    // omarchy-hyprland-workspace-layout-current reads it. Workspace id -> the
+    // mode its file names ("" for none), for workspaces with a badge due.
+    property var modes: ({})
+    property string defaultMode: ""
+    readonly property string layoutsDir: stateHome + "/omarchy/workspace-layouts"
+
+    function modeIn(text) {
+        var match = String(text || "").match(/mode = "([a-z]*)"/);
+        return match ? match[1] : "";
+    }
+
+    function setMode(id, mode) {
+        var next = {};
+        for (var key in modes)
+            next[key] = modes[key];
+        next[id] = mode;
+        modes = next;
+    }
+
+    function isFloat(id) {
+        var mode = modes[id];
+        return mode !== undefined && (mode || defaultMode) === "floating";
+    }
+
+    readonly property var pendingWorkspaces: {
+        var ids = [];
+        for (var i = 0; i < pending.length; i++) {
+            var ws = pending[i].workspace;
+            if (ws && ws.id > 0 && ids.indexOf(ws.id) < 0)
+                ids.push(ws.id);
+        }
+        return ids;
+    }
+
+    Variants {
+        model: badges.pendingWorkspaces
+
+        FileView {
+            required property var modelData
+            path: badges.layoutsDir + "/" + modelData + ".lua"
+            watchChanges: true
+            printErrors: false
+            onFileChanged: reload()
+            onLoaded: badges.setMode(modelData, badges.modeIn(text()))
+            onLoadFailed: badges.setMode(modelData, "")
+        }
+    }
+
+    FileView {
+        path: badges.layoutsDir + "/default.lua"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: badges.defaultMode = badges.modeIn(text())
+        onLoadFailed: badges.defaultMode = ""
+    }
+
     // Whether the window is out of its layout's main spot.
     function offMain(toplevel) {
         var info = toplevel ? toplevel.lastIpcObject : null;
         var workspace = toplevel ? toplevel.workspace : null;
-        if (!info || !workspace)
+        if (!info || !workspace || isFloat(workspace.id))
             return false;
         if (info.floating)
             return true;

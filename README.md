@@ -105,9 +105,9 @@ and stays away after a shell restart.
 | Tile | The biggest window |
 | Master | The master |
 | Scroll | The last column (a window scrolled off the screen shows its badge once it's back in view) |
-| Float | None: every window can get a badge |
+| Float | No badges at all |
 
-Floating windows get badges in any layout.
+Floating windows get badges in the other layouts.
 
 The badges read the agents' states from
 `~/.local/state/omarchy/workspace-control-agents.json`, which hooks in the
