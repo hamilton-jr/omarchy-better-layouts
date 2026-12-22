@@ -265,7 +265,7 @@ same, except for `--purge`.
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, and keeps a dragged window's place empty in Layout Tile |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
@@ -298,6 +298,10 @@ More Layouts started from Stage v1.1.0 and adds:
 - `SUPER` + drag moves a window between Stage's three areas (middle, left
   thumbnails, right thumbnails); the thumbnails plugin reports the drag to
   the layout.
+- `SUPER` + drag in Layout Tile too: while you drag, the window's place
+  stays empty and nothing else moves; on the drop the window splits the
+  window under the pointer, as you saw it. Dropped back on its empty place,
+  or where there's no window, it goes back there.
 - Stage keeps where each window sits across config reloads (which every
   layout change on a workspace with a saved layout sets off), so entering
   Stage puts the focused window in the middle there too.

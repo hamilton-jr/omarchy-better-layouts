@@ -14,10 +14,13 @@
 //     the TAB presses in between),
 //   - tells the layout which tiled window is being dragged (SUPER + drag)
 //     and where it was dropped, so the window keeps its slot during the drag
-//     and lands in the area it was dropped on (More Layouts).
+//     and lands in the area it was dropped on (More Layouts),
+//   - does the same for Hyprland's own dwindle layout (Layout Tile): the
+//     dragged window's place stays empty until the drop (More Layouts).
 //
-// It only acts on tiled, non-fullscreen windows on a workspace whose layout
-// is lua:stage, so a window moved elsewhere goes back to normal by itself.
+// The thumbnails only act on tiled, non-fullscreen windows on a workspace
+// whose layout is lua:stage, so a window moved elsewhere goes back to normal
+// by itself.
 
 #define WLR_USE_UNSTABLE
 
@@ -39,6 +42,8 @@
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
+#include <hyprland/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp>
+#include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
@@ -75,6 +80,7 @@ static UP<SEventLoopDoLaterLock>               g_hoverReport;
 static CFunctionHook*                          g_hkDragBegin = nullptr;
 static CFunctionHook*                          g_hkDragEnd   = nullptr;
 static PHLWINDOWREF                            g_dragged;
+static bool                                    g_draggedOnStage = false;
 static UP<SEventLoopDoLaterLock>               g_dropReport;
 
 // set by watch_alt(): report the next ALT release to the switcher
@@ -249,6 +255,119 @@ static void hkSendPointerMotion(CSeatManager* self, uint32_t timeMs, const Vecto
 
 // --- dragging --------------------------------------------------------------
 
+// Layout Tile (dwindle): when a dragged tiled window is floated for the drag,
+// its node stays in the tree as a placeholder that nothing is placed in, so
+// the other windows don't move and the place shows the wallpaper. On the drop
+// the window splits the window under the pointer, as the visible layout
+// shows it, and only then is the placeholder taken out; dropped on the
+// placeholder itself, or where there's no window, it goes back there.
+using Layout::Tiled::CDwindleAlgorithm;
+using Layout::Tiled::SDwindleNodeData;
+
+static CFunctionHook* g_hkDwRemove = nullptr;
+static CFunctionHook* g_hkDwAdd    = nullptr;
+static CFunctionHook* g_hkDwRecalc = nullptr;
+
+static struct {
+    CDwindleAlgorithm*   algo = nullptr;
+    SP<Layout::ITarget>  target;
+    WP<SDwindleNodeData> node;
+    PHLWORKSPACEREF      workspace;
+} g_placeholder;
+
+static CHyprSignalListener       g_closeListener;
+static UP<SEventLoopDoLaterLock> g_placeholderCleanup;
+
+typedef void (*dwTargetFn)(CDwindleAlgorithm*, SP<Layout::ITarget>);
+typedef void (*dwRecalcFn)(SDwindleNodeData*, bool, bool, bool);
+
+// The dwindle algorithm the placeholder is in, if it's still that workspace's.
+static CDwindleAlgorithm* placeholderAlgo() {
+    const auto ws = g_placeholder.workspace.lock();
+    if (!g_placeholder.algo || !ws || !ws->space() || !ws->space()->algorithm() || !ws->space()->algorithm()->tiledAlgo())
+        return nullptr;
+    return ws->space()->algorithm()->tiledAlgo().get() == g_placeholder.algo ? g_placeholder.algo : nullptr;
+}
+
+// Take the placeholder out of its tree, if there is one.
+static void dropPlaceholder() {
+    if (!g_placeholder.target)
+        return;
+    const auto algo   = placeholderAlgo();
+    const auto target = g_placeholder.target;
+    const auto node   = g_placeholder.node.lock();
+    g_placeholder     = {};
+    if (algo && node && node->valid)
+        ((dwTargetFn)g_hkDwRemove->m_original)(algo, target);
+}
+
+static void hkDwRemove(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
+    // Floated by a drag (toggleTargetFloating marks it wasTiling): keep the node.
+    if (target && !g_placeholder.target && target->wasTiling()) {
+        const auto window = target->window();
+        const auto node   = window ? self->getNodeFromWindow(window) : nullptr;
+        if (node && window == g_dragged.lock()) {
+            g_placeholder = {self, target, node, target->workspace()};
+            return;
+        }
+    }
+    if (target && target == g_placeholder.target) {
+        dropPlaceholder();
+        return;
+    }
+    ((dwTargetFn)g_hkDwRemove->m_original)(self, target);
+}
+
+static void hkDwRecalc(SDwindleNodeData* self, bool force, bool horizontal, bool vertical) {
+    if (g_placeholder.target && self == g_placeholder.node.get())
+        return; // keep the place empty
+    ((dwRecalcFn)g_hkDwRecalc->m_original)(self, force, horizontal, vertical);
+}
+
+static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
+    if (!target || target != g_placeholder.target) {
+        ((dwTargetFn)g_hkDwAdd->m_original)(self, target);
+        return;
+    }
+
+    const auto node = g_placeholder.node.lock();
+    if (self != placeholderAlgo() || !node) {
+        // dropped on another workspace
+        dropPlaceholder();
+        ((dwTargetFn)g_hkDwAdd->m_original)(self, target);
+        return;
+    }
+
+    const auto window = target->window();
+    const auto ws     = target->workspace();
+    const auto mouse  = g_pInputManager->getMouseCoordsInternal();
+    PHLWINDOW  under;
+    for (const auto& w : Desktop::viewState()->windows()) {
+        if (w && w != window && w->mapped() && !w->isFloating() && w->m_workspace == ws && w->layoutBox().containsPoint(mouse)) {
+            under = w;
+            break;
+        }
+    }
+
+    if (node->box.containsPoint(mouse) || !under) {
+        // back to its own place
+        g_placeholder = {};
+        self->recalculate();
+        return;
+    }
+
+    // Split the window under the pointer. Dwindle looks for it by the layout
+    // boxes, where the dragged window is still under the pointer: give it its
+    // old place first so it isn't found instead.
+    g_placeholder = {};
+    target->setPositionGlobal({node->box, node->box}, Layout::TARGET_UPDATE_NO_CLIENT_CONFIGURE);
+    ((dwTargetFn)g_hkDwAdd->m_original)(self, target);
+    // The placeholder comes before the new node, so it's the one removed.
+    if (node->valid && node->pTarget.lock() == target)
+        ((dwTargetFn)g_hkDwRemove->m_original)(self, target);
+}
+
+
 // Hyprland floats a dragged tiled window for the drag and puts it back in the
 // layout when it is dropped. With binds:drag_threshold 0 (the default) it
 // floats right in beginDragTarget, and the layout lays out again at once, so
@@ -272,8 +391,12 @@ typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouse
 static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
     const auto window = target ? target->window() : nullptr;
     g_dragged.reset();
-    if (mode == MBIND_MOVE && onStage(window))
-        g_dragged = window;
+    g_draggedOnStage = false;
+    dropPlaceholder();
+    if (mode == MBIND_MOVE && window && !window->isFloating()) {
+        g_dragged        = window;
+        g_draggedOnStage = onStage(window);
+    }
     ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
 }
 
@@ -284,8 +407,12 @@ static bool hkEndDrag(Layout::CLayoutManager* self) {
     // Still reported as dragged while Hyprland puts it back in the layout,
     // so its slot is never given away.
     const auto result = ((endDragFn)g_hkDragEnd->m_original)(self);
+    const bool stage  = g_draggedOnStage;
     g_dragged.reset();
-    if (window) {
+    g_draggedOnStage = false;
+    // not put back in a tiled layout (dropped into a group, closed...)
+    dropPlaceholder();
+    if (window && stage) {
         const auto addr = std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get()));
         g_dropReport    = g_pEventLoopManager->doLaterLock([addr, pos] {
             HyprlandAPI::invokeHyprctlCommand("eval",
@@ -414,6 +541,9 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_hkDamage     = hook("damageSurface", "::damageSurface(", (void*)&hkDamageSurface);
     g_hkDragBegin  = hook("beginDragTarget", "CLayoutManager::beginDragTarget", (void*)&hkBeginDrag);
     g_hkDragEnd    = hook("endDragTarget", "CLayoutManager::endDragTarget", (void*)&hkEndDrag);
+    g_hkDwRemove   = hook("removeTarget", "CDwindleAlgorithm::removeTarget", (void*)&hkDwRemove);
+    g_hkDwAdd      = hook("addTarget", "CDwindleAlgorithm::addTarget", (void*)&hkDwAdd);
+    g_hkDwRecalc   = hook("recalcSizePosRecursive", "SDwindleNodeData::recalcSizePosRecursive", (void*)&hkDwRecalc);
 
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "set", luaSet);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "clear", luaClear);
@@ -422,18 +552,26 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dragging", luaDragging);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
+    // a window closed while dragged: don't leave its placeholder behind
+    g_closeListener = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) {
+        if (g_placeholder.target && w && g_placeholder.target->window() == w)
+            g_placeholderCleanup = g_pEventLoopManager->doLaterLock([] { dropPlaceholder(); });
+    });
 
     return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.3"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    dropPlaceholder();
     g_keyListener.reset();
+    g_closeListener.reset();
+    g_placeholderCleanup.reset();
     g_hoverReport.reset(); // drop pending reports before our code is unloaded
     g_altReport.reset();
     g_dropReport.reset();
     g_dragged.reset();
     g_full.clear();
-    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd}) {
+    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc}) {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
