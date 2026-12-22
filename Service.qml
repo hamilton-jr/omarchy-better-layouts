@@ -31,11 +31,56 @@ Item {
         onTriggered: load.running = true
     }
 
+    // A Float workspace whose last floating window was tiled (or closed,
+    // leaving only tiled ones) becomes the tiled layout they are in; see
+    // scripts/float-settle.sh. The workspace is the tiled window's, or the
+    // active one after a close.
+    readonly property string settleScript: decodeURIComponent(Qt.resolvedUrl("scripts/float-settle.sh").toString().replace(/^file:\/\//, ""))
+    property string settleWorkspace: ""
+
+    Process {
+        id: settle
+    }
+
+    Timer {
+        id: settleSoon
+        interval: 200
+        onTriggered: {
+            if (settle.running) {
+                restart();
+                return;
+            }
+            settle.command = ["bash", root.settleScript].concat(root.settleWorkspace ? [root.settleWorkspace] : []);
+            settle.running = true;
+        }
+    }
+
+    function workspaceOf(address) {
+        var a = String(address || "").replace(/^0x/, "");
+        var all = Hyprland.toplevels.values;
+        for (var i = 0; i < all.length; i++) {
+            if (all[i] && String(all[i].address).replace(/^0x/, "") === a)
+                return all[i].workspace && all[i].workspace.id > 0 ? String(all[i].workspace.id) : "";
+        }
+        return "";
+    }
+
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "configreloaded")
+            if (event.name === "configreloaded") {
                 reloadDebounce.restart();
+            } else if (event.name === "changefloatingmode") {
+                // "address,0" when the window was tiled
+                var parts = String(event.data).split(",");
+                if (parts[1] === "0") {
+                    root.settleWorkspace = root.workspaceOf(parts[0]);
+                    settleSoon.restart();
+                }
+            } else if (event.name === "closewindow") {
+                root.settleWorkspace = "";
+                settleSoon.restart();
+            }
         }
     }
 

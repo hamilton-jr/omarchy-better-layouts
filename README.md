@@ -99,6 +99,16 @@ Stage workspace's middle window is, and where each window sits in Stage,
 across config reloads. Which workspaces are in Stage or Master, and the
 middle window's width, are kept across logins too.
 
+### Float, once every window is tiled
+
+In Float, the title bar's tile button (or `SUPER + T`) tiles one window; the
+workspace stays in Float, so new windows would still open floating. When you
+tile the last floating window, or close it and only tiled windows are left,
+Better Layouts switches the workspace to the tiled layout those windows are
+in: Tile, or Master or Scroll when the workspace was floated from one of them.
+The bar says so, new windows open tiled, and the windows stay where they are.
+An empty workspace stays in Float.
+
 ### AI agent badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
@@ -410,6 +420,7 @@ a script that is gone, so run
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
 | `scripts/layout-current.sh` | Print the workspace's layout |
+| `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 
 To tune Stage, edit the `cfg` table at the top of `hypr/stage.lua`, then run
