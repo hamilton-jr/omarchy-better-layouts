@@ -990,6 +990,28 @@ local function centre(w)
   return w.at.x + w.size.x / 2, w.at.y + w.size.y / 2
 end
 
+-- The window next to `current` in direction `dir` on a Stage workspace: only
+-- windows within ~60 degrees of straight ahead, the closest first.
+local function neighbour(ws, current, dir)
+  local cx, cy = centre(current)
+  local v = DIRECTIONS[dir]
+  local best, best_score
+  for _, w in ipairs(tiled_windows(ws)) do
+    if w.stable_id ~= current.stable_id then
+      local x, y = centre(w)
+      local along = (x - cx) * v.x + (y - cy) * v.y
+      local across = math.abs((x - cx) * v.y + (y - cy) * v.x)
+      if along > 1 and across <= 2 * along then
+        local score = along + 2 * across
+        if not best_score or score < best_score then
+          best, best_score = w, score
+        end
+      end
+    end
+  end
+  return best
+end
+
 function M.focus(dir)
   return function()
     local ws = stage_focused()
@@ -1003,30 +1025,41 @@ function M.focus(dir)
     end
 
     local current = hl.get_active_window()
-    local cx, cy = centre(current)
-    local v = DIRECTIONS[dir]
-    local best, best_score
-
-    for _, w in ipairs(tiled_windows(ws)) do
-      if w.stable_id ~= current.stable_id then
-        local x, y = centre(w)
-        local along = (x - cx) * v.x + (y - cy) * v.y
-        local across = math.abs((x - cx) * v.y + (y - cy) * v.x)
-        -- Only windows within ~60 degrees of straight ahead; favour the closest.
-        if along > 1 and across <= 2 * along then
-          local score = along + 2 * across
-          if not best_score or score < best_score then
-            best, best_score = w, score
-          end
-        end
-      end
-    end
-
+    local best = current and neighbour(ws, current, dir)
     if best then
       navigating = true
       hl.dispatch(hl.dsp.focus({ window = best }))
       navigating = false
     end
+  end
+end
+
+-- Changed from Stage: SUPER + SHIFT + arrows move the focused window on a
+-- Stage workspace: it swaps places with the window next to it that way, and
+-- keeps the focus. From the middle, SUPER + SHIFT + LEFT sends it to the
+-- nearest left thumbnail's slot (that thumbnail takes the middle); from a left
+-- thumbnail, RIGHT brings it back to the middle and LEFT moves it outward.
+-- Elsewhere, Omarchy's own swap (default/hypr/bindings/tiling.lua).
+function M.swap(dir)
+  return function()
+    local ws = stage_focused()
+    local current = hl.get_active_window()
+    if not ws or not current or current.floating or not current.stable_id then
+      hl.dispatch(hl.dsp.window.swap({ direction = dir }))
+      return
+    end
+    local other = neighbour(ws, current, dir)
+    if not other then
+      return
+    end
+    local list = slots_for(ws.id)
+    local i, j = index_of(list, current.stable_id), index_of(list, other.stable_id)
+    if not i or not j then
+      return
+    end
+    list[i], list[j] = list[j], list[i]
+    flash(ws, { current.stable_id, other.stable_id })
+    relayout_soon()
   end
 end
 
@@ -1251,6 +1284,12 @@ for key, dir in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
   local name = ({ l = "left", r = "right", u = "above", d = "below" })[dir]
   hl.unbind("SUPER + " .. key)
   o.bind("SUPER + " .. key, "Focus on " .. name .. " window", guarded(M.focus(dir)))
+end
+
+for key, dir in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
+  local name = ({ l = "to the left", r = "to the right", u = "up", d = "down" })[dir]
+  hl.unbind("SUPER + SHIFT + " .. key)
+  o.bind("SUPER + SHIFT + " .. key, "Swap window " .. name, guarded(M.swap(dir)))
 end
 
 _G.omarchy_stage = M

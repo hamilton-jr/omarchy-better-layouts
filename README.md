@@ -72,6 +72,7 @@ On a Stage workspace:
 | Right-click a thumbnail | Swap it into the middle |
 | `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
 | `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
+| `SUPER + SHIFT + arrows` | Move the focused window: it swaps places with the window next to it that way and keeps the focus. From the middle, `LEFT` / `RIGHT` send it to the nearest thumbnail's spot on that side (that thumbnail takes the middle); from a thumbnail, toward the middle brings it back, and away from it moves it to the next column out. `UP` / `DOWN` move it within its column |
 | `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
 | `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
 
@@ -289,6 +290,8 @@ More Layouts started from Stage v1.1.0 and adds:
   layout instead of jumping to Stage.
 - Hovering over or clicking a thumbnail focuses it, right-clicking swaps it
   into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
+- `SUPER + SHIFT + arrows` move the focused window in Stage, as they swap
+  windows in Omarchy's other layouts.
 - New windows open in the middle again on Hyprland 0.57, which numbers focus
   reasons as bit flags.
 - No "layout set" notifications, and the cursor waits hidden in the middle
