@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "hamilton-jr.more-layouts-widget",
+  "name": "More Layouts Widget",
+  "version": "0.1.0",
+  "author": "Hamilton Carmisin Junior",
+  "license": "MIT",
+  "description": "Shows the workspace layout on the bar and opens a keyboard-driven layout menu. Needs the More Layouts plugin.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "More Layouts",
+    "description": "Shows the workspace layout and opens the layout menu.",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

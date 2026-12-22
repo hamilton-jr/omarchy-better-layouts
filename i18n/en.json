@@ -1,0 +1,10 @@
+{
+  "layout.stage": "Stage",
+  "layout.scroll": "Scroll",
+  "layout.tile": "Tile",
+  "layout.float": "Float",
+  "layout.master": "Master",
+  "layout.other": "Other",
+  "layout.missing": "Layout",
+  "widget.needsMoreLayouts": "Needs the More Layouts plugin (hamilton-jr.more-layouts)"
+}
