@@ -14,7 +14,8 @@ floating and scrolling).
 - Every layout has a **main window**, and the window you're working in takes
   that spot when you change layout.
 - `SUPER + L` steps through all five layouts, and a menu key lists them.
-- Dragging a window in Tile leaves its place empty until you drop it.
+- `SUPER` + drag moves a window between Stage's middle and thumbnails, and in
+  Tile leaves its place empty until you drop it.
 - **AI agent badges**: a window off the main spot shows when its AI agent
   (Claude Code, Codex, Pi) is done or needs you.
 - Keys to close, minimize or bring back the workspace's other windows.
@@ -170,8 +171,9 @@ is taken), in front of the others and focused.
 - The dock still lists the window too, and brings it back the dock's way.
 - The window buttons' minimize lets a tiled window float first, so it gets a
   tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
-  get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before. `SUPER + INSERT` turns the workspace's minimized tiled
-  windows into loose ones: they stay minimized, and get a tab each.
+  get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before.
+  `SUPER + INSERT` turns the workspace's minimized tiled windows into loose
+  ones: they stay minimized, and get a tab each.
 
 ### AI agent badges
 
@@ -233,7 +235,7 @@ closes again when the pointer leaves it.
 
 | Button | Does |
 |---|---|
-| `−` minimize | Lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size |
+| `−` minimize | Lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then |
 | `□` maximize | Lets the window float [as the float button does](#floating-a-window-outside-float), then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it |
 | `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |
@@ -277,13 +279,14 @@ Tile, `st` and `Enter` for Stage). Its last row, Open behind, turns
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
 
-`SUPER + DELETE`, `SUPER + PAGE_DOWN` and `SUPER + PAGE_UP` work in every layout. They do nothing when the focus is not on
-the workspace (for example on the scratchpad), so a whole workspace is never
-emptied by accident. Minimizing uses Omarchy's own minimize, so each window
-can also come back one at a time from the dock; with the dock turned off,
-Omarchy doesn't minimize. `SUPER + PAGE_UP` brings back every window
-minimized from that workspace, however it was minimized, and leaves the
-focus where it is; in Stage they come back as thumbnails.
+`SUPER + DELETE`, `SUPER + PAGE_DOWN` and `SUPER + PAGE_UP` work in every
+layout. They do nothing when the focus is not on the workspace (for example on
+the scratchpad), so a whole workspace is never emptied by accident. Minimizing
+uses Omarchy's own minimize, so each window can also come back one at a time
+from the dock; with the dock turned off, Omarchy doesn't minimize.
+`SUPER + PAGE_UP` brings back every window minimized from that workspace, however it
+was minimized, and leaves the focus where it is; in Stage they come back as
+thumbnails.
 
 The keys for Stage's thumbnails are under [Stage](#stage). To change the
 layout keys, see [Configuration](#configuration).
@@ -552,6 +555,26 @@ Better Layouts started from Stage v1.1.0 and adds:
   so reloads don't flash Stage workspaces.
 - Stage's manual install (`install.sh` and its hooks) is gone: Better Layouts
   is a plugin only.
+
+And these, which Stage has nothing like:
+
+- A Float workspace whose windows are all tiled becomes the tiled layout
+  they are in ([Float, once every window is tiled](#float-once-every-window-is-tiled)).
+- Keys to close, minimize or bring back the workspace's other windows
+  (`SUPER + DELETE`, `SUPER + PAGE_DOWN`, `SUPER + PAGE_UP`).
+- [Open behind](#open-behind) (`SUPER + END`), per workspace.
+- [Window buttons](#window-buttons) on tiled windows: minimize, maximize,
+  float and close, on hover.
+- `SUPER + T` and the float button let a window loose in the middle, at
+  Float's size ([Floating a window outside Float](#floating-a-window-outside-float));
+  maximize and minimize from the window buttons let it loose first.
+- [Semi](#semi): a workspace with tiled and loose windows is named so on the
+  widget.
+- [Minimized loose windows](#minimized-loose-windows) wait as tabs in the
+  bottom-right corner, and `SUPER + INSERT` turns minimized tiled windows
+  into loose ones.
+- [AI agent badges](#ai-agent-badges) for Claude Code, Codex and Pi, with
+  their hooks.
 
 ## Troubleshooting
 
