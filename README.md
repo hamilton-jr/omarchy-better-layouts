@@ -3,18 +3,16 @@
 > **Optional add-on: [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)**, a layout button on the bar.
 > Install it after More Layouts: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable`
 
-More workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland, and a
-faster way to move between them.
+Two more workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland,
+**Stage** and **Master**, next to Omarchy's own **Tile**, **Float** and
+**Scroll** (which Omarchy and Hyprland call dwindle, floating and scrolling).
 
 - **Stage**: the window you're working in sits alone in the middle of the
   screen. Every other window becomes a live thumbnail at the sides.
-- **Master**: Hyprland's master layout, with one big window on the left.
-- Omarchy's own **Tile**, **Float** and **Scroll** layouts. Omarchy and
-  Hyprland call them dwindle, floating and scrolling.
-- A **layout cycle** on `SUPER + L`, forward and back, and a **layout menu**
-  on a key.
+- **Master**: one big window on the left, the others stacked beside it.
 - Every layout has a **main window**, and the window you're working in takes
-  that spot.
+  that spot when you change layout.
+- `SUPER + L` steps through all five layouts, and a menu key lists them.
 
 More Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -24,7 +22,7 @@ thumbnails and the Master step to Omarchy. See
 More Layouts puts nothing on the bar. For the current layout on the bar, and a
 layout menu under it that you can drive from the keyboard, add the optional
 [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)
-plugin too.
+plugin too. Its README is the full guide to the layout keys and menus.
 
 ![Stage: a browser in the middle, other windows as thumbnails on both sides](docs/stage.png)
 
@@ -66,6 +64,24 @@ window, and nothing else moves.
 |---|---|
 | ![An image viewer in the middle](docs/stage-image.png) | ![A narrow editor in the middle with two thumbnail columns per side](docs/stage-narrow.png) |
 
+On a Stage workspace:
+
+| Key | Action |
+|---|---|
+| Hover over or click a thumbnail | Focus it (it stays where it is) |
+| Right-click a thumbnail | Swap it into the middle |
+| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
+| `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
+| `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
+| `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
+
+### Master
+
+Master is Hyprland's master layout: the master window on the left, the other
+windows stacked beside it. Changing a workspace to Master makes the window
+you're working in the master. Switching to a Master workspace focuses its
+master.
+
 More Layouts remembers which workspaces are in Stage or Master, and how wide
 each Stage workspace's middle window is, across reloads and logins.
 
@@ -78,38 +94,13 @@ each Stage workspace's middle window is, across reloads and logins.
 | `XF86Display` | Next layout |
 | `SUPER + SHIFT + L` | Open the layout menu |
 
-### The layout menu
+Without the widget, the menu key lists the layouts in Omarchy's own menu, in
+the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
+menu key again to close it, and typing filters the list. With More Layouts
+Widget on the bar, the key opens the widget's menu instead; the widget's
+README tells which menu opens when, and all its keys.
 
-The menu key opens one of two menus:
-
-- **The widget's menu**, when the
-  [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)
-  plugin is on the bar, in a bar section, and the bar is shown. It opens
-  under the widget and has its own keys (`Home` for Float, `Page Up` for
-  Master, `Left` for Scroll, `Page Down` for Stage, `End` for Tile, `Right`
-  or `l` to apply); see the widget's README.
-- **Omarchy's own menu**, in the middle of the screen, otherwise: without the
-  widget plugin, with the bar hidden (`omarchy toggle bar`), or with the
-  widget in the tray's drawer or off the bar. Clicking the widget in the
-  tray's drawer still opens the widget's menu.
-
-Omarchy's menu lists the layouts in the cycle's order, with a check mark on
-the current one. It works with `Up` / `Down`, `Enter` and `Esc`, and typing
-filters the list (`st` for Stage). Its cursor starts on Float. Press the menu
-key again to close it.
-
-The cycle keys (`SUPER + L`, `SUPER + ALT + L`) never need the widget.
-
-On a Stage workspace:
-
-| Key | Action |
-|---|---|
-| Hover over or click a thumbnail | Focus it (it stays where it is) |
-| Right-click a thumbnail | Swap it into the middle |
-| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
-| `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
-| `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
-| `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
+The keys for Stage's thumbnails are under [Stage](#stage).
 
 ### Changing the keys
 
