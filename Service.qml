@@ -44,6 +44,9 @@ Item {
     // Badges on Stage thumbnails whose AI agent finished or asks something.
     AgentBadges {}
 
+    // A close button in the top-right corner of windows outside Float.
+    CloseButtons {}
+
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.
     Component.onDestruction: Quickshell.execDetached(["bash", root.script, "stop"])

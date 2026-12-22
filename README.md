@@ -20,6 +20,8 @@ floating and scrolling).
 - Keys to close, minimize or bring back the workspace's other windows.
 - **Open behind**: on a workspace of your choice, new windows open behind the
   one you're in instead of taking its place.
+- **Close buttons**: outside Float, every window gets a close button in its
+  top-right corner, like the one on Float's title bars.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -147,6 +149,27 @@ The hooks write each agent's state to `~/.local/state/omarchy/ai-agents.json`
 well. Nothing polls: the file is watched, and window positions are only asked
 of Hyprland while a badge is due.
 
+### Close buttons
+
+In Float, Omarchy gives every window a title bar with a close button. The
+other layouts give windows none, so Better Layouts adds one: move the pointer
+to a window's top-right corner and a `×` shows there, on the title bar's
+colour from your theme and the size of the title bar. Click it to close the
+window.
+
+- It closes the window without focusing it first, so in Stage a thumbnail
+  closes where it is, instead of coming to the middle.
+- Float's windows keep their title bars and get no extra button. There is
+  none on a fullscreen window (a video or a game), behind one, or on a
+  window too small for it.
+- The corner is a small square (30 × 30) above the window: a click there goes
+  to the button, not to the app, even while the `×` is hidden.
+
+To turn the buttons off, add `"close_button": false` to
+`~/.config/omarchy/hamilton-jr.better-layouts.json` (see
+[Configuration](#configuration)); they go at once. If you also use another
+close-button plugin, keep one of the two.
+
 ## Keys
 
 | Key | Action |
@@ -206,8 +229,18 @@ confirmations, and portal windows, such as the file chooser.
 
 Better Layouts reads its settings from
 `~/.config/omarchy/hamilton-jr.better-layouts.json`. The file is optional:
-without it, the keys are the defaults below. After changing it, run
-`hyprctl reload` to apply.
+without it, the keys are the defaults below and the close buttons are on.
+After changing a key, run `hyprctl reload` to apply; `"close_button": false`
+(or `true`) applies at once. For example:
+
+```json
+{
+  "keys": {
+    "menu": "SUPER + CTRL + L"
+  },
+  "close_button": false
+}
+```
 
 ### The keys
 
@@ -362,6 +395,7 @@ a script that is gone, so run
 | Path | What it does |
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
+| `CloseButtons.qml` | The close button in the corner of windows outside Float |
 | `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
