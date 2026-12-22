@@ -9,15 +9,16 @@ import qs.Commons as Commons
 //   blocked   "!"  waiting for a permission  the theme's warning colour
 //   question  "?"  the agent asked something the theme's accent
 //   done      ✓    finished                  the theme's green (colors.toml)
-//   working   a small dot in the theme's text colour, ringed the same way
+//   working   a screwdriver, at work        the theme's text colour
 Item {
     id: badge
 
     property string kind: ""
     property int size: 14 // the icon's pixel size
 
-    readonly property bool dot: kind === "working"
-    readonly property string glyph: kind === "blocked" ? "\u{F1238}" // md-exclamation_thick
+    readonly property bool dot: false
+    readonly property string glyph: kind === "working" ? "\u{F0476}" // md-screwdriver
+        : kind === "blocked" ? "\u{F1238}" // md-exclamation_thick
         : kind === "question" ? "\u{F02D6}" // md-help
         : "\u{F0E1E}" // md-check_bold
     readonly property color tint: kind === "blocked" ? Commons.Color.warning
