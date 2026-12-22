@@ -135,12 +135,23 @@ are only asked of Hyprland while a badge is due.
 | `SUPER + ALT + L` | Previous layout, in the same order backwards |
 | `XF86Display` | Next layout |
 | `SUPER + SHIFT + L` | Open the layout menu |
+| `SUPER + DELETE` | Close every other window on the workspace, keeping the focused one |
+| `SUPER + PAGE_DOWN` | Minimize every other window on the workspace to the dock |
+| `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
 menu key again to close it, and typing filters the list. With More Layouts
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
+
+The last three work in every layout. They do nothing when the focus is not on
+the workspace (for example on the scratchpad), so a whole workspace is never
+emptied by accident. Minimizing uses Omarchy's own minimize, so each window
+can also come back one at a time from the dock; with the dock turned off,
+Omarchy doesn't minimize. `SUPER + PAGE_UP` brings back every window
+minimized from that workspace, however it was minimized, and leaves the
+focus where it is; in Stage they come back as thumbnails.
 
 The keys for Stage's thumbnails are under [Stage](#stage). To change the
 layout keys, see [Configuration](#configuration).
@@ -160,6 +171,9 @@ without it, the keys are the defaults below. After changing it, run
 | `previous` | `SUPER + ALT + L` | Previous layout | Omarchy's "Cycle workspace layout back", same key |
 | `display` | `XF86Display` | Next layout | Omarchy's "Cycle workspace layout", same key |
 | `menu` | `SUPER + SHIFT + L` | Open the layout menu | none, the key is free in Omarchy |
+| `close_others` | `SUPER + DELETE` | Close the workspace's other windows | none, the key is free in Omarchy |
+| `minimize_others` | `SUPER + PAGE_DOWN` | Minimize the workspace's other windows | none, the key is free in Omarchy |
+| `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key
@@ -304,6 +318,7 @@ same, except for `--purge`.
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
+| `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |

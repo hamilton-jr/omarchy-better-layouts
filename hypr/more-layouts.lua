@@ -5,6 +5,8 @@
 --   focus.lua   Scroll's and Tile's main window (switching to a workspace, and
 --               the focused window on a layout change)
 --   stage.lua   the Stage layout and the Master step (a fork of Stage)
+--   other-windows.lua  close, minimize or bring back the workspace's other
+--               windows
 --
 -- Loaded on every config run by hypr/preload.lua (the line the plugin adds to
 -- ~/.config/hypr/hyprland.lua), and by the plugin's service with hyprctl eval
@@ -13,7 +15,10 @@
 --
 -- Keys come from ~/.config/omarchy/hamilton-jr.more-layouts.json, for example
 --   { "keys": { "next": "SUPER + L", "previous": "SUPER + ALT + L",
---               "menu": "SUPER + SHIFT + L", "display": "XF86Display" } }
+--               "menu": "SUPER + SHIFT + L", "display": "XF86Display",
+--               "close_others": "SUPER + DELETE",
+--               "minimize_others": "SUPER + PAGE_DOWN",
+--               "restore_minimized": "SUPER + PAGE_UP" } }
 -- Any key left out keeps the default below; "" leaves it unbound.
 
 if _G.more_layouts and _G.more_layouts.loaded then
@@ -34,6 +39,9 @@ local DEFAULT_KEYS = {
   previous = "SUPER + ALT + L",
   menu = "SUPER + SHIFT + L",
   display = "XF86Display",
+  close_others = "SUPER + DELETE",
+  minimize_others = "SUPER + PAGE_DOWN",
+  restore_minimized = "SUPER + PAGE_UP",
 }
 
 -- The settings file is small, flat JSON; only "key": "value" strings are read.
@@ -60,6 +68,7 @@ end
 dofile(here .. "cursor.lua")
 dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")
+M.other_windows = dofile(here .. "other-windows.lua")
 
 local cycle = root .. "scripts/layout-cycle.sh"
 -- The menu key opens the More Layouts Widget plugin's menu, or Omarchy's menu
@@ -74,6 +83,9 @@ bind(keys.next, "Next workspace layout", cycle .. " next")
 bind(keys.display, "Next workspace layout", cycle .. " next")
 bind(keys.previous, "Previous workspace layout", cycle .. " back")
 bind(keys.menu, "Choose workspace layout", root .. "scripts/layout-menu.sh")
+bind(keys.close_others, "Close other windows on this workspace", M.other_windows.close)
+bind(keys.minimize_others, "Minimize other windows on this workspace", M.other_windows.minimize)
+bind(keys.restore_minimized, "Restore minimized windows on this workspace", M.other_windows.restore)
 
 M.keys = keys
 M.loaded = true
