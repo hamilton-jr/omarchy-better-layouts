@@ -232,8 +232,9 @@ long build in a terminal or a page that is still loading.
 `SUPER + END` turns it on or off for the focused workspace; each workspace
 keeps its own setting, across restarts, in
 `~/.local/state/hypr-stage/open-behind`. With Better Layouts Widget on the
-bar, a workspace with open behind on shows an extra icon after the layout's
-name, and a right click on the widget turns it on or off too.
+bar, an icon after the layout's name shows which way new windows open (the
+back window filled when open behind is on), and a right click on the widget
+turns it on or off too.
 
 | Layout | A new window with open behind on |
 |---|---|
