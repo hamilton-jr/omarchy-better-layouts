@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add (or with --remove, take out) More Layouts' AI agent reporters.
+"""Add (or with --remove, take out) Better Layouts' AI agent reporters.
 
     install-agent-hooks.py [--remove]
 
@@ -8,7 +8,7 @@ Pi: a link in ~/.pi/agent/extensions/. An agent that isn't installed is
 skipped. Other hooks and extensions are kept;
 a hook whose command runs an agent-status.py is taken as ours and replaced.
 Before the first change, each settings file is copied to
-<file>.more-layouts-backup.
+<file>.better-layouts-backup.
 """
 import json
 from pathlib import Path
@@ -18,8 +18,8 @@ import sys
 HOME = Path.home()
 HOOKS = Path(__file__).resolve().parent
 REPORTER = HOOKS / "agent-status.py"
-PI_SOURCE = HOOKS / "pi-more-layouts.ts"
-PI_TARGET = HOME / ".pi/agent/extensions/more-layouts.ts"
+PI_SOURCE = HOOKS / "pi-better-layouts.ts"
+PI_TARGET = HOME / ".pi/agent/extensions/better-layouts.ts"
 MARKER = "agent-status.py"
 
 # event: (state, matcher). AskUserQuestion (a question with options) shows as
@@ -81,7 +81,7 @@ def add(config, event, command, matcher, async_run):
 def save(path, config):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        backup = path.with_name(path.name + ".more-layouts-backup")
+        backup = path.with_name(path.name + ".better-layouts-backup")
         if not backup.exists():
             shutil.copy2(path, backup)
     path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")

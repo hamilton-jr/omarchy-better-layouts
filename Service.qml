@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Loads More Layouts into the running Hyprland while the plugin is enabled,
+// Loads Better Layouts into the running Hyprland while the plugin is enabled,
 // and keeps the one line in ~/.config/hypr/hyprland.lua that loads it on every
 // config run (taken out again when the plugin is disabled or removed). See
 // hypr/service.sh for what each step does.
@@ -23,7 +23,7 @@ Item {
     }
 
     // A config reload (save, `hyprctl reload`, `omarchy refresh`) starts a
-    // fresh Lua state. The preload line loads More Layouts in it; if the line
+    // fresh Lua state. The preload line loads Better Layouts in it; if the line
     // is missing, load it again once the reload settles (a no-op otherwise).
     Timer {
         id: reloadDebounce

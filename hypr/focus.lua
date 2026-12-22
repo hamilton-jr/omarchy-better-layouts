@@ -5,7 +5,7 @@
 --  * Changing layout into Scroll or Tile: the focused window, the one being
 --    worked on, takes the main spot and keeps focus. The quiet toggle
 --    (scripts/quiet-toggle), through which every change into either goes,
---    calls _G.more_layouts.promote() once the layout is on.
+--    calls _G.better_layouts.promote() once the layout is on.
 --  * Switching to a Scroll or Tile workspace: focus goes to its main window.
 
 local WORKSPACE_CHANGE = 1 << 11 -- FOCUS_REASON_WORKSPACE_CHANGE
@@ -90,8 +90,8 @@ local function dwindle_promote()
   end
 end
 
-_G.more_layouts = _G.more_layouts or {}
-function _G.more_layouts.promote()
+_G.better_layouts = _G.better_layouts or {}
+function _G.better_layouts.promote()
   scrolling_promote()
   dwindle_promote()
 end

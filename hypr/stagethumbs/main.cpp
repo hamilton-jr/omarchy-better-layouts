@@ -1,4 +1,4 @@
-// stagethumbs: true miniatures for the Lua "stage" layout (hypr/stage.lua in More Layouts, from Stage).
+// stagethumbs: true miniatures for the Lua "stage" layout (hypr/stage.lua in Better Layouts, from Stage).
 //
 // The layout gives thumbnail windows a small box. Normally the app is then
 // resized to that box and re-lays itself out with full-size text. Instead,
@@ -14,11 +14,11 @@
 //     the TAB presses in between),
 //   - tells the layout which tiled window is being dragged (SUPER + drag)
 //     and where it was dropped, so the window keeps its slot during the drag
-//     and lands in the area it was dropped on (More Layouts),
+//     and lands in the area it was dropped on (Better Layouts),
 //   - does the same for Hyprland's own dwindle layout (Layout Tile): the
-//     dragged window's place stays empty until the drop (More Layouts),
+//     dragged window's place stays empty until the drop (Better Layouts),
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
-//     layout, which widens or narrows the middle column (More Layouts).
+//     layout, which widens or narrows the middle column (Better Layouts).
 //
 // The thumbnails only act on tiled, non-fullscreen windows on a workspace
 // whose layout is lua:stage, so a window moved elsewhere goes back to normal
@@ -580,7 +580,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     PHANDLE = handle;
 
     if (__hyprland_api_get_hash() != std::string{__hyprland_api_get_client_hash()})
-        throw std::runtime_error("stagethumbs: built for a different Hyprland version, rebuild it (make -C ~/.config/omarchy/plugins/hamilton-jr.more-layouts/hypr/stagethumbs)");
+        throw std::runtime_error("stagethumbs: built for a different Hyprland version, rebuild it (make -C ~/.config/omarchy/plugins/hamilton-jr.better-layouts/hypr/stagethumbs)");
 
     g_hkSendSize   = hook("sendWindowSize", "CWindowTarget::sendWindowSize", (void*)&hkSendWindowSize);
     g_hkUV         = hook("calculateUVForSurface", "IElementRenderer::calculateUVForSurface", (void*)&hkCalculateUVForSurface);

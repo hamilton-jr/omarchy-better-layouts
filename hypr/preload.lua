@@ -1,6 +1,6 @@
 -- Run from ~/.config/hypr/hyprland.lua on every config run, by the one line
--- More Layouts adds there:
---   pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hamilton-jr.more-layouts/hypr/preload.lua") -- more-layouts:preload
+-- Better Layouts adds there:
+--   pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hamilton-jr.better-layouts/hypr/preload.lua") -- better-layouts:preload
 --
 -- Why: every layout change saves the workspace's layout in a file Hyprland
 -- watches, and Hyprland then reloads its config, which starts a fresh Lua
@@ -17,7 +17,7 @@ local shell = io.open(home .. "/.config/omarchy/shell.json", "r")
 if not shell then
   return
 end
-local enabled = shell:read("a"):find('"hamilton-jr.more-layouts"', 1, true)
+local enabled = shell:read("a"):find('"hamilton-jr.better-layouts"', 1, true)
 shell:close()
 if not enabled then
   return
@@ -27,7 +27,7 @@ end
 -- outlives config reloads; stage.lua must not register it a second time.
 _G.stage_runtime = true
 local here = debug.getinfo(1, "S").source:match("^@(.*/)")
-local ok, err = pcall(dofile, here .. "more-layouts.lua")
+local ok, err = pcall(dofile, here .. "better-layouts.lua")
 if not ok then
-  hl.exec_cmd("notify-send 'More Layouts' " .. o.shell_quote("Could not load: " .. tostring(err)))
+  hl.exec_cmd("notify-send 'Better Layouts' " .. o.shell_quote("Could not load: " .. tostring(err)))
 end

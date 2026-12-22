@@ -55,7 +55,7 @@ wait_for_stage() {
 # The Stage layout lives in Lua; call it once it is there.
 stage_call() {
   wait_for_stage && hyprctl eval "_G.omarchy_stage.$1" >/dev/null 2>&1 || {
-    omarchy-notification-send "More Layouts" "The Stage layout is not loaded" || true
+    omarchy-notification-send "Better Layouts" "The Stage layout is not loaded" || true
     exit 1
   }
 }
@@ -80,7 +80,7 @@ case "$target" in
       # can drop the schedule; a separate call is done either way. (Toggling
       # from other layouts, the quiet toggle sees to it.)
       if [[ $target == tile || $target == scroll ]]; then
-        hyprctl eval '_G.more_layouts.promote()' >/dev/null 2>&1 || true
+        hyprctl eval '_G.better_layouts.promote()' >/dev/null 2>&1 || true
       fi
     elif [[ $target == master ]]; then
       set_master
@@ -100,8 +100,8 @@ case "$target" in
 esac
 
 omarchy-shell -q omarchy.workspaces refresh || true
-# The windows moved: More Layouts' agent badges look again (AgentBadges.qml).
-hyprctl dispatch 'hl.dsp.event("more-layouts:layout")' >/dev/null 2>&1 || true
+# The windows moved: Better Layouts' agent badges look again (AgentBadges.qml).
+hyprctl dispatch 'hl.dsp.event("better-layouts:layout")' >/dev/null 2>&1 || true
 # The cursor hides in the middle of the screen until the mouse moves
 # (hypr/cursor.lua).
-hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
+hyprctl eval '_G.better_layouts.cursor()' >/dev/null 2>&1 || true

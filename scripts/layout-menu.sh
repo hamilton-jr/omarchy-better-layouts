@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# The layout menu key. Opens (or closes) the menu of the More Layouts Widget
-# plugin (hamilton-jr.more-layouts-widget) when its widget sits in a bar
+# The layout menu key. Opens (or closes) the menu of the Better Layouts Widget
+# plugin (hamilton-jr.better-layouts-widget) when its widget sits in a bar
 # section of a shown bar. Otherwise (no widget plugin, the bar hidden, the
 # widget in the tray's drawer or off the bar; the shell finds a widget's menu
 # through the widget) it lists the layouts in Omarchy's own menu; clicking the
 # widget in the drawer still opens its menu.
 set -euo pipefail
 
-WIDGET="hamilton-jr.more-layouts-widget"
+WIDGET="hamilton-jr.better-layouts-widget"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 shell_json="$HOME/.config/omarchy/shell.json"
 
@@ -32,7 +32,7 @@ fi
 # Pressing the key again while it is open closes it, like the widget's menu.
 # omarchy-menu-select waits until its own menu answers, and a menu opened over
 # it never does, so the earlier wait is ended here too.
-pid_file="${XDG_RUNTIME_DIR:-/tmp}/more-layouts-menu.pid"
+pid_file="${XDG_RUNTIME_DIR:-/tmp}/better-layouts-menu.pid"
 kill_tree() {
   local child
   for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done

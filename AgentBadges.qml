@@ -23,7 +23,7 @@ import Quickshell.Wayland
 //
 // Nothing polls: the states file is watched, and window positions are asked
 // of Hyprland only while a badge is due, after a window event, after Stage
-// lays out again or after a layout change (the "more-layouts:layout" event).
+// lays out again or after a layout change (the "better-layouts:layout" event).
 Item {
     id: badges
 
@@ -309,7 +309,7 @@ Item {
         target: Hyprland
         function onRawEvent(event) {
             var name = event ? String(event.name) : "";
-            if (name === "custom" ? String(event.data) === "more-layouts:layout" : badges.movingEvents[name] === true)
+            if (name === "custom" ? String(event.data) === "better-layouts:layout" : badges.movingEvents[name] === true)
                 badges.refreshSoon();
         }
         function onActiveToplevelChanged() {
@@ -345,7 +345,7 @@ Item {
             visible: showable
             color: "transparent"
 
-            WlrLayershell.namespace: "more-layouts-agent-badge"
+            WlrLayershell.namespace: "better-layouts-agent-badge"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore

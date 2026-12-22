@@ -1,4 +1,4 @@
--- More Layouts (hamilton-jr.more-layouts): loads the pieces into Hyprland's Lua
+-- Better Layouts (hamilton-jr.better-layouts): loads the pieces into Hyprland's Lua
 -- state and binds the layout keys.
 --
 --   cursor.lua  after a layout change the cursor waits hidden in the middle
@@ -13,7 +13,7 @@
 -- when that line is missing. Each config run is a fresh Lua state; within one,
 -- it loads once.
 --
--- Keys come from ~/.config/omarchy/hamilton-jr.more-layouts.json, for example
+-- Keys come from ~/.config/omarchy/hamilton-jr.better-layouts.json, for example
 --   { "keys": { "next": "SUPER + L", "previous": "SUPER + ALT + L",
 --               "menu": "SUPER + SHIFT + L", "display": "XF86Display",
 --               "close_others": "SUPER + DELETE",
@@ -21,16 +21,16 @@
 --               "restore_minimized": "SUPER + PAGE_UP" } }
 -- Any key left out keeps the default below; "" leaves it unbound.
 
-if _G.more_layouts and _G.more_layouts.loaded then
-  return _G.more_layouts
+if _G.better_layouts and _G.better_layouts.loaded then
+  return _G.better_layouts
 end
 
-local ID = "hamilton-jr.more-layouts"
+local ID = "hamilton-jr.better-layouts"
 local here = debug.getinfo(1, "S").source:match("^@(.*/)")
 local root = here:gsub("hypr/$", "")
 
-_G.more_layouts = _G.more_layouts or {}
-local M = _G.more_layouts
+_G.better_layouts = _G.better_layouts or {}
+local M = _G.better_layouts
 M.id = ID
 M.root = root
 
@@ -71,7 +71,7 @@ dofile(here .. "stage.lua")
 M.other_windows = dofile(here .. "other-windows.lua")
 
 local cycle = root .. "scripts/layout-cycle.sh"
--- The menu key opens the More Layouts Widget plugin's menu, or Omarchy's menu
+-- The menu key opens the Better Layouts Widget plugin's menu, or Omarchy's menu
 -- with the layouts when that widget is not in view (scripts/layout-menu.sh).
 local keys = read_keys()
 local function bind(key, description, dispatcher)

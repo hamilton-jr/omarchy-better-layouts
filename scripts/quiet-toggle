@@ -1,5 +1,5 @@
 #!/bin/bash
-# Omarchy's omarchy-hyprland-workspace-layout-toggle, with More Layouts around
+# Omarchy's omarchy-hyprland-workspace-layout-toggle, with Better Layouts around
 # it. Same arguments: [back|dwindle|floating|scrolling] (Omarchy's names).
 #  - No "layout set" notification: quiet/omarchy-notification-send stands in
 #    for the real one while the toggle runs, and lets warnings through.
@@ -14,7 +14,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 if [[ ${1:-next} == back || ${1:-} == floating ]] &&
   [[ $(hyprctl activeworkspace -j | jq -r '.tiledLayout') == lua:stage ]] &&
   hyprctl eval '_G.omarchy_stage.float_in_place()' >/dev/null 2>&1; then
-  hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
+  hyprctl eval '_G.better_layouts.cursor()' >/dev/null 2>&1 || true
   exit 0
 fi
 
@@ -23,7 +23,7 @@ PATH="$here/quiet:$PATH" /usr/bin/omarchy-hyprland-workspace-layout-toggle "$@"
 status=$?
 after=$(omarchy-hyprland-workspace-layout-current 2>/dev/null)
 if [[ $after != "$before" && ( $after == scrolling || $after == dwindle ) ]]; then
-  hyprctl eval '_G.more_layouts.promote()' >/dev/null 2>&1 || true
+  hyprctl eval '_G.better_layouts.promote()' >/dev/null 2>&1 || true
 fi
-hyprctl eval '_G.more_layouts.cursor()' >/dev/null 2>&1 || true
+hyprctl eval '_G.better_layouts.cursor()' >/dev/null 2>&1 || true
 exit $status

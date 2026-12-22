@@ -1,5 +1,5 @@
--- Stage: a Stage Manager-style layout for Hyprland, as shipped in More Layouts
--- (hamilton-jr.more-layouts), a fork of Stage by Sulejman Sarajlija
+-- Stage: a Stage Manager-style layout for Hyprland, as shipped in Better Layouts
+-- (hamilton-jr.better-layouts), a fork of Stage by Sulejman Sarajlija
 -- (https://github.com/Sulejman/omarchy-stage, MIT). Changes from Stage are
 -- marked "Changed from Stage".
 --
@@ -25,14 +25,14 @@
 --                          CTRL: a lot); thumbnails resize to use the
 --                          space that's left
 --
--- The layout cycle (SUPER + L) and the layout menu are More Layouts' own
--- (more-layouts.lua, scripts/); this file owns the Stage layout, the way into
+-- The layout cycle (SUPER + L) and the layout menu are Better Layouts' own
+-- (better-layouts.lua, scripts/); this file owns the Stage layout, the way into
 -- and out of it, and the Master step.
 --
 -- Inspired by Scott Jenson's talk "Are we really going to use the same Desktop
 -- UX forever?" (https://www.youtube.com/watch?v=V7AfAcQwLW0).
 --
--- Loaded by more-layouts.lua; see the README for how the plugin loads and
+-- Loaded by better-layouts.lua; see the README for how the plugin loads and
 -- removes itself.
 
 -- Loaded once per Hyprland Lua state. A config reload starts a fresh state,
@@ -749,9 +749,9 @@ end
 local pending = false
 
 -- Changed from Stage: tell the shell the windows moved (Hyprland has no event
--- for a layout pass), so More Layouts' agent badges follow the thumbnails.
+-- for a layout pass), so Better Layouts' agent badges follow the thumbnails.
 local function tell_shell()
-  hl.dispatch(hl.dsp.event("more-layouts:layout"))
+  hl.dispatch(hl.dsp.event("better-layouts:layout"))
 end
 
 local function relayout_soon()
@@ -1073,8 +1073,8 @@ function M.leave_stage(mode)
     soon(M.promote_master)
   elseif mode ~= "floating" then
     soon(function()
-      if _G.more_layouts and _G.more_layouts.promote then
-        _G.more_layouts.promote()
+      if _G.better_layouts and _G.better_layouts.promote then
+        _G.better_layouts.promote()
       end
     end)
   end
@@ -1456,8 +1456,8 @@ function M.hover(address)
   take_right_click(over_thumb)
 end
 
--- Changed from Stage: SUPER + L and SUPER + ALT + L are More Layouts' layout
--- cycle (more-layouts.lua), in its menu's order (Float, Master, Scroll, Stage,
+-- Changed from Stage: SUPER + L and SUPER + ALT + L are Better Layouts' layout
+-- cycle (better-layouts.lua), in its menu's order (Float, Master, Scroll, Stage,
 -- Tile). M.cycle stays for its fallbacks.
 -- Changed from Stage: SUPER + RETURN swaps a focused thumbnail into the middle. With
 -- anything else focused it opens a terminal, as Omarchy's own SUPER + RETURN

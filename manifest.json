@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "hamilton-jr.more-layouts",
-  "name": "More Layouts",
+  "id": "hamilton-jr.better-layouts",
+  "name": "Better Layouts",
   "version": "0.1.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Optional add-on: More Layouts Widget (a layout button on the bar). Stage and Master layouts for Omarchy, a layout cycle and a layout menu on keys, and each layout's main window kept for the window you're working in.",
+  "description": "Optional add-on: Better Layouts Widget (a layout button on the bar). Stage and Master layouts for Omarchy, plus more for its own: a layout cycle and menu on keys, each layout's main window kept for the window you're working in, an empty place while dragging in Tile, AI agent badges, and keys for the workspace's other windows.",
   "kinds": [
     "service"
   ],

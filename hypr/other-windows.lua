@@ -7,8 +7,8 @@
 --
 -- None of them does anything when the focus is not on the current workspace
 -- (e.g. the scratchpad), so a whole workspace is never emptied by accident.
--- more-layouts.lua binds them to keys; scripts can call them too:
---   hyprctl dispatch '_G.more_layouts.other_windows.close()'
+-- better-layouts.lua binds them to keys; scripts can call them too:
+--   hyprctl dispatch '_G.better_layouts.other_windows.close()'
 
 -- The focused window and the others on its workspace, or nil.
 local function others()

@@ -1,11 +1,12 @@
-# More Layouts for Omarchy
+# Better Layouts for Omarchy
 
-> **Optional add-on: [More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)**, a layout button on the bar.
-> Install it after More Layouts: `omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable`
+> **Optional add-on: [Better Layouts Widget](https://github.com/<you>/omarchy-better-layouts-widget)**, a layout button on the bar.
+> Install it after Better Layouts: `omarchy plugin add https://github.com/<you>/omarchy-better-layouts-widget --enable`
 
-Two more workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland,
-**Stage** and **Master**, next to Omarchy's own **Tile**, **Float** and
-**Scroll** (which Omarchy and Hyprland call dwindle, floating and scrolling).
+Workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland: two new
+ones, **Stage** and **Master**, and a few things on top of Omarchy's own
+**Tile**, **Float** and **Scroll** (which Omarchy and Hyprland call dwindle,
+floating and scrolling).
 
 - **Stage**: the window you're working in sits alone in the middle of the
   screen. Every other window becomes a live thumbnail at the sides.
@@ -13,15 +14,19 @@ Two more workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland,
 - Every layout has a **main window**, and the window you're working in takes
   that spot when you change layout.
 - `SUPER + L` steps through all five layouts, and a menu key lists them.
+- Dragging a window in Tile leaves its place empty until you drop it.
+- **AI agent badges**: a window off the main spot shows when its AI agent
+  (Claude Code, Codex, Pi) is done or needs you.
+- Keys to close, minimize or bring back the workspace's other windows.
 
-More Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
+Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
 thumbnails and the Master step to Omarchy. See
 [Changes from Stage](#changes-from-stage).
 
-More Layouts puts nothing on the bar. For the current layout on the bar, and a
+Better Layouts puts nothing on the bar. For the current layout on the bar, and a
 layout menu under it that you can drive from the keyboard, add the optional
-[More Layouts Widget](https://github.com/<you>/omarchy-more-layouts-widget)
+[Better Layouts Widget](https://github.com/<you>/omarchy-better-layouts-widget)
 plugin too. Its README is the full guide to the layout keys and menus.
 
 ![Stage: a browser in the middle, other windows as thumbnails on both sides](docs/stage.png)
@@ -85,7 +90,7 @@ windows stacked beside it. Changing a workspace to Master makes the window
 you're working in the master. Switching to a Master workspace focuses its
 master.
 
-More Layouts remembers which workspaces are in Stage or Master, how wide each
+Better Layouts remembers which workspaces are in Stage or Master, how wide each
 Stage workspace's middle window is, and where each window sits in Stage,
 across config reloads. Which workspaces are in Stage or Master, and the
 middle window's width, are kept across logins too.
@@ -124,14 +129,14 @@ Floating windows get badges in the other layouts.
 The agents tell their state through hooks, which you add once:
 
 ```bash
-~/.config/omarchy/plugins/hamilton-jr.more-layouts/hooks/install-agent-hooks.py
+~/.config/omarchy/plugins/hamilton-jr.better-layouts/hooks/install-agent-hooks.py
 ```
 
 It adds hooks to Claude Code (`~/.claude/settings.json`) and Codex
 (`~/.codex/hooks.json`), and links an extension into Pi
-(`~/.pi/agent/extensions/more-layouts.ts`), for the agents you have. Your
+(`~/.pi/agent/extensions/better-layouts.ts`), for the agents you have. Your
 other hooks and extensions stay as they are, and each settings file is first
-copied to `<file>.more-layouts-backup`. Then restart the agents. Run it again
+copied to `<file>.better-layouts-backup`. Then restart the agents. Run it again
 with `--remove` to take the hooks out; the uninstall script does that too.
 Without the hooks there are no badges, and nothing else changes.
 
@@ -154,7 +159,7 @@ of Hyprland while a badge is due.
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
-menu key again to close it, and typing filters the list. With More Layouts
+menu key again to close it, and typing filters the list. With Better Layouts
 Widget on the bar, the key opens the widget's menu instead; the widget's
 README tells which menu opens when, and all its keys.
 
@@ -171,8 +176,8 @@ layout keys, see [Configuration](#configuration).
 
 ## Configuration
 
-More Layouts reads its settings from
-`~/.config/omarchy/hamilton-jr.more-layouts.json`. The file is optional:
+Better Layouts reads its settings from
+`~/.config/omarchy/hamilton-jr.better-layouts.json`. The file is optional:
 without it, the keys are the defaults below. After changing it, run
 `hyprctl reload` to apply.
 
@@ -195,7 +200,7 @@ joined by ` + `, such as `SUPER + CTRL + L`.
 ### Example: the menu on SUPER + CTRL + L
 
 To open the menu with `SUPER + CTRL + L` instead of `SUPER + SHIFT + L`,
-write this in `~/.config/omarchy/hamilton-jr.more-layouts.json`:
+write this in `~/.config/omarchy/hamilton-jr.better-layouts.json`:
 
 ```json
 {
@@ -208,7 +213,7 @@ write this in `~/.config/omarchy/hamilton-jr.more-layouts.json`:
 Then run `hyprctl reload`. `SUPER + SHIFT + L` is free again.
 
 **This takes away Omarchy's key for locking the screen.** In Omarchy,
-`SUPER + CTRL + L` is "Lock system", and More Layouts takes the key over.
+`SUPER + CTRL + L` is "Lock system", and Better Layouts takes the key over.
 You can still lock the screen:
 
 - from Omarchy's menu (`SUPER + SPACE`, or `SUPER + ESCAPE` for the system
@@ -218,29 +223,29 @@ You can still lock the screen:
   example `o.bind("SUPER + SHIFT + L", "Lock system", "omarchy-system-lock")`.
 
 The same goes for any key: if Omarchy or your own `bindings.lua` already uses
-it, More Layouts takes it over while the plugin is enabled. Check which keys
+it, Better Layouts takes it over while the plugin is enabled. Check which keys
 are in use with `omarchy menu keybindings --print`.
 
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/<you>/omarchy-more-layouts --enable
+omarchy plugin add https://github.com/<you>/omarchy-better-layouts --enable
 ```
 
-It asks nothing about the bar: More Layouts has no widget. For the widget,
-also add More Layouts Widget, which asks which bar section to go in:
+It asks nothing about the bar: Better Layouts has no widget. For the widget,
+also add Better Layouts Widget, which asks which bar section to go in:
 
 ```bash
-omarchy plugin add https://github.com/<you>/omarchy-more-layouts-widget --enable
+omarchy plugin add https://github.com/<you>/omarchy-better-layouts-widget --enable
 ```
 
 On first start, and whenever the `hyprland` package version changes, the
 plugin builds the miniature thumbnails (a few seconds). Update with
-`omarchy plugin update hamilton-jr.more-layouts`.
+`omarchy plugin update hamilton-jr.better-layouts`.
 
-Don't run More Layouts alongside Stage (`io.github.sulejman.stage`): both
+Don't run Better Layouts alongside Stage (`io.github.sulejman.stage`): both
 provide the Stage layout and the `SUPER + L` key. Disable Stage first with
-`omarchy plugin disable io.github.sulejman.stage`. More Layouts keeps Stage's
+`omarchy plugin disable io.github.sulejman.stage`. Better Layouts keeps Stage's
 saved state (`~/.local/state/hypr-stage`), so your Stage workspaces stay in
 Stage.
 
@@ -250,7 +255,7 @@ When it starts, the plugin adds one line (and a comment) to the end of
 `~/.config/hypr/hyprland.lua`:
 
 ```lua
-pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hamilton-jr.more-layouts/hypr/preload.lua") -- more-layouts:preload
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hamilton-jr.better-layouts/hypr/preload.lua") -- better-layouts:preload
 ```
 
 This line is needed because of how Omarchy saves layouts:
@@ -262,7 +267,7 @@ This line is needed because of how Omarchy saves layouts:
    only comes back when the shell loads it again, about 150 ms later. Until
    then, every Stage workspace flashes to another layout.
 
-With the line, More Layouts loads as part of every config run, so a reload
+With the line, Better Layouts loads as part of every config run, so a reload
 changes nothing on screen.
 
 The line is safe to leave behind: it loads nothing while the plugin is
@@ -292,7 +297,7 @@ middle-of-screen size, and draws that content scaled down. Clicks are scaled
 too, so they land where they appear.
 
 Hyprland plugins must be built against the exact Hyprland version that's
-running. When More Layouts starts, it builds `stagethumbs` in its own folder
+running. When Better Layouts starts, it builds `stagethumbs` in its own folder
 (`hypr/stagethumbs/`) if the `hyprland` package version or the source has
 changed, then loads it with `hyprctl plugin load`. If a build fails, you get
 a notification and Stage keeps working with plain thumbnails. The build log
@@ -301,7 +306,7 @@ is in `hypr/stagethumbs/build.log`.
 ## Uninstall
 
 ```bash
-~/.config/omarchy/plugins/hamilton-jr.more-layouts/uninstall.sh
+~/.config/omarchy/plugins/hamilton-jr.better-layouts/uninstall.sh
 ```
 
 The script:
@@ -318,7 +323,7 @@ Pass `--purge` to also delete the settings file and the saved Stage state
 Stage workspaces again. The thumbnails plugin stays loaded, idle, until you
 log out.
 
-Running `omarchy plugin remove hamilton-jr.more-layouts` on its own does the
+Running `omarchy plugin remove hamilton-jr.better-layouts` on its own does the
 same, except for `--purge` and the agent hooks: those would be left calling
 a script that is gone, so run
 `hooks/install-agent-hooks.py --remove` first.
@@ -327,11 +332,11 @@ a script that is gone, so run
 
 | Path | What it does |
 |---|---|
-| `Service.qml`, `hypr/service.sh` | Load More Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
+| `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
-| `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-more-layouts.ts` is the Pi extension |
-| `hypr/preload.lua` | What the `hyprland.lua` line runs: loads More Layouts while the plugin is enabled |
-| `hypr/more-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
+| `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
+| `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
+| `hypr/better-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master |
 | `hypr/focus.lua` | The main window of Scroll and Tile |
 | `hypr/cursor.lua` | The hidden cursor after a layout change |
@@ -351,10 +356,10 @@ changes.
 
 ## Changes from Stage
 
-More Layouts started from Stage v1.1.0 and adds:
+Better Layouts started from Stage v1.1.0 and adds:
 
 - A layout cycle (`SUPER + L`, `SUPER + ALT + L`) and a layout menu key,
-  configurable, and an optional bar widget (More Layouts Widget) with its
+  configurable, and an optional bar widget (Better Layouts Widget) with its
   own layout menu.
 - A main window for every layout. The focused window takes it on a layout
   change, and it gets the focus when you switch to a workspace.
@@ -383,9 +388,9 @@ More Layouts started from Stage v1.1.0 and adds:
   reasons as bit flags.
 - No "layout set" notifications, and the cursor waits hidden in the middle
   after a layout change.
-- More Layouts loads on every config run through one line in `hyprland.lua`,
+- Better Layouts loads on every config run through one line in `hyprland.lua`,
   so reloads don't flash Stage workspaces.
-- Stage's manual install (`install.sh` and its hooks) is gone: More Layouts
+- Stage's manual install (`install.sh` and its hooks) is gone: Better Layouts
   is a plugin only.
 
 ## Troubleshooting
@@ -399,9 +404,9 @@ More Layouts started from Stage v1.1.0 and adds:
   plugin is not installed, the bar is hidden, or the widget is in the tray's
   drawer or not on the bar. To use the widget's menu, show the bar
   (`omarchy toggle bar`) and put the widget in a bar section with
-  `omarchy bar move hamilton-jr.more-layouts-widget --section left`.
+  `omarchy bar move hamilton-jr.better-layouts-widget --section left`.
 - If the layouts don't come back after a reload, check that the
-  `more-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
+  `better-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
   after your own bindings.
 
 ## Credits

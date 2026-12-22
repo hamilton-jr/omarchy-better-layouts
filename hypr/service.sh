@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runtime loader used by the plugin's service (Service.qml).
 #
-# More Layouts is loaded into the running Hyprland with `hyprctl eval`. A
+# Better Layouts is loaded into the running Hyprland with `hyprctl eval`. A
 # config reload starts a fresh Lua state without it, so it also adds one line
 # to ~/.config/hypr/hyprland.lua (see hypr/preload.lua for why) that loads it
 # on every config run; the line is taken out again when the plugin is
@@ -9,8 +9,8 @@
 # loads it again after each reload, with a short flash on Stage workspaces.
 #
 # Usage: service.sh start   add the preload line, build/load the thumbnails
-#                           plugin, load More Layouts
-#        service.sh load    load More Layouts (after a config reload)
+#                           plugin, load Better Layouts
+#        service.sh load    load Better Layouts (after a config reload)
 #        service.sh stop    the shell let go of the service: when the plugin
 #                           was disabled or removed, take the preload line out;
 #                           reload Hyprland so the layouts are gone (or, on a
@@ -26,15 +26,15 @@ SO="$PLUGIN/stagethumbs.so"
 STAMP="$PLUGIN/.built-for"
 LOADED="$PLUGIN/.loaded" # path of the copy loaded into Hyprland
 
-ID="hamilton-jr.more-layouts"
+ID="hamilton-jr.better-layouts"
 CONFIG="$HOME/.config/hypr/hyprland.lua"
 SHELL_JSON="$HOME/.config/omarchy/shell.json"
-MARKER="-- more-layouts:preload"
+MARKER="-- better-layouts:preload"
 PRELOAD_LINE="pcall(dofile, os.getenv(\"HOME\") .. \"/.config/omarchy/plugins/$ID/hypr/preload.lua\") $MARKER"
 
 notify() {
-  notify-send -a "More Layouts" "More Layouts" "$1" 2>/dev/null || true
-  echo "more-layouts: $1"
+  notify-send -a "Better Layouts" "Better Layouts" "$1" 2>/dev/null || true
+  echo "better-layouts: $1"
 }
 
 # The line goes at the end, after the user's own bindings, so the layout keys
@@ -42,7 +42,7 @@ notify() {
 add_preload() {
   [[ -f $CONFIG ]] || return 0
   grep -Fq -- "$MARKER" "$CONFIG" && return 0
-  printf '\n-- More Layouts (%s) keeps its layouts across config reloads; removed when disabled. %s\n%s\n' \
+  printf '\n-- Better Layouts (%s) keeps its layouts across config reloads; removed when disabled. %s\n%s\n' \
     "$ID" "$MARKER" "$PRELOAD_LINE" >>"$CONFIG"
 }
 
@@ -74,7 +74,7 @@ lua_quote() { # single-quoted Lua string
 }
 
 load_stage() {
-  hyprctl eval "_G.stage_runtime = true; dofile($(lua_quote "$DIR/more-layouts.lua"))" >/dev/null
+  hyprctl eval "_G.stage_runtime = true; dofile($(lua_quote "$DIR/better-layouts.lua"))" >/dev/null
 }
 
 # Hyprland plugins must be built against the exact Hyprland that's installed.

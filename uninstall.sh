@@ -1,5 +1,5 @@
 #!/bin/bash
-# Uninstall More Layouts.
+# Uninstall Better Layouts.
 #
 #   ./uninstall.sh [--yes] [--purge]
 #
@@ -12,12 +12,12 @@
 #    plugin (stagethumbs) stays loaded until you log out, idle.
 #
 # --purge also deletes the settings file and the saved Stage state:
-#   ~/.config/omarchy/hamilton-jr.more-layouts.json
+#   ~/.config/omarchy/hamilton-jr.better-layouts.json
 #   ~/.local/state/hypr-stage/
 # Workspaces left in Stage then come back in Scroll, and in Master as saved.
 set -euo pipefail
 
-ID="hamilton-jr.more-layouts"
+ID="hamilton-jr.better-layouts"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 yes=()

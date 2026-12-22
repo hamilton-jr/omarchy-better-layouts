@@ -1,7 +1,7 @@
 -- After a workspace layout change the cursor jumps to the middle of the screen
 -- and stays hidden until the mouse moves, so it comes back from the centre.
 --
--- _G.more_layouts.cursor() is called by every layout change: the menu and the
+-- _G.better_layouts.cursor() is called by every layout change: the menu and the
 -- layout cycle (scripts/layout-set.sh) and the quiet toggle
 -- (scripts/quiet-toggle). Moving the cursor does not change focus.
 --
@@ -12,7 +12,7 @@
 -- reload that follows resets cursor.invisible and drops this Lua state. The
 -- marker file lets the new state hide it again if the mouse has not moved.
 
-local MARKER = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/more-layouts-cursor"
+local MARKER = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/better-layouts-cursor"
 local POLL_MS = 50
 
 local timer
@@ -44,8 +44,8 @@ local function hide_until_moved(x, y)
   end, { timeout = POLL_MS, type = "repeat" })
 end
 
-_G.more_layouts = _G.more_layouts or {}
-function _G.more_layouts.cursor()
+_G.better_layouts = _G.better_layouts or {}
+function _G.better_layouts.cursor()
   local m = hl.get_active_monitor()
   if not m or not m.width then
     return

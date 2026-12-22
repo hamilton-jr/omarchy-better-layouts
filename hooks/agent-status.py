@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report an AI agent's state for its window, for More Layouts' badges.
+"""Report an AI agent's state for its window, for Better Layouts' badges.
 
     agent-status.py <agent> <working|blocked|question|done|end> [pid]
 

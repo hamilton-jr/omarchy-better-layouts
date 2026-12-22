@@ -1,8 +1,8 @@
-// More Layouts: reports Pi's state for its window's AI agent badge.
+// Better Layouts: reports Pi's state for its window's AI agent badge.
 // install-agent-hooks.py links this file into ~/.pi/agent/extensions/.
 import { spawn } from "node:child_process";
 
-const reporter = `${process.env.HOME}/.config/omarchy/plugins/hamilton-jr.more-layouts/hooks/agent-status.py`;
+const reporter = `${process.env.HOME}/.config/omarchy/plugins/hamilton-jr.better-layouts/hooks/agent-status.py`;
 function report(state: string) {
   const child = spawn(reporter, ["Pi", state, String(process.pid)], { stdio: "ignore", detached: true });
   child.unref();
