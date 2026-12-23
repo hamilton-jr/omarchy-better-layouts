@@ -156,7 +156,8 @@ Item {
     }
 
     function done() {
-        var widget = welcome.widgetInstalled ? (welcome.widgetOn ? "keep" : "remove") : (welcome.widgetOn ? "install" : "keep");
+        // The welcome card never uninstalls: its question is only Install?
+        var widget = welcome.widgetInstalled ? (welcome.widgetOn || welcome.firstRun ? "keep" : "remove") : (welcome.widgetOn ? "install" : "keep");
         Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", String(welcome.buttonsOn), widget]);
         welcome.shown = false;
     }
@@ -460,8 +461,9 @@ Item {
                     WelcomeToggle {
                         width: parent.width
                         labelSize: questions.labelSize
-                        // Installed already, NO uninstalls it.
-                        label: welcome.widgetInstalled ? "Keep Better Layouts Widget on the bar?" : "Install Better Layouts Widget on the bar?"
+                        // The welcome card only offers it. On the settings
+                        // card, once it is installed, NO uninstalls it.
+                        label: welcome.firstRun ? "Install Better Layouts Widget?" : welcome.widgetInstalled ? "Keep Better Layouts Widget on the bar?" : "Install Better Layouts Widget on the bar?"
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {

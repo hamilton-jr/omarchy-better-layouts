@@ -392,8 +392,9 @@ window alone in Stage and a little wider (96% of its width):
   4 → Stage and 5 → Tile?** Only the empty ones change: a workspace with
   windows keeps its layout, and a notification says which ones.
 - **Hover Buttons?** The buttons on tiled windows (`window_buttons`).
-- **Install Better Layouts Widget on the bar?** (or **Keep…?** once it is
-  there). YES installs the optional widget: **Apply Changes** opens a
+- **Install Better Layouts Widget?** on the welcome card (it never
+  uninstalls); on the settings card **Install Better Layouts Widget on the
+  bar?**, or **Keep…?** once it is there. YES installs the optional widget: **Apply Changes** opens a
   terminal on `omarchy plugin add … --enable`, which asks which bar section
   it goes in. NO on an installed widget opens one on
   `omarchy plugin remove hamilton-jr.better-layouts-widget`, which asks
