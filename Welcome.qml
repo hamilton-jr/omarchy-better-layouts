@@ -340,14 +340,16 @@ Item {
                     width: parent.width
                     spacing: Style.space(4)
 
-                    // The name in the Omarchy wordmark's letters, the
-                    // second line half its size (PixelTitle.qml).
+                    // The name in the Omarchy wordmark's letters, centred,
+                    // the second line half its size (PixelTitle.qml).
                     PixelTitle {
+                        anchors.horizontalCenter: parent.horizontalCenter
                         text: "better layouts"
                         cell: 4 // 147 cells: 588 of the 620 the card's content is laid out in
                         color: welcome.accent
                     }
                     PixelTitle {
+                        anchors.horizontalCenter: parent.horizontalCenter
                         text: "omarchy plugin"
                         cell: 2
                         color: welcome.accent
