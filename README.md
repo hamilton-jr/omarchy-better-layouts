@@ -14,7 +14,8 @@ workspace: the front window filled when they open in front (the default), the
 back one filled when Better Layouts' open behind is on (`SUPER + END`: new
 windows open behind the one you're in). A right click
 on the widget turns open behind on or off for the workspace, like
-`SUPER + END`.
+`SUPER + END`, and a middle click opens Better Layouts' settings card (the
+welcome card it shows on its first start).
 
 The widget keeps one width whichever name it shows, so the bar doesn't shift
 when the layout changes. It follows the focused monitor's workspace and

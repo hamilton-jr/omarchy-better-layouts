@@ -216,6 +216,13 @@ BarWidget {
     openBehindProcess.running = true
   }
 
+  // A middle click opens Better Layouts' settings card (its Welcome.qml).
+  function openSettings() {
+    if (root.missing) return
+    root.close()
+    Quickshell.execDetached(["omarchy-shell", "hamilton-jr.better-layouts", "setup"])
+  }
+
 
   Connections {
     target: Hyprland
@@ -341,6 +348,7 @@ BarWidget {
     verticalPadding: 6
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
+      else if (mouseButton === Qt.MiddleButton) root.openSettings()
       else root.toggle()
     }
 
