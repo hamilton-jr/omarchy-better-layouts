@@ -14,10 +14,15 @@ import qs.Commons as Commons
 // The pointer leaving it closes it again, so only the 30 x 30 corner is ever
 // in the way of the app while nothing is shown.
 //
+// The bar has two rows, both against the window's right edge, so it steps
+// down like a tab: minimize, maximize and close on top, as on Windows; move
+// and float below, under maximize and close. The empty corner under minimize
+// is neither drawn nor takes the pointer.
+//
 //   move      press and drag: moves the window as SUPER + drag does (its
 //             place stays empty, each layout's drop rules), through the
 //             thumbnails plugin (hl.plugin.stagethumbs.move), until the
-//             left button is let go; set a little apart from the others
+//             left button is let go
 //   minimize  comes loose, then to the dock (Omarchy's minimize), so it
 //             waits as a tab on the shelf of minimized loose windows
 //   maximize  takes its layout's main spot (Tile's biggest window, Scroll's
@@ -29,9 +34,9 @@ import qs.Commons as Commons
 //             bar, whose tile button brings it back
 //   close     close it
 //
-// Only maximize focuses the window. A Stage thumbnail gets move, minimize,
-// maximize (it takes the middle, as with a right click) and close, but not
-// float.
+// Only maximize focuses the window. A Stage thumbnail gets minimize, maximize
+// (it takes the middle, as with a right click) and close, and move below,
+// but not float.
 //
 // A right click or the wheel turned (either way) on the bar puts it away and
 // leaves the corner to the app until the focus moves to another window. The
@@ -53,7 +58,6 @@ Item {
     readonly property int buttonSize: 20
     readonly property int buttonGap: 8
     readonly property int barPadding: 10
-    readonly property int moveGap: 8 // more room after the move button
     readonly property int corner: barHeight // the square that opens the bar
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
@@ -260,10 +264,20 @@ Item {
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
-            // Left to right: move, then as on Float's title bar (close at the end).
-            readonly property var actions: thumb ? ["move", "minimize", "maximize", "close"]
-                : ["move", "minimize", "maximize", "float", "close"]
-            readonly property int openWidth: buttons.barWidth(actions.length) + buttons.moveGap
+            // Left to right in each row, both rows against the right edge.
+            readonly property var topActions: ["minimize", "maximize", "close"]
+            readonly property var bottomActions: thumb ? ["move"] : ["move", "float"]
+            readonly property int openWidth: buttons.barWidth(topActions.length)
+            readonly property int bottomWidth: buttons.barWidth(bottomActions.length)
+            readonly property var cells: {
+                var list = [];
+                [topActions, bottomActions].forEach(function (row, r) {
+                    row.forEach(function (kind, i) {
+                        list.push({ kind: kind, row: r, fromRight: row.length - 1 - i });
+                    });
+                });
+                return list;
+            }
 
             property bool open: false
             // Put away (right click, wheel) until the focus moves on.
@@ -280,9 +294,9 @@ Item {
             readonly property bool showable: !!(placed && workspace
                 && !(workspace.hasFullscreen && !(info.fullscreen > 0))
                 && !(info.fullscreen >= 2)
-                && info.size[0] >= openWidth + buttons.barHeight && info.size[1] >= buttons.barHeight * 2
+                && info.size[0] >= openWidth + buttons.barHeight && info.size[1] >= buttons.barHeight * 3
                 && rightEdge - openWidth >= 0 && rightEdge <= targetScreen.width
-                && topEdge >= 0 && topEdge + buttons.barHeight <= targetScreen.height)
+                && topEdge >= 0 && topEdge + buttons.barHeight * 2 <= targetScreen.height)
 
             screen: targetScreen
             visible: showable
@@ -293,17 +307,22 @@ Item {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             // The surface always has the open bar's size and place, so the
-            // pointer is where Qt thinks it is the moment the bar opens. Closed,
-            // only the corner takes the pointer; put away, nothing does, and
-            // clicks go through to the app.
+            // pointer is where Qt thinks it is the moment the bar opens. Open,
+            // its two rows take the pointer (not the corner under minimize);
+            // closed, only the corner does; put away, nothing does, and clicks
+            // go through to the app.
             mask: dismissed ? noInput : open ? allInput : cornerInput
 
             Region { id: noInput }
-            Region { id: allInput; item: body }
+            Region {
+                id: allInput
+                item: topRow
+                Region { item: bottomRow }
+            }
             Region { id: cornerInput; item: cornerArea }
 
             implicitWidth: bar.openWidth
-            implicitHeight: buttons.barHeight
+            implicitHeight: buttons.barHeight * 2
 
             anchors {
                 left: true
@@ -343,14 +362,13 @@ Item {
                 id: cornerArea
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.bottom: parent.bottom
                 width: buttons.corner
+                height: buttons.corner
             }
 
-            Rectangle {
+            Item {
                 id: body
                 anchors.fill: parent
-                color: buttons.barColor
                 opacity: bar.open && !bar.dismissed ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation {
@@ -359,7 +377,27 @@ Item {
                     }
                 }
 
-                // Hovered over the bar or any of its buttons.
+                // The rows: the top one the bar's full width, the bottom one
+                // only as wide as its buttons, against the right edge.
+                Rectangle {
+                    id: topRow
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    width: bar.openWidth
+                    height: buttons.barHeight
+                    color: buttons.barColor
+                }
+                Rectangle {
+                    id: bottomRow
+                    anchors.right: parent.right
+                    anchors.top: topRow.bottom
+                    width: bar.bottomWidth
+                    height: buttons.barHeight
+                    color: buttons.barColor
+                }
+
+                // Hovered over the bar or any of its buttons (the corner under
+                // minimize takes no pointer, so leaving the rows is leaving it).
                 HoverHandler {
                     onHoveredChanged: {
                         if (hovered) {
@@ -384,68 +422,59 @@ Item {
                     }
                 }
 
-                Row {
-                    anchors.right: parent.right
-                    anchors.rightMargin: buttons.barPadding
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: buttons.buttonGap
+                // Each button in its row, counted from the right edge.
+                Repeater {
+                    model: bar.cells
 
-                    Repeater {
-                        model: bar.actions
+                    Rectangle {
+                        id: button
+                        required property var modelData
+                        readonly property string kind: modelData.kind
+                        readonly property bool mover: kind === "move"
+                        x: bar.openWidth - buttons.barPadding - buttons.buttonSize
+                            - modelData.fromRight * (buttons.buttonSize + buttons.buttonGap)
+                        y: modelData.row * buttons.barHeight + (buttons.barHeight - buttons.buttonSize) / 2
+                        width: buttons.buttonSize
+                        height: buttons.buttonSize
+                        color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : "transparent"
 
-                        // The move button's slot is wider, for the room after it.
-                        Item {
-                            id: slot
-                            required property string modelData
-                            readonly property bool mover: modelData === "move"
-                            width: buttons.buttonSize + (mover ? buttons.moveGap : 0)
-                            height: buttons.buttonSize
-
-                            Rectangle {
-                                id: button
-                                width: buttons.buttonSize
-                                height: buttons.buttonSize
-                                color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : "transparent"
-
-                                MouseArea {
-                                    id: press
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: slot.mover ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.PointingHandCursor
-                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    // Move acts on the press: the drag goes on while the
-                                    // button is held, and the bar steps out of its way.
-                                    onPressed: function (mouse) {
-                                        if (!slot.mover || mouse.button !== Qt.LeftButton)
-                                            return;
-                                        bar.open = false;
-                                        buttons.move(bar.modelData);
-                                    }
-                                    // The others act on release over the button, like the
-                                    // title bar's; a right click puts the bar away instead.
-                                    onClicked: function (mouse) {
-                                        if (mouse.button === Qt.RightButton) {
-                                            bar.dismiss();
-                                            return;
-                                        }
-                                        if (slot.mover)
-                                            return;
-                                        bar.open = false;
-                                        buttons.run(slot.modelData, bar.modelData);
-                                    }
-                                    onWheel: function (wheel) {
-                                        if (wheel.angleDelta.y !== 0)
-                                            bar.dismiss();
-                                    }
-                                }
-
-                                WindowButtonIcon {
-                                    anchors.centerIn: parent
-                                    kind: slot.modelData
-                                    color: buttons.iconColor
-                                    background: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
-                                }
+                        MouseArea {
+                            id: press
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: button.mover ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            // Move acts on the press: the drag goes on while the
+                            // button is held, and the bar steps out of its way.
+                            onPressed: function (mouse) {
+                                if (!button.mover || mouse.button !== Qt.LeftButton)
+                                    return;
+                                bar.open = false;
+                                buttons.move(bar.modelData);
                             }
+                            // The others act on release over the button, like the
+                            // title bar's; a right click puts the bar away instead.
+                            onClicked: function (mouse) {
+                                if (mouse.button === Qt.RightButton) {
+                                    bar.dismiss();
+                                    return;
+                                }
+                                if (button.mover)
+                                    return;
+                                bar.open = false;
+                                buttons.run(button.kind, bar.modelData);
+                            }
+                            onWheel: function (wheel) {
+                                if (wheel.angleDelta.y !== 0)
+                                    bar.dismiss();
+                            }
+                        }
+
+                        WindowButtonIcon {
+                            anchors.centerIn: parent
+                            kind: button.kind
+                            color: buttons.iconColor
+                            background: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
                         }
                     }
                 }

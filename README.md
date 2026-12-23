@@ -277,26 +277,33 @@ Omarchy gives every floating window a title bar with four buttons; tiled
 windows get none. So Better Layouts gives tiled windows the same buttons, on
 hover: move the pointer to a window's top-right corner and a small bar opens
 there, leftwards, with the title bar's buttons, size and theme colours, and
-a move button first, since a tiled window has no title bar to drag it by. It
+a move button, since a tiled window has no title bar to drag it by. It
 closes again when the pointer leaves it.
+
+The bar has two rows against the window's right edge, so it steps down like
+a tab: minimize, maximize and close on top, as on Windows, and move and
+float below them, under maximize and close. The empty corner under minimize
+lets clicks through to the app.
 
 | Button | Does |
 |---|---|
-| `✥` move | Press it and drag: the window moves as with `SUPER` + drag ([Dragging in Tile, Master and Scroll](#dragging-in-tile-master-and-scroll), and Stage's three drop areas), so its place stays empty and each layout's drop rules apply, until you let go of the button. It stays tiled. It sits a little apart from the others, on the left |
+| `✥` move | Press it and drag: the window moves as with `SUPER` + drag ([Dragging in Tile, Master and Scroll](#dragging-in-tile-master-and-scroll), and Stage's three drop areas), so its place stays empty and each layout's drop rules apply, until you let go of the button. It stays tiled |
 | `−` minimize | Lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then |
 | `□` maximize | Moves the window to the layout's [main spot](#the-layouts) and focuses it: Tile's biggest window, Scroll's last column (out of its column, alone), Stage's middle (a thumbnail swaps with the middle window), Master's master (it swaps with the master). On the window already there, it focuses it, lets it float [as the float button does](#floating-a-window-outside-float), then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it back into the main spot |
 | `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |
 
-- Only maximize focuses the window. A Stage thumbnail gets move, minimize,
-  maximize (it comes to the middle, as with a right click) and close.
+- Only maximize focuses the window. A Stage thumbnail gets minimize,
+  maximize (it comes to the middle, as with a right click) and close on top,
+  and only move below.
 - **In the app's way?** A right click, or the wheel turned either way, on
   the bar puts it away and leaves the corner to the app, until you focus
   another window (or switch workspaces) and come back. So scrolling the app
   with the pointer in its corner loses at most one notch to the bar.
 - Floating windows keep Omarchy's title bar and get no extra bar. There is
   none on a fullscreen window (a video or a game), behind one, or on a
-  window too small for it.
+  window too small for it (under about 90 px high, or narrower than the bar
+  and the corner).
 - While closed, the bar takes only a small square (30 × 30) of the corner: a
   click there goes to the bar, not to the app.
 
