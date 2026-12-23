@@ -11,7 +11,9 @@
 --   float.lua   SUPER + T: a tiled window comes loose where Float opens a
 --               new window, at its size; minimized loose windows come back
 --               there; SUPER + INSERT lets this workspace's minimized tiled
---               windows loose
+--               windows loose; SUPER + ALT + F maximizes as the window
+--               buttons' maximize does (a tiled window goes to its layout's
+--               main spot first)
 --
 -- Loaded on every config run by hypr/preload.lua (the line the plugin adds to
 -- ~/.config/hypr/hyprland.lua), and by the plugin's service with hyprctl eval
@@ -25,7 +27,8 @@
 --               "minimize_others": "SUPER + PAGE_DOWN",
 --               "restore_minimized": "SUPER + PAGE_UP",
 --               "open_behind": "SUPER + END", "float": "SUPER + T",
---               "loosen_minimized": "SUPER + INSERT" } }
+--               "loosen_minimized": "SUPER + INSERT",
+--               "maximize": "SUPER + ALT + F" } }
 -- Any key left out keeps the default below; "" leaves it unbound.
 
 if _G.better_layouts and _G.better_layouts.loaded then
@@ -52,6 +55,7 @@ local DEFAULT_KEYS = {
   open_behind = "SUPER + END",
   float = "SUPER + T",
   loosen_minimized = "SUPER + INSERT",
+  maximize = "SUPER + ALT + F",
 }
 
 -- The settings file is small, flat JSON; only "key": "value" strings are read.
@@ -112,6 +116,11 @@ bind(keys.restore_minimized, "Restore minimized windows on this workspace", M.ot
 bind(keys.open_behind, "New windows open behind or in front (this workspace)", M.open_behind.toggle)
 bind(keys.float, "Toggle window floating/tiling", function() M.float.toggle() end)
 bind(keys.loosen_minimized, "Minimized tiled windows join the minimized loose windows (this workspace)", M.float.loosen_minimized)
+-- Omarchy's "Full width" key, which maximizes the focused window: it does
+-- what the window buttons' maximize does (hypr/float.lua). A tiled window off
+-- its layout's main spot goes there; on it, it comes loose and is maximized;
+-- a floating or fullscreen window is maximized or brought back, as before.
+bind(keys.maximize, "Full width (a tiled window goes to the layout's main spot first)", function() M.float.maximize() end)
 
 M.keys = keys
 M.loaded = true

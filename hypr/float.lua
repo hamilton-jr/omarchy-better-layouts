@@ -15,6 +15,7 @@
 --   hyprctl dispatch '_G.better_layouts.float.toggle()'
 --   hyprctl dispatch '_G.better_layouts.float.on("address:0x...")'
 --   hyprctl dispatch '_G.better_layouts.float.maximize("address:0x...")'
+--   (without an address: the focused window, as SUPER + ALT + F does)
 --   hyprctl dispatch '_G.better_layouts.float.loosen("address:0x...")'
 
 local M = {}
@@ -147,13 +148,14 @@ function M.toggle(selector)
   end
 end
 
--- The window buttons' maximize button on a tiled window: off its layout's
--- main spot, it goes there and takes the focus (_G.better_layouts.to_main, in
--- focus.lua and stage.lua). On the main spot, it comes loose as above and is
--- then maximized, so it fills the workspace in front of the others with its
--- title bar, and the title bar's maximize button (or a double click on it)
--- brings it back to Float's spot. On a window that already floats, or one in
--- fullscreen, maximize works as Hyprland's toggle.
+-- The window buttons' maximize button, and SUPER + ALT + F (the setting
+-- "maximize", Omarchy's "Full width" key) on the focused window. A tiled
+-- window off its layout's main spot goes there and takes the focus
+-- (_G.better_layouts.to_main, in focus.lua and stage.lua). On the main spot,
+-- it comes loose as above and is then maximized, so it fills the workspace in
+-- front of the others with its title bar, and the title bar's maximize button
+-- (or a double click on it) brings it back to Float's spot. On a window that
+-- already floats, or one in fullscreen, maximize works as Hyprland's toggle.
 function M.maximize(selector)
   local window = find(selector)
   if not window then

@@ -62,8 +62,9 @@ The main window works the same way in every layout:
   `ALT + TAB`, the dock or a click, keeps the focus.
 - **Changing the layout** of a workspace moves the focused window (the one
   you're working in) to the new layout's main spot. It keeps the focus.
-- **The maximize button** of the [window buttons](#window-buttons) moves its
-  window to the main spot and focuses it. In Scroll only that window goes,
+- **The maximize button** of the [window buttons](#window-buttons), and
+  Omarchy's maximize key (`SUPER + ALT + F`) on the focused window, move the
+  window to the main spot and focus it. In Scroll only that window goes,
   out of its column into a column of its own at the end; in Tile, of two
   windows the same size, the left one (or the top one) is the main one. The
   cursor then waits hidden over the middle of the window's new place.
@@ -74,8 +75,9 @@ window stays big in the middle, and the thumbnails stay small at the sides.
 
 After a layout change, the mouse cursor waits hidden in the middle of the
 screen. It shows again from there when the mouse moves. After the maximize
-button moves a window to the main spot, it waits the same way over the
-middle of that window, so it comes back over the window you brought there. Omarchy's "layout
+button or key moves a window to the main spot, it waits the same way over
+the middle of that window, so it comes back over the window you brought
+there. Omarchy's "layout
 set" notification is turned off, but its warnings still show.
 
 ### Stage
@@ -309,6 +311,7 @@ close-button plugin, keep one of the two.
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
 | `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as tabs](#minimized-loose-windows) |
+| `SUPER + ALT + F` | Maximize the focused window as the window buttons' [maximize](#window-buttons) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
 
 Without the widget, the menu key lists the layouts in Omarchy's own menu, in
 the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
@@ -387,6 +390,7 @@ After changing a key, run `hyprctl reload` to apply; `"window_buttons": false`
 | `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
 | `float` | `SUPER + T` | Float or tile the focused window, floating in the middle at Float's size | Omarchy's "Toggle window floating/tiling", same key |
 | `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a tab each | none, the key is free in Omarchy |
+| `maximize` | `SUPER + ALT + F` | Maximize the focused window as the maximize button does (a tiled window goes to the layout's main spot first) | Omarchy's "Full width", same key |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key
@@ -543,7 +547,7 @@ a script that is gone, so run
 | `hypr/cursor.lua` | The hidden cursor after a layout change, and after the maximize button moves a window to the main spot |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
-| `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
+| `hypr/float.lua` | `SUPER + T`, the float button, and the maximize button and key: a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
@@ -625,7 +629,8 @@ And these, which Stage has nothing like:
   maximize on the window in the layout's main spot.
 - The window buttons' maximize moves any other tiled window to its layout's
   main spot and focuses it, a Stage thumbnail too (it gets the button now);
-  the cursor waits hidden over it, as after a layout change.
+  the cursor waits hidden over it, as after a layout change. Omarchy's
+  maximize key (`SUPER + ALT + F`, "Full width") does the same.
 - [Semi](#semi): a workspace with tiled and loose windows is named so on the
   widget.
 - [Minimized loose windows](#minimized-loose-windows) wait as tabs in the
