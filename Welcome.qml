@@ -60,7 +60,9 @@ Item {
             settings = {};
         }
         welcome.firstRun = first;
-        welcome.layouts = first;
+        // On every time (the user's choice): Done then sets the empty ones
+        // of workspaces 1 to 5; workspaces with windows keep theirs.
+        welcome.layouts = true;
         welcome.buttonsOn = settings.window_buttons !== false;
         welcome.aloneOn = settings.alone_on_main_spot !== false;
         welcome.cursor = 0;

@@ -397,7 +397,8 @@ window alone in Stage:
 it), `Enter` or **Done** saves, `Esc` or a click beside the card closes it and
 changes nothing. The card
 comes once, whatever you do with it. To open it again later, as a settings
-card:
+card (the layouts switch is on there too, so Done sets the empty workspaces
+1 to 5 again; switch it off to keep them as they are):
 
 ```bash
 omarchy-shell hamilton-jr.better-layouts setup
