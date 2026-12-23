@@ -272,9 +272,10 @@ closes again when the pointer leaves it.
 
 - No button focuses the window first. A Stage thumbnail gets only minimize
   and close, so it never comes to the middle or fills the screen.
-- **In the app's way?** A middle click, or the wheel turned down, on the bar
-  puts it away and leaves the corner to the app, until you focus another
-  window (or switch workspaces) and come back.
+- **In the app's way?** A right click, or the wheel turned either way, on
+  the bar puts it away and leaves the corner to the app, until you focus
+  another window (or switch workspaces) and come back. So scrolling the app
+  with the pointer in its corner loses at most one notch to the bar.
 - Floating windows keep Omarchy's title bar and get no extra bar. There is
   none on a fullscreen window (a video or a game), behind one, or on a
   window too small for it.

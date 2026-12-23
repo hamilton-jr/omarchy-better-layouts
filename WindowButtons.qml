@@ -25,8 +25,10 @@ import qs.Commons as Commons
 // None of them focuses the window first. A Stage thumbnail gets only minimize
 // and close, so it never comes to the middle or fills the screen.
 //
-// A middle click or the wheel turned down on the bar puts it away and leaves
-// the corner to the app until the focus moves to another window.
+// A right click or the wheel turned (either way) on the bar puts it away and
+// leaves the corner to the app until the focus moves to another window. The
+// wheel does too, so scrolling the app with the pointer in its corner isn't
+// stopped by the bar for more than a notch.
 //
 // Windows on a Float workspace carry Omarchy's "omarchy-floating-workspace"
 // tag (and its title bar); they are left alone. "window_buttons": false in
@@ -247,7 +249,7 @@ Item {
             readonly property int openWidth: buttons.barWidth(actions.length)
 
             property bool open: false
-            // Put away (middle click, wheel down) until the focus moves on.
+            // Put away (right click, wheel) until the focus moves on.
             property bool dismissed: false
             property string dismissedWith: ""
 
@@ -354,13 +356,13 @@ Item {
                     }
                 }
 
-                // Between the buttons: a middle click or wheel down puts it away.
+                // Between the buttons: a right click or the wheel puts it away.
                 MouseArea {
                     anchors.fill: parent
-                    acceptedButtons: Qt.MiddleButton
+                    acceptedButtons: Qt.RightButton
                     onClicked: bar.dismiss()
                     onWheel: function (wheel) {
-                        if (wheel.angleDelta.y < 0)
+                        if (wheel.angleDelta.y !== 0)
                             bar.dismiss();
                     }
                 }
@@ -386,10 +388,11 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                                // Acts on release over the button, like the title bar's.
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                // Acts on release over the button, like the title bar's;
+                                // a right click puts the bar away instead.
                                 onClicked: function (mouse) {
-                                    if (mouse.button === Qt.MiddleButton) {
+                                    if (mouse.button === Qt.RightButton) {
                                         bar.dismiss();
                                         return;
                                     }
@@ -397,7 +400,7 @@ Item {
                                     buttons.run(button.modelData, bar.modelData);
                                 }
                                 onWheel: function (wheel) {
-                                    if (wheel.angleDelta.y < 0)
+                                    if (wheel.angleDelta.y !== 0)
                                         bar.dismiss();
                                 }
                             }
