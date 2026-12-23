@@ -391,7 +391,15 @@ window alone in Stage:
   Master, Scroll, Stage and Tile, in alphabetical order. A workspace with
   windows keeps its layout, and a notification says which ones.
 - **Window buttons** (`window_buttons`).
-- **A window alone takes the main spot** (`alone_on_main_spot`).
+- **Better Layouts Widget**: on means have the optional bar widget. When it
+  isn't installed, Done opens a terminal on
+  `omarchy plugin add … --enable`, which asks which bar section it goes in;
+  when it is and you switch it off, Done opens one on
+  `omarchy plugin remove hamilton-jr.better-layouts-widget`, which asks
+  before removing it. Better Layouts itself stays.
+
+A window alone in Stage or Master always takes the main spot; to change
+that, set `alone_on_main_spot` in the settings file (see Configuration).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
 it), `Enter` or **Done** saves, `Esc` or a click beside the card closes it and

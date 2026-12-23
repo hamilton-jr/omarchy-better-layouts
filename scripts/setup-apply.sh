@@ -2,22 +2,27 @@
 # Save what the welcome card (Welcome.qml) was left with when Done was
 # pressed, and note that it has been shown.
 #
-#   setup-apply.sh <layouts yes|no> <window_buttons true|false> <alone_on_main_spot true|false>
+#   setup-apply.sh <layouts yes|no> <window_buttons true|false> <widget install|remove|keep>
 #
 # layouts yes gives the empty workspaces 1 to 5 Float, Master, Scroll, Stage
-# and Tile (layout-defaults.sh --empty-only alphabetical). The two settings go
-# into ~/.config/omarchy/hamilton-jr.better-layouts.json, keeping everything
-# else in it; the window buttons follow the file at once, and a changed
-# alone_on_main_spot reloads Hyprland's config, where it is read.
+# and Tile (layout-defaults.sh --empty-only alphabetical). window_buttons
+# goes into ~/.config/omarchy/hamilton-jr.better-layouts.json, keeping
+# everything else in it; the buttons follow the file at once. widget install
+# or remove opens Omarchy's floating terminal on `omarchy plugin add` or
+# `omarchy plugin remove` for Better Layouts Widget, so the user sees it and
+# answers its questions (which bar section; are you sure).
 set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 settings="$HOME/.config/omarchy/hamilton-jr.better-layouts.json"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
+widget_id="hamilton-jr.better-layouts-widget"
+# Filled in when the widget is published.
+widget_url="https://github.com/<you>/omarchy-better-layouts-widget"
 
-layouts=${1:-} buttons=${2:-} alone=${3:-}
-if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false)$ || ! $alone =~ ^(true|false)$ ]]; then
-  echo "Usage: setup-apply.sh <yes|no> <true|false> <true|false>" >&2
+layouts=${1:-} buttons=${2:-} widget=${3:-}
+if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false)$ || ! $widget =~ ^(install|remove|keep)$ ]]; then
+  echo "Usage: setup-apply.sh <yes|no> <true|false> <install|remove|keep>" >&2
   exit 1
 fi
 
@@ -34,15 +39,12 @@ elif [[ -s $settings ]]; then
 fi
 
 if [[ -n $current ]]; then
-  was_alone=$(jq -r 'if .alone_on_main_spot == false then "false" else "true" end' <<<"$current")
   tmp=$(mktemp "$settings.XXXXXX")
-  if jq --argjson buttons "$buttons" --argjson alone "$alone" \
-    '.window_buttons = $buttons | .alone_on_main_spot = $alone' <<<"$current" >"$tmp"; then
+  if jq --argjson buttons "$buttons" '.window_buttons = $buttons' <<<"$current" >"$tmp"; then
     mv "$tmp" "$settings"
   else
     rm -f "$tmp"
   fi
-  [[ $alone == "$was_alone" ]] || hyprctl reload >/dev/null
 fi
 
 if [[ $layouts == yes ]]; then
@@ -52,3 +54,10 @@ if [[ $layouts == yes ]]; then
   [[ -n $kept ]] && message+=" With windows, left as they were: ${kept// /, }."
   notify-send -a "Better Layouts" "Better Layouts" "$message" 2>/dev/null || true
 fi
+
+case $widget in
+install)
+  omarchy-launch-floating-terminal-with-presentation "omarchy plugin add $widget_url --enable" ;;
+remove)
+  omarchy-launch-floating-terminal-with-presentation "omarchy plugin remove $widget_id" ;;
+esac

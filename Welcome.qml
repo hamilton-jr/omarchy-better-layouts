@@ -30,7 +30,12 @@ Item {
     // The choices while the card is open.
     property bool layouts: false
     property bool buttonsOn: true
-    property bool aloneOn: true
+    // The optional bar widget, another plugin: on means have it. Done
+    // installs it when it is missing and on, and uninstalls it when it is
+    // there and off, each in a terminal (scripts/setup-apply.sh).
+    property bool widgetOn: true
+    property bool widgetInstalled: false
+    readonly property string widgetId: "hamilton-jr.better-layouts-widget"
     property int cursor: 0 // 0-2 the rows, 3 Done
     readonly property int doneRow: 3
 
@@ -64,7 +69,8 @@ Item {
         // of workspaces 1 to 5; workspaces with windows keep theirs.
         welcome.layouts = true;
         welcome.buttonsOn = settings.window_buttons !== false;
-        welcome.aloneOn = settings.alone_on_main_spot !== false;
+        welcome.widgetOn = true;
+        widgetManifest.reload();
         welcome.cursor = 0;
         keysFile.reload();
         welcome.targetScreen = welcome.focusedScreen();
@@ -144,11 +150,12 @@ Item {
         else if (row === 1)
             welcome.buttonsOn = !welcome.buttonsOn;
         else if (row === 2)
-            welcome.aloneOn = !welcome.aloneOn;
+            welcome.widgetOn = !welcome.widgetOn;
     }
 
     function done() {
-        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", String(welcome.buttonsOn), String(welcome.aloneOn)]);
+        var widget = welcome.widgetInstalled ? (welcome.widgetOn ? "keep" : "remove") : (welcome.widgetOn ? "install" : "keep");
+        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", String(welcome.buttonsOn), widget]);
         welcome.shown = false;
     }
 
@@ -183,6 +190,15 @@ Item {
         id: firstRunDelay
         interval: 3000
         onTriggered: welcome.open(true)
+    }
+
+    // Whether the widget plugin is installed: its manifest is there.
+    FileView {
+        id: widgetManifest
+        path: welcome.home + "/.config/omarchy/plugins/" + welcome.widgetId + "/manifest.json"
+        printErrors: false
+        onLoaded: welcome.widgetInstalled = true
+        onLoadFailed: welcome.widgetInstalled = false
     }
 
     FileView {
@@ -416,9 +432,10 @@ Item {
                     }
                     WelcomeToggle {
                         width: parent.width
-                        label: "A window alone takes the main spot"
-                        description: "In Stage and Master, not the whole screen"
-                        checked: welcome.aloneOn
+                        label: "Better Layouts Widget"
+                        // What Done will do with it, if anything.
+                        description: "A layout button on the bar" + (welcome.widgetInstalled ? (welcome.widgetOn ? ". Installed" : ". Done uninstalls it") : (welcome.widgetOn ? ". Done installs it" : ""))
+                        checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {
                             welcome.cursor = 2;
