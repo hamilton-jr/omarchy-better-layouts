@@ -8,8 +8,8 @@ import qs.Commons as Commons
 import qs.Ui
 
 // The welcome card. The first time Better Layouts starts (right after it is
-// installed and enabled) it thanks the user, offers the plugin's choices as
-// switches, all on to start with, and lists the main keys. Done saves them
+// installed and enabled) it offers the plugin's choices as switches, all on
+// to start with, and lists the main keys. Done saves them
 // (scripts/setup-apply.sh); Esc or a click beside it closes it and changes
 // nothing. It comes once:
 // a marker in ~/.local/state/hypr-stage says it was shown, whatever the
@@ -363,19 +363,6 @@ Item {
                     Item {
                         width: 1
                         height: Style.space(6)
-                    }
-                    // Only the first time: the thanks. Opened later as the
-                    // settings card, the title alone heads it.
-                    Text {
-                        visible: welcome.firstRun
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "Thanks for installing! Everything is on: switch off what you don't want, then press Enter."
-                        color: welcome.dim
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
                     }
                     // What the card is: the choices below are applied by Done.
                     Text {
