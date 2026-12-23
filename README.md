@@ -377,6 +377,29 @@ turns it on or off too.
 Dialogs still open in front, with the focus: modal windows, such as an app's
 confirmations, and portal windows, such as the file chooser.
 
+## Workspace layouts from a terminal
+
+Each workspace keeps the layout you give it, across restarts; the others
+follow Omarchy's default layout (Tile, unless you changed it under
+Appearance > Workspace Layout, which offers Tile, Float and Scroll only).
+`scripts/layout-defaults.sh` gives workspaces any of the five layouts at once:
+
+```bash
+cd ~/.config/omarchy/plugins/hamilton-jr.better-layouts
+scripts/layout-defaults.sh                  # each workspace's layout
+scripts/layout-defaults.sh alphabetical     # 1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
+scripts/layout-defaults.sh 3 scroll 4 stage # just the workspaces given
+```
+
+An empty workspace only gets its saved layout changed. A workspace with
+windows (minimized ones included) is visited and changed the way `SUPER + L`
+changes it, so its windows move once, and then you're back on the workspace
+you were on. `SUPER + L` still changes any workspace afterwards.
+
+Changing Omarchy's default layout forgets the saved layout of every empty
+workspace, but not Stage's own list of workspaces: an empty workspace in
+Stage stays in Stage. Run the script again afterwards to put them all back.
+
 ## Configuration
 
 Better Layouts reads its settings from
