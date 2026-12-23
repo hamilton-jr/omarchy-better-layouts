@@ -152,6 +152,27 @@ bind(keys.loosen_minimized, "Minimized tiled windows join the minimized loose wi
 -- a floating or fullscreen window is maximized or brought back, as before.
 bind(keys.maximize, "Full width (a tiled window goes to the layout's main spot first)", function() M.float.maximize() end)
 
+-- The keys in effect, for the welcome card (Welcome.qml) to list: the
+-- defaults with the settings file's changes.
+do
+  local dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+  local names = {}
+  for name in pairs(keys) do
+    names[#names + 1] = name
+  end
+  table.sort(names)
+  local fields = {}
+  for _, name in ipairs(names) do
+    local value = keys[name]:gsub("\\", "\\\\"):gsub('"', '\\"')
+    fields[#fields + 1] = string.format('"%s": "%s"', name, value)
+  end
+  local file = io.open(dir .. "/better-layouts-keys.json", "w")
+  if file then
+    file:write("{", table.concat(fields, ", "), "}\n")
+    file:close()
+  end
+end
+
 M.keys = keys
 M.loaded = true
 return M

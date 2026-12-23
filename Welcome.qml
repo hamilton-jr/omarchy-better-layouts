@@ -1,0 +1,457 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+// The welcome card. The first time Better Layouts starts (right after it is
+// installed and enabled) it thanks the user, offers the plugin's choices as
+// switches, all on to start with, and lists the main keys. Done saves them
+// (scripts/setup-apply.sh); Esc closes it and changes nothing. It comes once:
+// a marker in ~/.local/state/hypr-stage says it was shown, whatever the
+// answer. To bring it back as the settings card:
+//
+//   omarchy-shell hamilton-jr.better-layouts setup
+//
+// Keys: Up/Down (or Tab, j/k) move between the rows and Done, Space flips the
+// row under the cursor, Enter is Done, Esc closes.
+Item {
+    id: welcome
+
+    property bool shown: false
+    property bool firstRun: false
+    property var targetScreen: null
+
+    // The choices while the card is open.
+    property bool layouts: false
+    property bool buttonsOn: true
+    property bool aloneOn: true
+    property int cursor: 0 // 0-2 the rows, 3 Done
+    readonly property int doneRow: 3
+
+    property var keys: ({})
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")
+    readonly property string markerPath: stateHome + "/hypr-stage/first-run-layouts"
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string applyScript: decodeURIComponent(Qt.resolvedUrl("scripts/setup-apply.sh").toString().replace(/^file:\/\//, ""))
+
+    function focusedScreen() {
+        var name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
+        var screens = Quickshell.screens;
+        for (var i = 0; i < screens.length; i++) {
+            if (screens[i].name === name)
+                return screens[i];
+        }
+        return screens.length > 0 ? screens[0] : null;
+    }
+
+    function open(first) {
+        var settings = {};
+        try {
+            settings = JSON.parse(String(settingsFile.text() || "{}")) || {};
+        } catch (error) {
+            settings = {};
+        }
+        welcome.firstRun = first;
+        welcome.layouts = first;
+        welcome.buttonsOn = settings.window_buttons !== false;
+        welcome.aloneOn = settings.alone_on_main_spot !== false;
+        welcome.cursor = 0;
+        keysFile.reload();
+        welcome.targetScreen = welcome.focusedScreen();
+        welcome.shown = true;
+    }
+
+    function flip(row) {
+        if (row === 0)
+            welcome.layouts = !welcome.layouts;
+        else if (row === 1)
+            welcome.buttonsOn = !welcome.buttonsOn;
+        else if (row === 2)
+            welcome.aloneOn = !welcome.aloneOn;
+    }
+
+    function done() {
+        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", String(welcome.buttonsOn), String(welcome.aloneOn)]);
+        welcome.shown = false;
+    }
+
+    // Closed without Done: nothing changes, but the first-run card is still
+    // not shown again.
+    function dismiss() {
+        if (welcome.firstRun)
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && date '+%F %T' > \"$1\"", "sh", welcome.markerPath]);
+        welcome.shown = false;
+    }
+
+    IpcHandler {
+        target: "hamilton-jr.better-layouts"
+        function setup(): void {
+            welcome.open(false);
+        }
+        function close(): void {
+            if (welcome.shown)
+                welcome.dismiss();
+        }
+    }
+
+    // No marker: this is the first start. Wait for the shell to settle (at
+    // login) before showing the card.
+    FileView {
+        path: welcome.markerPath
+        printErrors: false
+        onLoadFailed: firstRunDelay.start()
+    }
+
+    Timer {
+        id: firstRunDelay
+        interval: 3000
+        onTriggered: welcome.open(true)
+    }
+
+    FileView {
+        id: settingsFile
+        path: welcome.home + "/.config/omarchy/hamilton-jr.better-layouts.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
+
+    // The keys in effect, written by hypr/better-layouts.lua when it loads.
+    FileView {
+        id: keysFile
+        path: welcome.runtimeDir + "/better-layouts-keys.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                welcome.keys = JSON.parse(String(text() || "{}")) || {};
+            } catch (error) {
+                welcome.keys = {};
+            }
+        }
+    }
+
+    // [setting key, or a fixed key in "fixed"], what it does. A key left
+    // unbound ("") is not listed.
+    readonly property var keyRows: [
+        { name: "next", text: "Next layout" },
+        { name: "previous", text: "Previous layout" },
+        { name: "menu", text: "Layout menu" },
+        { fixed: "SUPER + drag", text: "Move a window; its place waits for it" },
+        { name: "float", text: "Float a window in the middle" },
+        { name: "maximize", text: "Window to the layout's main spot" },
+        { name: "open_behind", text: "New windows open behind (this workspace)" },
+        { name: "close_others", text: "Close the other windows" },
+        { name: "minimize_others", text: "Minimize the other windows" },
+        { name: "restore_minimized", text: "Bring the minimized ones back" }
+    ]
+    readonly property var shownKeys: {
+        var rows = [];
+        for (var i = 0; i < keyRows.length; i++) {
+            var row = keyRows[i];
+            var key = row.fixed || welcome.keys[row.name] || "";
+            if (key !== "")
+                rows.push({ key: String(key), text: row.text });
+        }
+        return rows;
+    }
+
+    readonly property color foreground: Commons.Color.popups.text
+    readonly property color dim: Qt.darker(Commons.Color.popups.text, 1.5)
+    readonly property color accent: Commons.Color.accent
+
+    PanelWindow {
+        id: panel
+        screen: welcome.targetScreen
+        visible: welcome.shown && welcome.targetScreen !== null
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "better-layouts-welcome"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+        onVisibleChanged: if (visible)
+            keyCatcher.forceActiveFocus()
+
+        Rectangle {
+            anchors.fill: parent
+            color: Util.alpha(Commons.Color.background, 0.7)
+        }
+
+        // Clicks beside the card do nothing, so a stray one keeps it.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: keyCatcher.forceActiveFocus()
+        }
+
+        BorderSurface {
+            id: card
+            anchors.centerIn: parent
+            width: Math.min(parent.width - Style.space(48), Style.space(600))
+            height: card.contentTopInset + card.contentBottomInset + body.implicitHeight
+            radius: Style.cornerRadius
+            color: Commons.Color.popups.background
+            borderSpec: Border.flat(Commons.Color.popups.border, Style.normalBorderWidth)
+            padding: Style.space(24)
+
+            opacity: welcome.shown ? 1 : 0
+            scale: welcome.shown ? 1 : 0.97
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.duration(180)
+                    easing.type: Easing.OutCubic
+                }
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Style.duration(180)
+                    easing.type: Easing.Bezier
+                    easing.bezierCurve: Style.easeOut
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: keyCatcher.forceActiveFocus()
+            }
+
+            Item {
+                id: keyCatcher
+                anchors.fill: parent
+                focus: true
+                Keys.priority: Keys.BeforeItem
+                Keys.onPressed: function (event) {
+                    var key = event.key;
+                    if (key === Qt.Key_Escape) {
+                        welcome.dismiss();
+                    } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+                        welcome.done();
+                    } else if (key === Qt.Key_Space) {
+                        if (welcome.cursor === welcome.doneRow)
+                            welcome.done();
+                        else
+                            welcome.flip(welcome.cursor);
+                    } else if (key === Qt.Key_Down || key === Qt.Key_Tab || event.text === "j") {
+                        welcome.cursor = (welcome.cursor + 1) % (welcome.doneRow + 1);
+                    } else if (key === Qt.Key_Up || key === Qt.Key_Backtab || event.text === "k") {
+                        welcome.cursor = (welcome.cursor + welcome.doneRow) % (welcome.doneRow + 1);
+                    } else {
+                        return;
+                    }
+                    event.accepted = true;
+                }
+            }
+
+            Column {
+                id: body
+                x: card.contentLeftInset
+                y: card.contentTopInset
+                width: card.width - card.contentLeftInset - card.contentRightInset
+                spacing: Style.space(14)
+
+                Column {
+                    width: parent.width
+                    spacing: Style.space(4)
+
+                    Text {
+                        textFormat: Text.PlainText
+                        text: "Better Layouts"
+                        color: welcome.foreground
+                        font.family: Style.font.family
+                        font.pixelSize: Math.round(Style.font.title * 1.5)
+                        font.bold: true
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: welcome.firstRun ? "Thanks for installing! Everything is on: switch off what you don't want, then press Enter." : "Settings: switch what you want on or off, then press Enter."
+                        color: welcome.dim
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: Style.space(6)
+
+                    Toggle {
+                        width: parent.width
+                        label: "A layout for each workspace"
+                        description: "Empty workspaces 1 to 5 get Float, Master, Scroll, Stage and Tile. Workspaces with windows keep theirs."
+                        checked: welcome.layouts
+                        hasCursor: welcome.cursor === 0
+                        onClicked: {
+                            welcome.cursor = 0;
+                            welcome.flip(0);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 0;
+                        }
+                    }
+                    Toggle {
+                        width: parent.width
+                        label: "Window buttons"
+                        description: "Minimize, maximize, float, close and move, on hover in the top-right corner of tiled windows."
+                        checked: welcome.buttonsOn
+                        hasCursor: welcome.cursor === 1
+                        onClicked: {
+                            welcome.cursor = 1;
+                            welcome.flip(1);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 1;
+                        }
+                    }
+                    Toggle {
+                        width: parent.width
+                        label: "A window alone takes the main spot"
+                        description: "In Stage the middle, in Master the left side, instead of the whole screen."
+                        checked: welcome.aloneOn
+                        hasCursor: welcome.cursor === 2
+                        onClicked: {
+                            welcome.cursor = 2;
+                            welcome.flip(2);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 2;
+                        }
+                    }
+                }
+
+                Column {
+                    id: keyList
+                    width: parent.width
+                    spacing: Style.space(6)
+
+                    // The widest key, so the descriptions line up.
+                    readonly property real keyWidth: {
+                        var widest = 0;
+                        for (var i = 0; i < keyMeasure.count; i++) {
+                            var item = keyMeasure.itemAt(i);
+                            if (item)
+                                widest = Math.max(widest, item.implicitWidth);
+                        }
+                        return widest;
+                    }
+
+                    Text {
+                        textFormat: Text.PlainText
+                        text: "Main keys"
+                        color: welcome.foreground
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.subtitle
+                        font.bold: true
+                    }
+
+                    // The rows: key in the accent colour, aligned in a column,
+                    // and what it does beside it.
+                    Column {
+                        width: parent.width
+                        spacing: Style.space(4)
+
+                        Repeater {
+                            model: welcome.shownKeys
+                            delegate: Row {
+                                required property var modelData
+                                spacing: Style.space(16)
+
+                                Text {
+                                    textFormat: Text.PlainText
+                                    width: keyList.keyWidth
+                                    text: modelData.key
+                                    color: welcome.accent
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+                                Text {
+                                    textFormat: Text.PlainText
+                                    text: modelData.text
+                                    color: welcome.foreground
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        id: keyMeasure
+                        model: welcome.shownKeys
+                        delegate: Text {
+                            required property var modelData
+                            visible: false
+                            textFormat: Text.PlainText
+                            text: modelData.key
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: Math.max(doneButton.implicitHeight, Style.space(32))
+
+                    Column {
+                        anchors.left: parent.left
+                        anchors.right: doneButton.left
+                        anchors.rightMargin: Style.space(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Style.space(2)
+
+                        Text {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: "Space switches, Enter saves, Esc closes."
+                            color: welcome.dim
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.caption
+                        }
+                        Text {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: "Back here later: omarchy-shell hamilton-jr.better-layouts setup"
+                            color: welcome.dim
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.caption
+                        }
+                    }
+
+                    Button {
+                        id: doneButton
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Done"
+                        bordered: true
+                        hasCursor: welcome.cursor === welcome.doneRow
+                        onClicked: welcome.done()
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = welcome.doneRow;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

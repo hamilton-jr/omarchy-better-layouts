@@ -11,8 +11,8 @@
 # An empty workspace only has its saved layout rewritten. A workspace with
 # windows (minimized ones included) is visited and changed the way SUPER + L
 # changes it, so its windows move once; then the workspace you were on comes
-# back. With --empty-only it is skipped instead (the first-run question,
-# scripts/first-run.sh, asks for that).
+# back. With --empty-only it is skipped instead (the welcome card,
+# Welcome.qml via scripts/setup-apply.sh, asks for that).
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

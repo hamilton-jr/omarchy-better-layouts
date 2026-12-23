@@ -34,6 +34,8 @@ floating and scrolling).
   widget names it so on the bar.
 - **Minimized loose windows** shrink into small tabs in the bottom-right
   corner; a click grows one back out to the middle.
+- A **welcome card** on the first start: the main keys and a few switches,
+  such as a layout for each workspace; it opens again as a settings card.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -377,19 +379,28 @@ turns it on or off too.
 Dialogs still open in front, with the focus: modal windows, such as an app's
 confirmations, and portal windows, such as the file chooser.
 
-## Workspace layouts from a terminal
+## Welcome card and workspace layouts
 
 The first time Better Layouts starts, right after you install and enable it,
-an Omarchy menu asks once whether workspaces 1 to 5 should get a layout each:
-Float, Master, Scroll, Stage and Tile, in alphabetical order. Only empty
-workspaces change; a workspace with windows keeps its layout, and a
-notification says which ones. Whatever you answer (or if you close the menu),
-it isn't asked again. To see it again, run `scripts/first-run.sh --again`.
+a welcome card thanks you, lists the main keys, and offers three switches,
+all on to start with:
 
-Each workspace keeps the layout you give it, across restarts; the others
-follow Omarchy's default layout (Tile, unless you changed it under
-Appearance > Workspace Layout, which offers Tile, Float and Scroll only).
-`scripts/layout-defaults.sh` gives workspaces any of the five layouts at once:
+- **A layout for each workspace**: the empty workspaces 1 to 5 get Float,
+  Master, Scroll, Stage and Tile, in alphabetical order. A workspace with
+  windows keeps its layout, and a notification says which ones.
+- **Window buttons** (`window_buttons`).
+- **A window alone takes the main spot** (`alone_on_main_spot`).
+
+`Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
+it), `Enter` or **Done** saves, `Esc` closes and changes nothing. The card
+comes once, whatever you do with it. To open it again later, as a settings
+card:
+
+```bash
+omarchy-shell hamilton-jr.better-layouts setup
+```
+
+The layouts are also set from a terminal:
 
 ```bash
 cd ~/.config/omarchy/plugins/hamilton-jr.better-layouts

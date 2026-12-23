@@ -97,6 +97,10 @@ Item {
     // brings one back to the middle, at Float's size.
     MinimizedShelf {}
 
+    // The first start: thanks, the plugin's choices and its main keys. Later
+    // on demand: omarchy-shell hamilton-jr.better-layouts setup
+    Welcome {}
+
     // Disabled, removed or the shell restarting: drop the layout. A restarting
     // shell loads it again right away.
     Component.onDestruction: Quickshell.execDetached(["bash", root.script, "stop"])
