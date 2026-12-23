@@ -153,7 +153,8 @@ end
 -- middle is the middle window's.
 local function hide_cursor_over(w, ws)
   local hide = _G.better_layouts.cursor
-  if not hide then
+  ws = ws or (w and w.workspace)
+  if not hide or not ws then
     return
   end
   if ws.tiled_layout ~= "dwindle" and ws.tiled_layout ~= "scrolling" and ws.tiled_layout ~= "master" then
@@ -167,6 +168,9 @@ local function hide_cursor_over(w, ws)
     end
   end
 end
+
+-- Also for hypr/float.lua, once a maximized window is tiled again in place.
+_G.better_layouts.hide_cursor_over = hide_cursor_over
 
 -- The window buttons' maximize on a tiled window: true when it went to its
 -- layout's main spot (and took the focus), false when it was there already

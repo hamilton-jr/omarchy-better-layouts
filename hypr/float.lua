@@ -167,12 +167,47 @@ function M.maximize(selector)
     if to_main and to_main(window) then
       return
     end
+    -- Focused first: Hyprland maximizes a window without focusing it, and
+    -- then no window has the focus, as the others are behind it.
+    hl.dispatch(hl.dsp.focus({ window = target }))
     M.on(target)
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
     return
   end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = target }))
 end
+
+-- The way back: a maximized floating window tiled again (the title bar's tile
+-- button, SUPER + T, or anything else that tiles it). Hyprland keeps it
+-- maximized, in front of the windows it now tiles with and hiding them; it
+-- comes out of maximized instead and takes its layout's main spot, as the
+-- maximize button would send it there (_G.better_layouts.to_main, which also
+-- focuses it and hides the cursor over it). On the main spot already, it is
+-- focused and the cursor waits hidden over it all the same. Not on a Float workspace, where
+-- Omarchy's tile button works as before. Hyprland's "window.update_state"
+-- says float = false once the window is tiled; the rest waits a tick, as
+-- dispatching from inside an event isn't safe.
+hl.on("window.update_state", function(window, state)
+  if not window or type(state) ~= "table" or state.float ~= false then
+    return
+  end
+  local target = "address:" .. window.address
+  hl.timer(function()
+    local w = find(target)
+    if not w or w.floating or w.fullscreen ~= 1 or has_tag(w, FLOAT_WORKSPACE_TAG) then
+      return
+    end
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = target }))
+    w = find(target)
+    local bl = _G.better_layouts
+    if w and bl and bl.to_main and not bl.to_main(w) then
+      hl.dispatch(hl.dsp.focus({ window = target }))
+      if bl.hide_cursor_over then
+        bl.hide_cursor_over(w)
+      end
+    end
+  end, { type = "oneshot", timeout = 1 })
+end)
 
 -- The window buttons' minimize button on a tiled window: it comes loose first,
 -- tagged as let loose, and WindowButtons.qml then minimizes it, so it waits
