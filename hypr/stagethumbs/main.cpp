@@ -19,7 +19,9 @@
 //     (Layout Tile, Master and Scroll): the dragged window's place stays
 //     empty until the drop (Better Layouts),
 //   - tags a dragged tiled window for the drag, so Better Layouts' window rule
-//     keeps Omarchy's floating title bar off it while Hyprland floats it,
+//     keeps Omarchy's floating title bar off it while Hyprland floats it, and
+//     draws it scaled down at the size it had, like a thumbnail, instead of
+//     letting the app lay itself out again for the drag's smaller box,
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
 //     layout, which widens or narrows the middle column (Better Layouts).
 //
@@ -99,6 +101,11 @@ static UP<SEventLoopDoLaterLock>               g_dropReport;
 static const std::string                       DRAG_TAG = "better-layouts-dragging";
 static PHLWINDOWREF                            g_dragTagged;
 static CHyprSignalListener                     g_dragEndedListener;
+// The size its app had when the drag began. Hyprland floats it smaller for
+// the drag; the app keeps that size and is drawn scaled down into the box,
+// as a thumbnail is, so it looks just as it did instead of laying itself out
+// again for the drag.
+static std::optional<Vector2D>                 g_dragFull;
 
 // a tiled stage window being resized by a drag: where the pointer grabbed it,
 // the sideways motion not reported yet, and the pending report of it
@@ -113,8 +120,8 @@ static bool                                    g_watchAlt = false;
 static UP<SEventLoopDoLaterLock>               g_altReport;
 static CHyprSignalListener                     g_keyListener;
 
-// The full size of a window currently shown as a thumbnail, if it is one.
-static std::optional<Vector2D> fullSize(const CWindow* w) {
+// The full size of a window currently shown as a Stage thumbnail, if it is one.
+static std::optional<Vector2D> thumbSize(const CWindow* w) {
     if (!w || g_full.empty())
         return std::nullopt;
 
@@ -139,6 +146,14 @@ static std::optional<Vector2D> fullSize(const CWindow* w) {
         return std::nullopt;
 
     return it->second;
+}
+
+// The size the app is told it has while the window is drawn smaller than
+// that: a Stage thumbnail, or a tiled window being dragged.
+static std::optional<Vector2D> fullSize(const CWindow* w) {
+    if (g_dragFull && w && w == g_dragTagged.get() && w->isFloating() && !w->backend().isX11())
+        return g_dragFull;
+    return thumbSize(w);
 }
 
 static PHLWINDOW windowOf(SP<CWLSurfaceResource> surface) {
@@ -270,7 +285,7 @@ typedef void (*setPointerFocusFn)(CSeatManager*, SP<CWLSurfaceResource>, const V
 static void hkSetPointerFocus(CSeatManager* self, SP<CWLSurfaceResource> surface, const Vector2D& local) {
     ((setPointerFocusFn)g_hkFocus->m_original)(self, surface, toFull(surface, local));
     const auto window = windowOf(surface);
-    reportHover(window && fullSize(window.get()) ? reinterpret_cast<uintptr_t>(window.get()) : 0);
+    reportHover(window && thumbSize(window.get()) ? reinterpret_cast<uintptr_t>(window.get()) : 0);
 }
 
 typedef void (*sendPointerMotionFn)(CSeatManager*, uint32_t, const Vector2D&);
@@ -660,10 +675,20 @@ static void setDragTag(const PHLWINDOW& window, bool on) {
         window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_TAG);
 }
 
+// The drag is over: the tag comes off, and a window still floating (not put
+// back in a layout) is told the size it now has.
 static void clearDragTag() {
-    if (const auto window = g_dragTagged.lock())
-        setDragTag(window, false);
+    const auto window   = g_dragTagged.lock();
+    const bool keptSize = g_dragFull.has_value();
+    g_dragFull.reset();
     g_dragTagged.reset();
+    if (!window)
+        return;
+    setDragTag(window, false);
+    if (keptSize && window->isFloating() && window->windowTarget()) {
+        window->windowTarget()->sendWindowSize(true);
+        g_pHyprRenderer->damageWindow(window);
+    }
 }
 
 typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouseBindMode, std::optional<Layout::eRectCorner>, bool);
@@ -677,7 +702,12 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     if (mode == MBIND_MOVE && window && !window->isFloating()) {
         g_dragged        = window;
         g_draggedOnStage = onStage(window);
-        // before Hyprland floats it, so its title bar never shows
+        // before Hyprland floats it, so its title bar never shows, and so it
+        // keeps the size its app has now (a thumbnail's full size in Stage)
+        const auto thumb = thumbSize(window.get());
+        const auto size  = thumb ? *thumb : window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+        if (size.x >= 1 && size.y >= 1)
+            g_dragFull = size;
         setDragTag(window, true);
         g_dragTagged = window;
     } else if (mode >= MBIND_RESIZE && onStage(window)) {
@@ -928,7 +958,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     // Every drag ends here, also one Hyprland refuses as it starts.
     g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] { clearDragTag(); });
 
-    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.5"};
+    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.6"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {

@@ -112,9 +112,11 @@ middle window's width, are kept across logins too.
 ### Dragging in Tile, Master and Scroll
 
 While you `SUPER` + drag a tiled window, its place stays empty and nothing
-else moves. Hyprland lets the window float for the drag, but it gets no
-title bar meanwhile (in every layout, Stage too). Where you drop it decides
-the rest, going by the layout as you see it:
+else moves. Hyprland lets the window float for the drag, at another size,
+but it looks just as it did: its app keeps the size it had and is drawn to
+fit the drag's box, as Stage's thumbnails are, so it doesn't lay itself out
+again, and it gets no title bar (in every layout, Stage too). Where you drop
+it decides the rest, going by the layout as you see it:
 
 | Layout | Dropped on another window |
 |---|---|
@@ -533,7 +535,7 @@ a script that is gone, so run
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize maximizes it then); also brings minimized loose windows back there |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and its title bar off), and passes resize drags to Stage |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
@@ -581,10 +583,12 @@ Better Layouts started from Stage v1.1.0 and adds:
   (Scroll: a new column near its left or right edge, else into its column).
   Dropped back on its empty place, or where there's no window, it goes back
   there.
-- A tiled window being dragged gets no title bar, in any layout: Hyprland
-  floats it for the drag, and Omarchy's title bar goes on floating windows,
-  so the thumbnails plugin tags it until the drop and a window rule keeps
-  the bar off.
+- A tiled window being dragged looks just as it did, in any layout. Hyprland
+  floats it for the drag at another size, so the app would lay itself out
+  again, and Omarchy's title bar goes on floating windows. The thumbnails
+  plugin keeps telling the app the size it had and draws it to fit, as it
+  does Stage's thumbnails, and tags the window until the drop so a window
+  rule keeps the bar off.
 - Stage keeps where each window sits across config reloads (which every
   layout change on a workspace with a saved layout sets off), so entering
   Stage puts the focused window in the middle there too.
