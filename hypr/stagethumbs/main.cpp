@@ -15,8 +15,9 @@
 //   - tells the layout which tiled window is being dragged (SUPER + drag)
 //     and where it was dropped, so the window keeps its slot during the drag
 //     and lands in the area it was dropped on (Better Layouts),
-//   - does the same for Hyprland's own dwindle layout (Layout Tile): the
-//     dragged window's place stays empty until the drop (Better Layouts),
+//   - does the same for Hyprland's own dwindle, master and scrolling layouts
+//     (Layout Tile, Master and Scroll): the dragged window's place stays
+//     empty until the drop (Better Layouts),
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
 //     layout, which widens or narrows the middle column (Better Layouts).
 //
@@ -45,6 +46,8 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
 #include <hyprland/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp>
+#include <hyprland/src/layout/algorithm/tiled/master/MasterAlgorithm.hpp>
+#include <hyprland/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <linux/input-event-codes.h>
@@ -58,6 +61,8 @@ extern "C" {
 #include <unordered_map>
 #include <optional>
 #include <format>
+#include <cstdio>
+#include <initializer_list>
 
 using Desktop::View::CWindow;
 
@@ -265,63 +270,155 @@ static void hkSendPointerMotion(CSeatManager* self, uint32_t timeMs, const Vecto
 
 // --- dragging --------------------------------------------------------------
 
-// Layout Tile (dwindle): when a dragged tiled window is floated for the drag,
-// its node stays in the tree as a placeholder that nothing is placed in, so
-// the other windows don't move and the place shows the wallpaper. On the drop
-// the window splits the window under the pointer, as the visible layout
-// shows it, and only then is the placeholder taken out; dropped on the
-// placeholder itself, or where there's no window, it goes back there.
+// Hyprland floats a dragged tiled window for the drag and puts it back in the
+// layout when it is dropped. In Layout Tile (dwindle), Layout Master and
+// Layout Scroll its place stays in the layout meanwhile, as a placeholder
+// that nothing is placed in, so the other windows don't move and the place
+// shows the wallpaper. On the drop, going by the layout as it is shown:
+//   - Tile: the window splits the window under the pointer;
+//   - Master: it swaps places with the window under the pointer;
+//   - Scroll: Hyprland's own rules: near the left or right edge (30%) of the
+//     window under the pointer it opens a new column on that side, elsewhere
+//     it joins that window's column, above or below it.
+// Dropped on its own place, or where there's no window, it goes back there.
 using Layout::Tiled::CDwindleAlgorithm;
 using Layout::Tiled::SDwindleNodeData;
+using Layout::Tiled::CMasterAlgorithm;
+using Layout::Tiled::SMasterNodeData;
+using Layout::Tiled::CScrollingAlgorithm;
+using Layout::Tiled::SScrollingTargetData;
+using Layout::Tiled::SColumnData;
+using Layout::Tiled::SScrollingData;
+
+enum ePlaceholder : uint8_t {
+    PLACEHOLDER_DWINDLE,
+    PLACEHOLDER_MASTER,
+    PLACEHOLDER_SCROLLING,
+};
 
 static CFunctionHook* g_hkDwRemove = nullptr;
 static CFunctionHook* g_hkDwAdd    = nullptr;
 static CFunctionHook* g_hkDwRecalc = nullptr;
+static CFunctionHook* g_hkMaRemove = nullptr;
+static CFunctionHook* g_hkMaMoved  = nullptr;
+static CFunctionHook* g_hkMaCalc   = nullptr;
+static CFunctionHook* g_hkScRemove = nullptr;
+static CFunctionHook* g_hkScMoved  = nullptr;
+static CFunctionHook* g_hkScRecalc = nullptr;
+static CFunctionHook* g_hkSetPos   = nullptr;
 
 static struct {
-    CDwindleAlgorithm*   algo = nullptr;
-    SP<Layout::ITarget>  target;
-    WP<SDwindleNodeData> node;
-    PHLWORKSPACEREF      workspace;
+    ePlaceholder             kind = PLACEHOLDER_DWINDLE;
+    Layout::ITiledAlgorithm* algo = nullptr;
+    SP<Layout::ITarget>      target;
+    WP<SDwindleNodeData>     dwindleNode;
+    WP<SMasterNodeData>      masterNode;
+    WP<SScrollingTargetData> scrollingData;
+    PHLWORKSPACEREF          workspace;
 } g_placeholder;
 
 static CHyprSignalListener       g_closeListener;
 static UP<SEventLoopDoLaterLock> g_placeholderCleanup;
 
+// Master and Scroll place every window in one pass (and Scroll's pass also
+// runs on its own, when the view scrolls); inside it the placeholder's window
+// is left where the drag has it.
+static int g_layoutPass = 0;
+
+struct SLayoutPass {
+    SLayoutPass() {
+        ++g_layoutPass;
+    }
+    ~SLayoutPass() {
+        --g_layoutPass;
+    }
+};
+
 typedef void (*dwTargetFn)(CDwindleAlgorithm*, SP<Layout::ITarget>);
 typedef void (*dwRecalcFn)(SDwindleNodeData*, bool, bool, bool);
+typedef void (*maTargetFn)(CMasterAlgorithm*, SP<Layout::ITarget>);
+typedef void (*maMovedFn)(CMasterAlgorithm*, SP<Layout::ITarget>, std::optional<Vector2D>);
+typedef void (*maCalcFn)(CMasterAlgorithm*);
+typedef void (*scTargetFn)(CScrollingAlgorithm*, SP<Layout::ITarget>);
+typedef void (*scMovedFn)(CScrollingAlgorithm*, SP<Layout::ITarget>, std::optional<Vector2D>);
+typedef void (*scRecalcFn)(SScrollingData*, bool);
+typedef void (*setPosFn)(Layout::CWindowTarget*, const Layout::STargetBox&, uint8_t);
 
-// The dwindle algorithm the placeholder is in, if it's still that workspace's.
-static CDwindleAlgorithm* placeholderAlgo() {
+// The tiled algorithm the placeholder is in, if it's still that workspace's.
+static Layout::ITiledAlgorithm* placeholderAlgo() {
     const auto ws = g_placeholder.workspace.lock();
     if (!g_placeholder.algo || !ws || !ws->space() || !ws->space()->algorithm() || !ws->space()->algorithm()->tiledAlgo())
         return nullptr;
     return ws->space()->algorithm()->tiledAlgo().get() == g_placeholder.algo ? g_placeholder.algo : nullptr;
 }
 
-// Take the placeholder out of its tree, if there is one.
+// Is this target, being taken out of a tiled layout, the dragged window being
+// floated for the drag? (toggleTargetFloating marks it wasTiling)
+static bool floatedByDrag(const SP<Layout::ITarget>& target) {
+    if (!target || g_placeholder.target || !target->wasTiling())
+        return false;
+    const auto window = target->window();
+    return window && window == g_dragged.lock();
+}
+
+// A window's own target, not a group's: Master and Scroll leave only window
+// targets in place.
+static bool isWindowTarget(const SP<Layout::ITarget>& target) {
+    const auto window = target ? target->window() : nullptr;
+    return window && target.get() == static_cast<Layout::ITarget*>(window->windowTarget().get());
+}
+
+static void keepPlace(ePlaceholder kind, Layout::ITiledAlgorithm* algo, const SP<Layout::ITarget>& target) {
+    g_placeholder           = {};
+    g_placeholder.kind      = kind;
+    g_placeholder.algo      = algo;
+    g_placeholder.target    = target;
+    g_placeholder.workspace = target->workspace();
+}
+
+// Take the placeholder out of its layout, if there is one.
 static void dropPlaceholder() {
     if (!g_placeholder.target)
         return;
-    const auto algo   = placeholderAlgo();
-    const auto target = g_placeholder.target;
-    const auto node   = g_placeholder.node.lock();
-    g_placeholder     = {};
-    if (algo && node && node->valid)
-        ((dwTargetFn)g_hkDwRemove->m_original)(algo, target);
+    const auto algo = placeholderAlgo();
+    const auto ph   = g_placeholder;
+    g_placeholder   = {};
+    if (!algo)
+        return;
+    switch (ph.kind) {
+        case PLACEHOLDER_DWINDLE:
+            if (const auto node = ph.dwindleNode.lock(); node && node->valid)
+                ((dwTargetFn)g_hkDwRemove->m_original)(static_cast<CDwindleAlgorithm*>(algo), ph.target);
+            break;
+        case PLACEHOLDER_MASTER:
+            if (const auto node = ph.masterNode.lock(); node && node->pTarget.lock() == ph.target)
+                ((maTargetFn)g_hkMaRemove->m_original)(static_cast<CMasterAlgorithm*>(algo), ph.target);
+            break;
+        case PLACEHOLDER_SCROLLING:
+            if (const auto data = ph.scrollingData.lock(); data && data->column)
+                ((scTargetFn)g_hkScRemove->m_original)(static_cast<CScrollingAlgorithm*>(algo), ph.target);
+            break;
+    }
 }
 
+// Master and Scroll: leave the placeholder's window alone in a layout pass.
+static void hkSetPositionGlobal(Layout::CWindowTarget* self, const Layout::STargetBox& box, uint8_t flags) {
+    if (g_layoutPass > 0 && g_placeholder.target && g_placeholder.kind != PLACEHOLDER_DWINDLE && static_cast<Layout::ITarget*>(self) == g_placeholder.target.get())
+        return; // keep the place empty
+    ((setPosFn)g_hkSetPos->m_original)(self, box, flags);
+}
+
+// Tile ----------------------------------------------------------------------
+
 static void hkDwRemove(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
-    // Floated by a drag (toggleTargetFloating marks it wasTiling): keep the node.
-    if (target && !g_placeholder.target && target->wasTiling()) {
-        const auto window = target->window();
-        const auto node   = window ? self->getNodeFromWindow(window) : nullptr;
-        if (node && window == g_dragged.lock()) {
-            g_placeholder = {self, target, node, target->workspace()};
+    if (floatedByDrag(target)) {
+        if (const auto node = self->getNodeFromWindow(target->window())) {
+            keepPlace(PLACEHOLDER_DWINDLE, self, target);
+            g_placeholder.dwindleNode = node;
             return;
         }
     }
-    if (target && target == g_placeholder.target) {
+    if (target && target == g_placeholder.target && self == g_placeholder.algo) {
         dropPlaceholder();
         return;
     }
@@ -329,7 +426,7 @@ static void hkDwRemove(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
 }
 
 static void hkDwRecalc(SDwindleNodeData* self, bool force, bool horizontal, bool vertical) {
-    if (g_placeholder.target && self == g_placeholder.node.get())
+    if (g_placeholder.target && g_placeholder.kind == PLACEHOLDER_DWINDLE && self == g_placeholder.dwindleNode.get())
         return; // keep the place empty
     ((dwRecalcFn)g_hkDwRecalc->m_original)(self, force, horizontal, vertical);
 }
@@ -340,7 +437,7 @@ static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
         return;
     }
 
-    const auto node = g_placeholder.node.lock();
+    const auto node = g_placeholder.kind == PLACEHOLDER_DWINDLE ? g_placeholder.dwindleNode.lock() : nullptr;
     if (self != placeholderAlgo() || !node) {
         // dropped on another workspace
         dropPlaceholder();
@@ -377,14 +474,162 @@ static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
         ((dwTargetFn)g_hkDwRemove->m_original)(self, target);
 }
 
+// Master --------------------------------------------------------------------
 
-// Hyprland floats a dragged tiled window for the drag and puts it back in the
-// layout when it is dropped. With binds:drag_threshold 0 (the default) it
-// floats right in beginDragTarget, and the layout lays out again at once, so
-// the window being dragged is recorded before that: the layout asks for it
-// with hl.plugin.stagethumbs.dragging() and keeps its slot empty. After the
-// drop the layout gets _G.omarchy_stage.drop(address, x, y), with the
-// pointer's position, deferred to the event loop as for hover.
+static void hkMaRemove(CMasterAlgorithm* self, SP<Layout::ITarget> target) {
+    if (floatedByDrag(target) && isWindowTarget(target)) {
+        if (const auto node = self->getNodeFromTarget(target)) {
+            keepPlace(PLACEHOLDER_MASTER, self, target);
+            g_placeholder.masterNode = node;
+            return;
+        }
+    }
+    if (target && target == g_placeholder.target && self == g_placeholder.algo) {
+        dropPlaceholder();
+        return;
+    }
+    ((maTargetFn)g_hkMaRemove->m_original)(self, target);
+}
+
+static void hkMaCalculate(CMasterAlgorithm* self) {
+    SLayoutPass pass;
+    ((maCalcFn)g_hkMaCalc->m_original)(self);
+}
+
+static void hkMaMoved(CMasterAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
+    if (!target || target != g_placeholder.target) {
+        ((maMovedFn)g_hkMaMoved->m_original)(self, target, focalPoint);
+        return;
+    }
+
+    const auto node = g_placeholder.kind == PLACEHOLDER_MASTER ? g_placeholder.masterNode.lock() : nullptr;
+    if (self != placeholderAlgo() || !node || node->pTarget.lock() != target) {
+        // dropped on another workspace
+        dropPlaceholder();
+        ((maMovedFn)g_hkMaMoved->m_original)(self, target, focalPoint);
+        return;
+    }
+
+    // Its node is still in the layout: swap it with the window under the
+    // pointer, or leave it where it is.
+    g_placeholder    = {};
+    const auto mouse = g_pInputManager->getMouseCoordsInternal();
+    if (!CBox{node->position, node->size}.containsPoint(mouse)) {
+        const auto window = target->window();
+        const auto ws     = target->workspace();
+        for (const auto& w : Desktop::viewState()->windows()) {
+            if (!w || w == window || !w->mapped() || w->isFloating() || w->m_workspace != ws)
+                continue;
+            const auto other = w->layoutTarget();
+            const auto n     = other ? self->getNodeFromTarget(other) : nullptr;
+            if (n && n != node && CBox{n->position, n->size}.containsPoint(mouse)) {
+                self->swapTargets(target, other);
+                break;
+            }
+        }
+    }
+    self->recalculate();
+}
+
+// Scroll --------------------------------------------------------------------
+
+static void hkScRemove(CScrollingAlgorithm* self, SP<Layout::ITarget> target) {
+    if (floatedByDrag(target) && isWindowTarget(target)) {
+        if (const auto data = self->dataFor(target); data && data->column) {
+            keepPlace(PLACEHOLDER_SCROLLING, self, target);
+            g_placeholder.scrollingData = data;
+            return;
+        }
+    }
+    if (target && target == g_placeholder.target && self == g_placeholder.algo) {
+        dropPlaceholder();
+        return;
+    }
+    ((scTargetFn)g_hkScRemove->m_original)(self, target);
+}
+
+static void hkScRecalculate(SScrollingData* self, bool forceInstant) {
+    SLayoutPass pass;
+    ((scRecalcFn)g_hkScRecalc->m_original)(self, forceInstant);
+}
+
+static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
+    if (!target || target != g_placeholder.target) {
+        ((scMovedFn)g_hkScMoved->m_original)(self, target, focalPoint);
+        return;
+    }
+
+    const auto data   = g_placeholder.kind == PLACEHOLDER_SCROLLING ? g_placeholder.scrollingData.lock() : nullptr;
+    const auto column = data ? data->column.lock() : nullptr;
+    const auto sd     = column ? column->scrollingData.lock() : nullptr;
+    if (self != placeholderAlgo() || !sd || data->target.lock() != target) {
+        // dropped on another workspace
+        dropPlaceholder();
+        ((scMovedFn)g_hkScMoved->m_original)(self, target, focalPoint);
+        return;
+    }
+    g_placeholder = {};
+
+    // The window under the pointer, by the places the layout shows.
+    const auto               mouse = g_pInputManager->getMouseCoordsInternal();
+    SP<SScrollingTargetData> under;
+    if (!data->layoutBox.containsPoint(mouse)) {
+        for (const auto& col : sd->columns) {
+            for (const auto& td : col->targetDatas) {
+                if (td && td != data && td->target && td->layoutBox.containsPoint(mouse)) {
+                    under = td;
+                    break;
+                }
+            }
+            if (under)
+                break;
+        }
+    }
+    const auto underColumn = under ? under->column.lock() : nullptr;
+    const auto underTarget = under ? under->target.lock() : nullptr;
+    if (!underColumn || !underTarget) {
+        // back to its own place
+        sd->recalculate();
+        return;
+    }
+
+    const bool   horizontal = sd->controller->isPrimaryHorizontal();
+    const CBox   box        = under->layoutBox;
+    const double along      = horizontal ? mouse.x : mouse.y;
+    const double start      = horizontal ? box.x : box.y;
+    const double length     = horizontal ? box.w : box.h;
+    const bool   nearStart  = along <= start + length * 0.3;
+    const bool   nearEnd    = along >= start + length * 0.7;
+    const bool   before     = horizontal ? mouse.y < box.middle().y : mouse.x < box.middle().x;
+
+    // Out of its old place, as Hyprland takes it out when a drag begins (this
+    // lays the others out again), then in at the new one, as it puts it back.
+    ((scTargetFn)g_hkScRemove->m_original)(self, target);
+
+    SP<SColumnData> into;
+    const auto      columnIdx = sd->idx(underColumn);
+    if (columnIdx < 0) {
+        into = sd->add();
+        into->add(target);
+    } else if (nearStart || nearEnd) {
+        into = sd->add(nearStart ? static_cast<int>(columnIdx) - 1 : static_cast<int>(columnIdx));
+        into->add(target);
+    } else {
+        into           = underColumn;
+        const auto idx = static_cast<int>(into->idx(underTarget));
+        into->add(target, before ? idx - 1 : idx);
+    }
+    sd->fitCol(into);
+    sd->recalculate();
+}
+
+// Stage, the Lua layout: with binds:drag_threshold 0 (the default) Hyprland
+// floats the dragged window right in beginDragTarget, and the layout lays out
+// again at once, so the window being dragged is recorded before that (the
+// placeholders above need it too): the layout asks for it with
+// hl.plugin.stagethumbs.dragging() and keeps its slot empty. After the drop
+// the layout gets _G.omarchy_stage.drop(address, x, y), with the pointer's
+// position, deferred to the event loop as for hover.
 static bool onStage(const PHLWINDOW& window) {
     if (!window || window->isFloating())
         return false;
@@ -572,6 +817,38 @@ static CFunctionHook* hook(const std::string& name, const std::string& demangled
     return h;
 }
 
+// Like hook(), for a feature the plugin can do without: nullptr if it can't.
+static CFunctionHook* tryHook(const std::string& name, const std::string& demangled, void* fn) {
+    try {
+        return hook(name, demangled, fn);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "%s\n", e.what());
+        return nullptr;
+    }
+}
+
+struct SHookSpec {
+    CFunctionHook** slot;
+    const char*     name;
+    const char*     demangled;
+    void*           fn;
+};
+
+// All the hooks of one feature, or none of them.
+static void hookAll(std::initializer_list<SHookSpec> specs) {
+    for (const auto& spec : specs) {
+        *spec.slot = tryHook(spec.name, spec.demangled, spec.fn);
+        if (*spec.slot)
+            continue;
+        for (const auto& other : specs) {
+            if (*other.slot)
+                HyprlandAPI::removeFunctionHook(PHANDLE, *other.slot);
+            *other.slot = nullptr;
+        }
+        return;
+    }
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
     return HYPRLAND_API_VERSION;
 }
@@ -595,6 +872,19 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_hkDwAdd      = hook("addTarget", "CDwindleAlgorithm::addTarget", (void*)&hkDwAdd);
     g_hkDwRecalc   = hook("recalcSizePosRecursive", "SDwindleNodeData::recalcSizePosRecursive", (void*)&hkDwRecalc);
 
+    // The placeholders in Layout Master and Scroll reach further into
+    // Hyprland: if a version can't take these hooks, those layouts just drag
+    // the Hyprland way. The thumbnails and the rest still load.
+    g_hkSetPos = tryHook("setPositionGlobal", "CWindowTarget::setPositionGlobal", (void*)&hkSetPositionGlobal);
+    if (g_hkSetPos) {
+        hookAll({{&g_hkMaRemove, "removeTarget", "CMasterAlgorithm::removeTarget", (void*)&hkMaRemove},
+                 {&g_hkMaMoved, "movedTarget", "CMasterAlgorithm::movedTarget", (void*)&hkMaMoved},
+                 {&g_hkMaCalc, "calculateWorkspace", "CMasterAlgorithm::calculateWorkspace", (void*)&hkMaCalculate}});
+        hookAll({{&g_hkScRemove, "removeTarget", "CScrollingAlgorithm::removeTarget", (void*)&hkScRemove},
+                 {&g_hkScMoved, "movedTarget", "CScrollingAlgorithm::movedTarget", (void*)&hkScMoved},
+                 {&g_hkScRecalc, "recalculate", "SScrollingData::recalculate", (void*)&hkScRecalculate}});
+    }
+
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "set", luaSet);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "clear", luaClear);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "loaded", luaLoaded);
@@ -608,7 +898,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             g_placeholderCleanup = g_pEventLoopManager->doLaterLock([] { dropPlaceholder(); });
     });
 
-    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.3"};
+    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.4"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -623,7 +913,8 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dropReport.reset();
     g_dragged.reset();
     g_full.clear();
-    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkResize, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc}) {
+    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkResize, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc, g_hkMaRemove,
+                     g_hkMaMoved, g_hkMaCalc, g_hkScRemove, g_hkScMoved, g_hkScRecalc, g_hkSetPos}) {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }

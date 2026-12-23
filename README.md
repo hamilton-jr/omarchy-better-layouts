@@ -15,7 +15,7 @@ floating and scrolling).
   that spot when you change layout.
 - `SUPER + L` steps through all five layouts, and a menu key lists them.
 - `SUPER` + drag moves a window between Stage's middle and thumbnails, and in
-  Tile leaves its place empty until you drop it.
+  Tile, Master and Scroll leaves its place empty until you drop it.
 - **AI agent badges**: a window off the main spot shows when its AI agent
   (Claude Code, Codex, Pi) is done or needs you.
 - Keys to close, minimize or bring back the workspace's other windows.
@@ -108,6 +108,22 @@ Better Layouts remembers which workspaces are in Stage or Master, how wide each
 Stage workspace's middle window is, and where each window sits in Stage,
 across config reloads. Which workspaces are in Stage or Master, and the
 middle window's width, are kept across logins too.
+
+### Dragging in Tile, Master and Scroll
+
+While you `SUPER` + drag a tiled window, its place stays empty and nothing
+else moves. Where you drop it decides the rest, going by the layout as you
+see it:
+
+| Layout | Dropped on another window |
+|---|---|
+| Tile | It splits that window |
+| Master | It swaps places with that window, which moves into the empty place. Dropped on the master, it becomes the master |
+| Scroll | Near that window's left or right edge (the outer 30%), it opens a new column on that side; elsewhere it joins that window's column, above or below it, by the half you drop it on. These are Hyprland's own rules |
+
+Dropped back on its empty place, or where there's no window, it goes back
+there. Dropped on another monitor, the workspace there takes it the Hyprland
+way.
 
 ### Float, once every window is tiled
 
@@ -467,8 +483,9 @@ Hyprland plugins must be built against the exact Hyprland version that's
 running. When Better Layouts starts, it builds `stagethumbs` in its own folder
 (`hypr/stagethumbs/`) if the `hyprland` package version or the source has
 changed, then loads it with `hyprctl plugin load`. If a build fails, you get
-a notification and Stage keeps working with plain thumbnails. The build log
-is in `hypr/stagethumbs/build.log`.
+a notification and Stage keeps working with plain thumbnails, while Tile,
+Master and Scroll drag the Hyprland way, without the empty place. The build
+log is in `hypr/stagethumbs/build.log`.
 
 ## Uninstall
 
@@ -515,7 +532,7 @@ a script that is gone, so run
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/float.lua` | `SUPER + T`, the float button and the maximize button: a window floats where Float opens a new one, at its size (and maximize maximizes it then); also brings minimized loose windows back there |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, and passes resize drags to Stage |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
@@ -556,10 +573,13 @@ Better Layouts started from Stage v1.1.0 and adds:
 - `SUPER` + right-drag resizes Stage's middle column (the thumbnails plugin
   passes the sideways motion to the layout; Hyprland does nothing with a
   resize drag in a Lua layout).
-- `SUPER` + drag in Layout Tile too: while you drag, the window's place
-  stays empty and nothing else moves; on the drop the window splits the
-  window under the pointer, as you saw it. Dropped back on its empty place,
-  or where there's no window, it goes back there.
+- `SUPER` + drag in Layout Tile, Master and Scroll too: while you drag, the
+  window's place stays empty and nothing else moves. On the drop, going by
+  the layout as you saw it, the window splits the window under the pointer
+  (Tile), swaps places with it (Master), or follows Hyprland's own rules
+  (Scroll: a new column near its left or right edge, else into its column).
+  Dropped back on its empty place, or where there's no window, it goes back
+  there.
 - Stage keeps where each window sits across config reloads (which every
   layout change on a workspace with a saved layout sets off), so entering
   Stage puts the focused window in the middle there too.
