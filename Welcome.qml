@@ -364,12 +364,15 @@ Item {
                         width: 1
                         height: Style.space(6)
                     }
+                    // Only the first time: the thanks. Opened later as the
+                    // settings card, the title alone heads it.
                     Text {
+                        visible: welcome.firstRun
                         textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
-                        text: welcome.firstRun ? "Thanks for installing! Everything is on: switch off what you don't want, then press Enter." : "Settings: switch what you want on or off, then press Enter."
+                        text: "Thanks for installing! Everything is on: switch off what you don't want, then press Enter."
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
