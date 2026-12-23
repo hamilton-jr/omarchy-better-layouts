@@ -64,7 +64,74 @@ Item {
         welcome.cursor = 0;
         keysFile.reload();
         welcome.targetScreen = welcome.focusedScreen();
-        welcome.shown = true;
+        // Show once the gaps and the bar's room are known (a few ms).
+        geometry.running = false;
+        geometry.running = true;
+    }
+
+    // Where a window alone on a Stage workspace sits, so the card takes its
+    // place: the work area (the screen less the bar's reserved room and
+    // general:gaps_out), Stage's middle column of it (hypr/stage.lua: width
+    // to height 1.6, between 40% and 64% of the width), less general:gaps_in
+    // at its sides (a window touching the work area's top and bottom gets no
+    // inner gap there) and the border around it. Stage's own width at its
+    // default, not a workspace's resized one.
+    property var gapsOut: [10, 10, 10, 10] // top right bottom left
+    property var gapsIn: [5, 5, 5, 5]
+    property int borderSize: 2
+    property var reserved: [0, 0, 0, 0] // left top right bottom
+
+    function parseGaps(line, fallback) {
+        var numbers = String(line || "").replace(/^[^:]*:/, "").trim().split(/\s+/).map(Number);
+        if (numbers.length === 1 && !isNaN(numbers[0]))
+            return [numbers[0], numbers[0], numbers[0], numbers[0]];
+        return numbers.length === 4 && numbers.every(function (n) {
+            return !isNaN(n);
+        }) ? numbers : fallback;
+    }
+
+    Process {
+        id: geometry
+        command: ["sh", "-c", "hyprctl getoption general:gaps_out | head -1; hyprctl getoption general:gaps_in | head -1; hyprctl getoption general:border_size | head -1; hyprctl monitors -j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var lines = String(text).split("\n");
+                welcome.gapsOut = welcome.parseGaps(lines[0], [10, 10, 10, 10]);
+                welcome.gapsIn = welcome.parseGaps(lines[1], [5, 5, 5, 5]);
+                var border = Number(String(lines[2] || "").replace(/^[^:]*:/, ""));
+                welcome.borderSize = isNaN(border) ? 2 : border;
+                try {
+                    var monitors = JSON.parse(lines.slice(3).join("\n"));
+                    var name = welcome.targetScreen ? welcome.targetScreen.name : "";
+                    for (var i = 0; i < monitors.length; i++) {
+                        if (monitors[i].name === name && monitors[i].reserved && monitors[i].reserved.length === 4)
+                            welcome.reserved = monitors[i].reserved;
+                    }
+                } catch (error) {}
+                welcome.shown = true;
+            }
+        }
+        onExited: function (code) {
+            if (code !== 0)
+                welcome.shown = true;
+        }
+    }
+
+    function stageBox(screenWidth, screenHeight) {
+        var areaX = welcome.reserved[0] + welcome.gapsOut[3];
+        var areaY = welcome.reserved[1] + welcome.gapsOut[0];
+        var areaW = screenWidth - welcome.reserved[0] - welcome.reserved[2] - welcome.gapsOut[1] - welcome.gapsOut[3];
+        var areaH = screenHeight - welcome.reserved[1] - welcome.reserved[3] - welcome.gapsOut[0] - welcome.gapsOut[2];
+        var share = Math.min(0.64, Math.max(0.40, 1.6 / (areaW / Math.max(1, areaH))));
+        var columnW = areaW * share;
+        var columnX = areaX + (areaW - columnW) / 2;
+        var inset = welcome.borderSize;
+        return {
+            x: Math.round(columnX + welcome.gapsIn[3] + inset),
+            y: Math.round(areaY + inset),
+            w: Math.round(columnW - welcome.gapsIn[1] - welcome.gapsIn[3] - 2 * inset),
+            h: Math.round(areaH - 2 * inset)
+        };
     }
 
     function flip(row) {
@@ -199,9 +266,11 @@ Item {
 
         BorderSurface {
             id: card
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Style.space(48), Style.space(600))
-            height: card.contentTopInset + card.contentBottomInset + body.implicitHeight
+            readonly property var box: welcome.stageBox(panel.width, panel.height)
+            x: box.x
+            y: box.y
+            width: box.w
+            height: box.h
             radius: Style.cornerRadius
             color: Commons.Color.popups.background
             borderSpec: Border.flat(Commons.Color.popups.border, Style.normalBorderWidth)
@@ -257,9 +326,14 @@ Item {
 
             Column {
                 id: body
-                x: card.contentLeftInset
-                y: card.contentTopInset
-                width: card.width - card.contentLeftInset - card.contentRightInset
+                // Laid out at the card's usual size, then drawn larger to
+                // fill Stage's middle: text, switches and button alike.
+                readonly property real baseWidth: Style.space(620)
+                readonly property real room: Style.space(48)
+                readonly property real zoom: Math.max(1, Math.min(2.2, (card.width - 2 * room) / baseWidth, (card.height - 2 * room) / Math.max(1, implicitHeight)))
+                width: baseWidth
+                anchors.centerIn: parent
+                scale: zoom
                 spacing: Style.space(14)
 
                 Column {
