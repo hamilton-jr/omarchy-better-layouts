@@ -1,8 +1,5 @@
 # Better Layouts for Omarchy
 
-> **Optional add-on: [Better Layouts Widget](https://github.com/<you>/omarchy-better-layouts-widget)**, a layout button on the bar.
-> Install it after Better Layouts: `omarchy plugin add https://github.com/<you>/omarchy-better-layouts-widget --enable`
-
 Workspace layouts for [Omarchy](https://omarchy.org/) on Hyprland: two new
 ones, **Stage** and **Master**, and a few things on top of Omarchy's own
 **Tile**, **Float** and **Scroll** (which Omarchy and Hyprland call dwindle,
@@ -16,7 +13,9 @@ floating and scrolling).
   it doesn't move when the next window opens.
 - Every layout has a **main window**, and the window you're working in takes
   that spot when you change layout.
-- `SUPER + L` steps through all five layouts, and a menu key lists them.
+- A **layout button on the bar** names the workspace's layout and opens a
+  layout menu you can drive from the keyboard; `SUPER + L` steps through all
+  five layouts.
 - `SUPER` + drag moves a window between Stage's middle and thumbnails, and in
   Tile, Master and Scroll leaves its place empty until you drop it.
 - **AI agent badges**: a window off the main spot shows when its AI agent
@@ -31,10 +30,10 @@ floating and scrolling).
   float button) floats a tiled window where Float opens a new one, at its
   size.
 - **Semi**: a workspace with tiled windows and windows you let loose; the
-  widget names it so on the bar.
+  bar button names it so.
 - **Minimized loose windows** shrink into small tabs in the bottom-right
   corner; a click grows one back out to the middle.
-- A **welcome card** on the first start: the main keys and a few switches,
+- A **welcome card** on the first start: the main keys and three questions,
   such as a layout for each workspace; it opens again as a settings card.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
@@ -42,13 +41,11 @@ by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
 thumbnails and the Master step to Omarchy. See
 [Changes from Stage](#changes-from-stage).
 
-Better Layouts puts nothing on the bar. For the current layout on the bar (or
-Semi), an icon for which way new windows open, and a layout menu under it that
-you can drive from the keyboard, add the optional
-[Better Layouts Widget](https://github.com/<you>/omarchy-better-layouts-widget)
-plugin too. Its README is the full guide to the layout keys and menus.
+Better Layouts lives in its button on the bar (see [The bar button](#the-bar-button)).
+To hide the button, keep it in the tray: taking it off the bar turns Better
+Layouts off.
 
-![Stage: a browser in the middle, other windows as thumbnails on both sides](docs/stage.png)
+![Stage: a browser in the middle, other windows as thumbnails on both sides](preview.png)
 
 ## The layouts
 
@@ -155,7 +152,7 @@ workspace stays in Float, so new windows would still open floating. When you
 tile the last floating window, or close it and only tiled windows are left,
 Better Layouts switches the workspace to the tiled layout those windows are
 in: Tile, or Master or Scroll when the workspace was floated from one of them.
-Better Layouts Widget says so on the bar, new windows open tiled, and the
+The bar button says so, new windows open tiled, and the
 windows stay where they are.
 An empty workspace stays in Float.
 
@@ -188,8 +185,8 @@ nor do minimized windows: a loose window minimized into its
 [tab](#minimized-loose-windows) leaves the workspace, so minimizing the last
 loose one ends Semi, and bringing it back from its tab starts it again.
 
-Semi is a state, not a layout you can pick: Better Layouts Widget shows
-**Semi** on the bar in place of the layout's name, and nothing else changes.
+Semi is a state, not a layout you can pick: the bar button shows
+**Semi** in place of the layout's name, and nothing else changes.
 The menus, `SUPER + L` and `SUPER + T` keep working from the layout the tiled
 windows are in. `scripts/layout-semi.sh` prints `semi` for the active
 workspace (or the one given) when it is Semi.
@@ -333,13 +330,8 @@ close-button plugin, keep one of the two.
 | `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as tabs](#minimized-loose-windows) |
 | `SUPER + ALT + F` | Maximize the focused window as the window buttons' [maximize](#window-buttons) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
 
-Without the widget, the menu key lists the layouts in Omarchy's own menu, in
-the middle of the screen: `Up` / `Down` and `Enter` to pick one, `Esc` or the
-menu key again to close it, and typing filters the list (`ti` and `Enter` for
-Tile, `st` and `Enter` for Stage). Its last row, Open behind, turns
-[open behind](#open-behind) on or off and opens the menu again. With Better Layouts
-Widget on the bar, the key opens the widget's menu instead; the widget's
-README tells which menu opens when, and all its keys.
+The menu key opens the [bar button's menu](#the-bar-buttons-menu), or Omarchy's
+own when the button is out of view (see [Which menu opens](#which-menu-opens)).
 
 `SUPER + DELETE`, `SUPER + PAGE_DOWN` and `SUPER + PAGE_UP` work in every
 layout. They do nothing when the focus is not on the workspace (for example on
@@ -363,10 +355,9 @@ long build in a terminal or a page that is still loading.
 
 `SUPER + END` turns it on or off for the focused workspace; each workspace
 keeps its own setting, across restarts, in
-`~/.local/state/hypr-stage/open-behind`. With Better Layouts Widget on the
-bar, an icon after the layout's name shows which way new windows open (the
-back window filled when open behind is on), and a right click on the widget
-turns it on or off too.
+`~/.local/state/hypr-stage/open-behind`. On the bar button, an icon after the
+layout's name shows which way new windows open (the back window filled when
+open behind is on), and a right click on the button turns it on or off too.
 
 | Layout | A new window with open behind on |
 |---|---|
@@ -379,13 +370,98 @@ turns it on or off too.
 Dialogs still open in front, with the focus: modal windows, such as an app's
 confirmations, and portal windows, such as the file chooser.
 
+## The bar button
+
+The button shows the active workspace's layout (Float, Master, Scroll, Stage
+or Tile, or Other for a layout Better Layouts doesn't know). An icon after
+the name shows which way new windows open there: the front window filled when
+they open in front (the default), the back one filled when
+[open behind](#open-behind) is on.
+
+| On the button | Action |
+|---|---|
+| Click | Open the layout menu |
+| Right click | Open behind on or off, on this workspace (as `SUPER + END`) |
+| Middle click | Open the [settings card](#welcome-card-and-workspace-layouts) |
+
+The button keeps one width whichever name it shows, so the bar doesn't shift
+when the layout changes. It follows the focused monitor's workspace and
+updates when something changes there (a layout change, a window opening,
+closing, floating, tiling or moving, another workspace or monitor), never on a
+timer. Resting the pointer on it does nothing.
+
+When the workspace is [Semi](#semi), the button says **Semi** instead of the
+layout's name. Semi is only shown, never picked: the menu and `SUPER + L`
+keep working from the layout the tiled windows are in, which the menu marks.
+
+**Hiding it.** Move the button into the tray (`omarchy bar move
+hamilton-jr.better-layouts --section tray`, or answer NO to the settings
+card's last question): Better Layouts keeps working, and the button waits in
+the tray's drawer. Taking it off the bar disables the plugin, the way Omarchy
+treats every plugin with a bar widget: the layouts go back to Omarchy's own.
+Put it back on the bar to turn Better Layouts on again.
+
+### The bar button's menu
+
+The menu lists the layouts in alphabetical order, with a check mark on the
+current one. It opens with the current layout selected, so pressing `Enter`
+right away changes nothing.
+
+| Key | Action |
+|---|---|
+| `Up` / `Down` (`k` / `j`) | Select the previous / next layout |
+| `Home` | Select Float |
+| `Page Up` | Select Master |
+| `Left` | Select Scroll |
+| `Page Down` | Select Stage |
+| `End` | Select Tile |
+| A layout's first letter (`f`, `m`, `s`, `t`) | Select the next layout whose name starts with it; `s` twice goes from Scroll to Stage |
+| `Enter`, `Right` or `l` | Apply the selected layout |
+| `Shift` + `Enter`, `Right` or `l` | Apply the selected layout and keep the menu open, to try another |
+| `1` to `5` | Apply the layout on that row right away (`1` Float, `2` Master, `3` Scroll, `4` Stage, `5` Tile) |
+| `Space` | Open behind on or off, on this workspace (as `SUPER + END`); the menu stays open and the icon shows the change |
+| `Esc` | Close the menu |
+
+You can also click a layout to apply it. Clicking anywhere else closes the
+menu.
+
+### Which menu opens
+
+The button's menu opens under the button, so the menu key opens it only when
+the button is in view:
+
+| Where the button is | The menu key opens | Clicking the button opens |
+|---|---|---|
+| In a bar section, bar shown | the button's menu | the button's menu |
+| The bar hidden (`omarchy toggle bar`) | Omarchy's menu | (nothing to click) |
+| In the tray's drawer | Omarchy's menu, so the drawer stays closed | the button's menu, and the drawer stays open while it's showing |
+
+Omarchy's menu opens in the middle of the screen with the same layouts, in
+the same order, and a check mark on the current one. Its cursor starts on
+Float. A last row, **Open behind**, turns open behind on or off for the
+workspace (the check mark says it's on), and the menu opens again, so you can
+still pick a layout.
+
+| Key | Action |
+|---|---|
+| `Up` / `Down` | Select the previous / next row |
+| Typing | Filter the list; `Enter` then picks the first row left |
+| `Enter` | Apply the selected layout, or turn open behind on or off |
+| `Esc`, or the menu key again | Close the menu |
+
+Typing a few letters and `Enter` is the quickest way through it: `fl` for
+Float, `m` for Master, `sc` for Scroll, `st` for Stage, `ti` for Tile and `op`
+for Open behind. The button menu's own keys (`Home`, `Page Up`, `Left`,
+`Page Down`, `End`, `Right`, `l`, the numbers, `Shift` + `Enter` and `Space`)
+don't work in Omarchy's menu: Omarchy draws that menu and keeps its keys.
+
 ## Welcome card and workspace layouts
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
 keys and asks three questions ("Welcome, we improve your Omarchy layout
 experience. These are our recommended configs:"),
-all answered YES to start with. It sits in the middle of the screen, 80% as tall as a
+the first two answered YES to start with. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
 Each question is explained while the mouse rests on it.
@@ -395,13 +471,10 @@ Each question is explained while the mouse rests on it.
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
 - **Hover Buttons?** The buttons on tiled windows (`window_buttons`).
-- **Install Better Layouts Widget?** on the welcome card (it never
-  uninstalls); on the settings card **Install Better Layouts Widget on the
-  bar?**, or **Keep…?** once it is there. YES installs the optional widget: **Apply Changes** opens a
-  terminal on `omarchy plugin add … --enable`, which asks which bar section
-  it goes in. NO on an installed widget opens one on
-  `omarchy plugin remove hamilton-jr.better-layouts-widget`, which asks
-  before removing it. Better Layouts itself stays.
+- **Show Better Layouts Widget on the bar?** Answered as the button is now
+  (where the install put it). NO tucks the [bar button](#the-bar-button)
+  into the tray, and Better Layouts keeps working; YES puts it back where it
+  was (the bar's left section the first time).
 
 A window alone in Stage or Master always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
@@ -521,12 +594,10 @@ are in use with `omarchy menu keybindings --print`.
 omarchy plugin add https://github.com/<you>/omarchy-better-layouts --enable
 ```
 
-It asks nothing about the bar: Better Layouts has no widget. For the widget,
-also add Better Layouts Widget, which asks which bar section to go in:
-
-```bash
-omarchy plugin add https://github.com/<you>/omarchy-better-layouts-widget --enable
-```
+It asks which bar section the [bar button](#the-bar-button) goes in (left by
+default). Pick `tray` to keep it out of sight: Better Layouts works the same.
+Move it later by dragging it on the bar, or with
+`omarchy bar move hamilton-jr.better-layouts --section <section>`.
 
 On first start, and whenever the `hyprland` package version changes, the
 plugin builds the miniature thumbnails (a few seconds). Update with
@@ -626,9 +697,11 @@ a script that is gone, so run
 | Path | What it does |
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
-| `WindowButtons.qml`, `WindowButtonIcon.qml` | The buttons in the corner of tiled windows outside Float |
-| `MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
-| `AgentBadges.qml`, `AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
+| `BarWidget.qml`, `i18n/en.json` | The [bar button](#the-bar-button) and its menu, and their words |
+| `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, and its title in the Omarchy logo's letters |
+| `ui/WindowButtons.qml`, `ui/WindowButtonIcon.qml` | The buttons in the corner of tiled windows outside Float |
+| `ui/MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
+| `ui/AgentBadges.qml`, `ui/AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
 | `hypr/better-layouts.lua` | Loads the pieces below and binds the layout keys from the settings file |
@@ -641,10 +714,12 @@ a script that is gone, so run
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window buttons' move button, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
-| `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
+| `scripts/layout-menu.sh` | The menu key: the bar button's menu, or Omarchy's menu when the button is not in view |
 | `scripts/layout-current.sh` | Print the workspace's layout |
 | `scripts/layout-semi.sh` | Print `semi` when the workspace is [Semi](#semi) |
-| `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the widget's right click) |
+| `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the bar button's right click) |
+| `scripts/layout-defaults.sh` | Set the saved layout of the workspaces given (or 1 Float … 5 Tile) |
+| `scripts/setup-apply.sh` | What the welcome card's Done (Apply Changes) does |
 | `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 | `scripts/quiet/omarchy-notification-send` | Stands in for Omarchy's notifier during a layout change: drops the "layout set" notice, passes the warnings on |
@@ -661,8 +736,7 @@ changes.
 Better Layouts started from Stage v1.1.0 and adds:
 
 - A layout cycle (`SUPER + L`, `SUPER + ALT + L`) and a layout menu key,
-  configurable, and an optional bar widget (Better Layouts Widget) with its
-  own layout menu.
+  configurable, and a bar button with its own layout menu.
 - A main window for every layout. The focused window takes it on a layout
   change, and it gets the focus when you switch to a workspace.
 - Entering Stage from any layout, and leaving it for any layout, in one
@@ -727,7 +801,7 @@ And these, which Stage has nothing like:
   window tiled again (the title bar's `◫` or `SUPER + T`) comes out of
   maximized and takes the main spot, rather than staying in front.
 - [Semi](#semi): a workspace with tiled and loose windows is named so on the
-  widget.
+  bar button.
 - [Minimized loose windows](#minimized-loose-windows) wait as tabs in the
   bottom-right corner, shrinking into them and growing back out, and
   `SUPER + INSERT` turns minimized tiled windows into loose ones.
@@ -741,11 +815,12 @@ And these, which Stage has nothing like:
   cleared on every reload.
 - To check for key conflicts with your own bindings, run
   `omarchy menu keybindings --print`.
-- If the menu key opens Omarchy's menu instead of the widget's, the widget
-  plugin is not installed, the bar is hidden, or the widget is in the tray's
-  drawer or not on the bar. To use the widget's menu, show the bar
-  (`omarchy toggle bar`) and put the widget in a bar section with
-  `omarchy bar move hamilton-jr.better-layouts-widget --section left`.
+- If the menu key opens Omarchy's menu instead of the bar button's, the bar
+  is hidden or the button is in the tray's drawer. To use the button's menu,
+  show the bar (`omarchy toggle bar`) and put the button in a bar section with
+  `omarchy bar move hamilton-jr.better-layouts --section left`.
+- If the layouts are gone, check that the bar button is still on the bar (in
+  a section or in the tray): taken off the bar, Better Layouts is off.
 - If the layouts don't come back after a reload, check that the
   `better-layouts:preload` line is at the end of `~/.config/hypr/hyprland.lua`,
   after your own bindings.
@@ -759,6 +834,12 @@ And these, which Stage has nothing like:
   [*Are we really going to use the same Desktop UX forever?*](https://www.youtube.com/watch?v=V7AfAcQwLW0)
   (The KDE Community), which questions whether desktop window management has
   to stay the way it is.
+
+## Languages
+
+Better Layouts is in English for now. The bar button's words are in
+`i18n/en.json`, the shell's catalog format, so other languages can be added
+one file at a time.
 
 ## License
 

@@ -32,12 +32,12 @@ Item {
     // The choices while the card is open.
     property bool layouts: false
     property bool buttonsOn: true
-    // The optional bar widget, another plugin: on means have it. Apply Changes
-    // installs it when it is missing and on, and uninstalls it when it is
-    // there and off, each in a terminal (scripts/setup-apply.sh).
+    // Better Layouts' widget (BarWidget.qml) shown on the bar: YES puts it in
+    // a bar section, NO tucks it into the tray (scripts/setup-apply.sh). It
+    // starts as it is now, so the answer the installer gave stands.
     property bool widgetOn: true
-    property bool widgetInstalled: false
-    readonly property string widgetId: "hamilton-jr.better-layouts-widget"
+    property bool widgetWasOn: true
+    readonly property string pluginId: "hamilton-jr.better-layouts"
     property int cursor: 0 // 0-2 the rows, 3 Apply Changes
     readonly property int doneRow: 3
 
@@ -47,7 +47,7 @@ Item {
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")
     readonly property string markerPath: stateHome + "/hypr-stage/first-run-layouts"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-    readonly property string applyScript: decodeURIComponent(Qt.resolvedUrl("scripts/setup-apply.sh").toString().replace(/^file:\/\//, ""))
+    readonly property string applyScript: decodeURIComponent(Qt.resolvedUrl("../scripts/setup-apply.sh").toString().replace(/^file:\/\//, ""))
 
     function focusedScreen() {
         var name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
@@ -71,8 +71,9 @@ Item {
         // of workspaces 1 to 5; workspaces with windows keep theirs.
         welcome.layouts = true;
         welcome.buttonsOn = settings.window_buttons !== false;
-        welcome.widgetOn = true;
-        widgetManifest.reload();
+        shellFile.reload();
+        welcome.widgetWasOn = welcome.widgetShown();
+        welcome.widgetOn = welcome.widgetWasOn;
         welcome.cursor = 0;
         keysFile.reload();
         welcome.targetScreen = welcome.focusedScreen();
@@ -157,7 +158,7 @@ Item {
 
     function done() {
         // The welcome card never uninstalls: its question is only Install?
-        var widget = welcome.widgetInstalled ? (welcome.widgetOn || welcome.firstRun ? "keep" : "remove") : (welcome.widgetOn ? "install" : "keep");
+        var widget = welcome.widgetOn === welcome.widgetWasOn ? "keep" : (welcome.widgetOn ? "show" : "hide");
         Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", String(welcome.buttonsOn), widget]);
         welcome.shown = false;
     }
@@ -200,13 +201,28 @@ Item {
         onTriggered: welcome.open(true)
     }
 
-    // Whether the widget plugin is installed: its manifest is there.
+    // Whether the widget sits in a bar section other than the tray's drawer.
+    function widgetShown() {
+        try {
+            var layout = (JSON.parse(String(shellFile.text() || "{}")).bar || {}).layout || {};
+            for (var section in layout) {
+                if (section === "tray" || !Array.isArray(layout[section]))
+                    continue;
+                for (var i = 0; i < layout[section].length; i++) {
+                    var entry = layout[section][i];
+                    if ((entry && entry.id !== undefined ? entry.id : entry) === welcome.pluginId)
+                        return true;
+                }
+            }
+        } catch (error) {}
+        return false;
+    }
+
     FileView {
-        id: widgetManifest
-        path: welcome.home + "/.config/omarchy/plugins/" + welcome.widgetId + "/manifest.json"
+        id: shellFile
+        path: welcome.home + "/.config/omarchy/shell.json"
+        blockLoading: true
         printErrors: false
-        onLoaded: welcome.widgetInstalled = true
-        onLoadFailed: welcome.widgetInstalled = false
     }
 
     FileView {
@@ -465,11 +481,9 @@ Item {
                     WelcomeToggle {
                         width: parent.width
                         labelSize: questions.labelSize
-                        // The welcome card only offers it. On the settings
-                        // card, once it is installed, NO uninstalls it.
-                        label: welcome.firstRun ? "Install Better Layouts Widget?" : welcome.widgetInstalled ? "Keep Better Layouts Widget on the bar?" : "Install Better Layouts Widget on the bar?"
+                        label: "Show Better Layouts Widget on the bar?"
                         hintScale: body.zoom
-                        hint: "A layout button on the bar: it shows the workspace's layout and opens the layout menu. " + (welcome.widgetInstalled && !welcome.firstRun ? "NO opens a terminal to uninstall it; Better Layouts stays." : "YES opens a terminal to install it, which asks where on the bar it goes.")
+                        hint: "A layout button on the bar: it shows the workspace's layout and opens the layout menu. NO tucks it into the tray, and Better Layouts keeps working; taking it off the bar turns Better Layouts off."
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {

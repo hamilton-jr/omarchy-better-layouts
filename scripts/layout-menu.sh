@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# The layout menu key. Opens (or closes) the menu of the Better Layouts Widget
-# plugin (hamilton-jr.better-layouts-widget) when its widget sits in a bar
-# section of a shown bar. Otherwise (no widget plugin, the bar hidden, the
-# widget in the tray's drawer or off the bar; the shell finds a widget's menu
-# through the widget) it lists the layouts in Omarchy's own menu; clicking the
-# widget in the drawer still opens its menu.
+# The layout menu key. Opens (or closes) the menu of Better Layouts' bar
+# widget (BarWidget.qml) when it sits in a bar section of a shown bar.
+# Otherwise (the bar hidden, the widget in the tray's drawer; the shell finds
+# a widget's menu through the widget) it lists the layouts in Omarchy's own
+# menu; clicking the widget in the drawer still opens its menu.
 set -euo pipefail
 
-WIDGET="hamilton-jr.better-layouts-widget"
+WIDGET="hamilton-jr.better-layouts"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 shell_json="$HOME/.config/omarchy/shell.json"
 

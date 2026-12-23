@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "ui"
 
 // Loads Better Layouts into the running Hyprland while the plugin is enabled,
 // and keeps the one line in ~/.config/hypr/hyprland.lua that loads it on every

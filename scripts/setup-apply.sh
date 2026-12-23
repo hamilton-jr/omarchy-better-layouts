@@ -2,27 +2,26 @@
 # Save what the welcome card (Welcome.qml) was left with when Done was
 # pressed, and note that it has been shown.
 #
-#   setup-apply.sh <layouts yes|no> <window_buttons true|false> <widget install|remove|keep>
+#   setup-apply.sh <layouts yes|no> <window_buttons true|false> <widget show|hide|keep>
 #
 # layouts yes gives the empty workspaces 1 to 5 Float, Master, Scroll, Stage
 # and Tile (layout-defaults.sh --empty-only alphabetical). window_buttons
 # goes into ~/.config/omarchy/hamilton-jr.better-layouts.json, keeping
-# everything else in it; the buttons follow the file at once. widget install
-# or remove opens Omarchy's floating terminal on `omarchy plugin add` or
-# `omarchy plugin remove` for Better Layouts Widget, so the user sees it and
-# answers its questions (which bar section; are you sure).
+# everything else in it; the buttons follow the file at once. widget show
+# puts Better Layouts' bar widget back where it was before it was hidden (or
+# in the bar's left section), hide tucks it into the tray (`omarchy bar
+# move`, or `put` when it isn't on the bar); it is never taken off the bar,
+# which would turn Better Layouts off.
 set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 settings="$HOME/.config/omarchy/hamilton-jr.better-layouts.json"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
-widget_id="hamilton-jr.better-layouts-widget"
-# Filled in when the widget is published.
-widget_url="https://github.com/<you>/omarchy-better-layouts-widget"
+id="hamilton-jr.better-layouts"
 
 layouts=${1:-} buttons=${2:-} widget=${3:-}
-if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false)$ || ! $widget =~ ^(install|remove|keep)$ ]]; then
-  echo "Usage: setup-apply.sh <yes|no> <true|false> <install|remove|keep>" >&2
+if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false)$ || ! $widget =~ ^(show|hide|keep)$ ]]; then
+  echo "Usage: setup-apply.sh <yes|no> <true|false> <show|hide|keep>" >&2
   exit 1
 fi
 
@@ -55,9 +54,35 @@ if [[ $layouts == yes ]]; then
   notify-send -a "Better Layouts" "Better Layouts" "$message" 2>/dev/null || true
 fi
 
+# Where the widget is now: its bar section and place in it, the tray, or
+# nowhere. Hiding notes the place, so showing it puts it back there.
+read -r on_bar index < <(jq -r --arg id "$id" '
+  [(.bar.layout // {}) | to_entries[] | .key as $section
+   | (.value // []) | to_entries[] | select((.value.id? // .value) == $id)
+   | "\($section) \(.key)"] | first // ""
+' "$HOME/.config/omarchy/shell.json" 2>/dev/null || true)
+place_file="$state_dir/widget-place"
+place() { # <section> [index]
+  local at=(--section "$1")
+  [[ -n ${2:-} ]] && at+=(--index "$2")
+  if [[ -n $on_bar ]]; then
+    omarchy bar move "$id" "${at[@]}" >/dev/null
+  else
+    omarchy bar put "$id" "${at[@]}" >/dev/null
+  fi
+}
 case $widget in
-install)
-  omarchy-launch-floating-terminal-with-presentation "omarchy plugin add $widget_url --enable" ;;
-remove)
-  omarchy-launch-floating-terminal-with-presentation "omarchy plugin remove $widget_id" ;;
+show)
+  if [[ -z $on_bar || $on_bar == tray ]]; then
+    read -r section index <"$place_file" 2>/dev/null || section=left index=""
+    [[ -n $section && $section != tray ]] || section=left
+    place "$section" "$index"
+  fi
+  ;;
+hide)
+  if [[ $on_bar != tray ]]; then
+    [[ -n $on_bar ]] && echo "$on_bar $index" >"$place_file"
+    place tray
+  fi
+  ;;
 esac

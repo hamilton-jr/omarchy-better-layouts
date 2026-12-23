@@ -6,19 +6,20 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
+// Better Layouts' button on the bar: the workspace's layout (and which way
+// new windows open), a keyboard-driven layout menu on a left click, open
+// behind on a right click, the settings card on a middle click. Hidden, it
+// waits in the tray; taken off the bar, Better Layouts turns off with it.
 BarWidget {
   id: root
-  moduleName: "hamilton-jr.better-layouts-widget"
+  moduleName: "hamilton-jr.better-layouts"
 
   readonly property var monitor: Hyprland.focusedMonitor
-  // The layouts come from the Better Layouts plugin, installed beside this one.
-  readonly property string scripts: decodeURIComponent(Qt.resolvedUrl("../hamilton-jr.better-layouts/scripts/").toString().replace(/^file:\/\//, ""))
+  readonly property string scripts: decodeURIComponent(Qt.resolvedUrl("scripts/").toString().replace(/^file:\/\//, ""))
   readonly property string layoutScript: root.scripts + "layout-current.sh"
   // Prints "semi" when the workspace has tiled windows and windows you let
   // loose (SUPER + T, the window buttons, Float); the button then says Semi.
   readonly property string semiScript: root.scripts + "layout-semi.sh"
-  // Without Better Layouts the widget says so and opens no menu.
-  property bool missing: false
   property string layoutKey: "other"
   // Semi is shown, never picked: the menu, SUPER + L and the rest keep
   // working from layoutKey, the layout the tiled windows are in.
@@ -27,8 +28,8 @@ BarWidget {
   property bool menuOpen: false
   // The row the arrow keys are on.
   property int cursor: 0
-  // The shell's panel hotkeys ({ panel = "hamilton-jr.better-layouts-widget" }) find the
-  // widget through open(), close() and this.
+  // The shell's panel toggle (scripts/layout-menu.sh) finds the menu through
+  // open(), close() and this.
   readonly property bool opened: menuOpen
 
   readonly property string setScript: root.scripts + "layout-set.sh"
@@ -43,7 +44,7 @@ BarWidget {
   // from its state file; the button marks the focused one with an icon.
   property var openBehindIds: []
   readonly property int workspaceId: root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : -1
-  readonly property bool openBehind: !root.missing && root.openBehindIds.indexOf(root.workspaceId) >= 0
+  readonly property bool openBehind: root.openBehindIds.indexOf(root.workspaceId) >= 0
   // Which way new windows open on this workspace, always after the layout's
   // name: the front window filled (in front, the default) or the back one
   // (open behind). Turned half round, so the front window sits below and to
@@ -61,8 +62,7 @@ BarWidget {
     return " ".repeat(count)
   }
 
-  readonly property string layoutText: root.missing ? strings.t("layout.missing")
-    : strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
+  readonly property string layoutText: strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -102,10 +102,9 @@ BarWidget {
   function acceptLayout(value) {
     const lines = String(value || "").trim().split("\n")
     const mode = String(lines[0] || "").trim()
-    root.missing = mode === "missing"
     const known = ["stage", "scroll", "tile", "float", "master", "other"]
     root.layoutKey = known.indexOf(mode) >= 0 ? mode : "other"
-    root.semi = !root.missing && String(lines[1] || "").trim() === "semi"
+    root.semi = String(lines[1] || "").trim() === "semi"
   }
 
   function refresh() {
@@ -118,7 +117,6 @@ BarWidget {
 
   // Opens on the current layout, so Enter right away changes nothing.
   function open() {
-    if (root.missing) return
     var current = root.choices.indexOf(root.layoutKey)
     root.cursor = current >= 0 ? current : 0
     root.pointerStart = null
@@ -186,8 +184,7 @@ BarWidget {
 
   Process {
     id: layoutProcess
-    command: ["bash", "-c", "[[ -f $1 ]] || { echo missing; exit; }; bash \"$1\"; [[ ! -f $2 ]] || bash \"$2\" || true",
-      "layout-current", root.layoutScript, root.semiScript]
+    command: ["bash", "-c", "bash \"$1\"; bash \"$2\" || true", "layout-current", root.layoutScript, root.semiScript]
 
     stdout: StdioCollector {
       onStreamFinished: root.acceptLayout(text)
@@ -212,13 +209,12 @@ BarWidget {
   }
 
   function toggleOpenBehind() {
-    if (root.missing || openBehindProcess.running) return
+    if (openBehindProcess.running) return
     openBehindProcess.running = true
   }
 
-  // A middle click opens Better Layouts' settings card (its Welcome.qml).
+  // A middle click opens the settings card (ui/Welcome.qml).
   function openSettings() {
-    if (root.missing) return
     root.close()
     Quickshell.execDetached(["omarchy-shell", "hamilton-jr.better-layouts", "setup"])
   }
@@ -325,7 +321,7 @@ BarWidget {
 
     Repeater {
       id: labelSizer
-      model: root.choices.concat(["other", "missing", "semi"])
+      model: root.choices.concat(["other", "semi"])
 
       Text {
         required property string modelData
@@ -343,7 +339,7 @@ BarWidget {
     bar: root.bar
     text: root.layoutText
     fixedWidth: button.vertical || root.widestLabel <= 0 ? -1
-      : Math.ceil(root.widestLabel + (root.missing ? 0 : openBehindSizer.implicitWidth) + button.scaledHorizontalMargin * 2)
+      : Math.ceil(root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
     onPressed: function(mouseButton) {
@@ -357,7 +353,7 @@ BarWidget {
     // centred on the room and on the bar, so turning it doesn't move it.
     Item {
       id: directionIcon
-      visible: root.iconApart && !root.missing
+      visible: root.iconApart
       readonly property rect shape: iconMetrics.tightBoundingRect(root.openBehindIcon)
       readonly property real roomWidth: iconMetrics.advanceWidth(root.iconRoom)
       width: shape.width
