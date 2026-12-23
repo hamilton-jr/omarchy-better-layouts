@@ -152,10 +152,8 @@ your own in `~/.config/hypr/bindings.lua`, for example
 
 ## Languages
 
-The widget follows Omarchy's language, in English and Portuguese. The layout
-names are Better Layouts' own and stay the same in both; only Other reads
-Outro in Portuguese. The menu sorts the names in the language's order, so the
-rows, their numbers and the letter keys stay as listed above.
+The widget is in English. Its strings are in `i18n/en.json`, the shell's
+catalog format, so other languages can be added one file at a time.
 
 ## Uninstall
 
