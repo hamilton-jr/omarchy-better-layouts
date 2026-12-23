@@ -449,6 +449,8 @@ Item {
                         width: parent.width
                         labelSize: questions.labelSize
                         label: "Hover Buttons?"
+                        hintScale: body.zoom
+                        hint: "Buttons in the top-right corner of tiled windows, shown while the mouse is over the window: minimize, maximize, float, close and move."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         onClicked: {
@@ -466,6 +468,8 @@ Item {
                         // The welcome card only offers it. On the settings
                         // card, once it is installed, NO uninstalls it.
                         label: welcome.firstRun ? "Install Better Layouts Widget?" : welcome.widgetInstalled ? "Keep Better Layouts Widget on the bar?" : "Install Better Layouts Widget on the bar?"
+                        hintScale: body.zoom
+                        hint: "A layout button on the bar: it shows the workspace's layout and opens the layout menu. " + (welcome.widgetInstalled && !welcome.firstRun ? "NO opens a terminal to uninstall it; Better Layouts stays." : "YES opens a terminal to install it, which asks where on the bar it goes.")
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {
