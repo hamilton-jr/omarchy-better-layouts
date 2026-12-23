@@ -427,6 +427,27 @@ Item {
                                 welcome.cursor = 2;
                         }
                     }
+
+                    // Done right under the choices it applies, below the
+                    // switches' column.
+                    Item {
+                        width: parent.width
+                        height: doneButton.implicitHeight + Style.space(4)
+
+                        Button {
+                            id: doneButton
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            text: "Done"
+                            bordered: true
+                            hasCursor: welcome.cursor === welcome.doneRow
+                            onClicked: welcome.done()
+                            onHovered: function (isHovered) {
+                                if (isHovered)
+                                    welcome.cursor = welcome.doneRow;
+                            }
+                        }
+                    }
                 }
 
                 Column {
@@ -499,54 +520,30 @@ Item {
                     }
                 }
 
-                Item {
+                // How to drive the card, centred like the title.
+                Column {
                     width: parent.width
-                    height: Math.max(doneButton.implicitHeight, Style.space(32))
+                    spacing: Style.space(2)
 
-                    // Centred on the card like the title; as much room is
-                    // kept free on the left as Done takes on the right.
-                    Column {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: doneButton.width + Style.space(12)
-                        anchors.rightMargin: doneButton.width + Style.space(12)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Style.space(2)
-
-                        Text {
-                            textFormat: Text.PlainText
-                            width: parent.width
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            text: "Space switches, Enter saves, Esc or a click outside closes."
-                            color: welcome.dim
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.caption
-                        }
-                        Text {
-                            textFormat: Text.PlainText
-                            width: parent.width
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            text: "Back here later: omarchy-shell hamilton-jr.better-layouts setup"
-                            color: welcome.dim
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.caption
-                        }
+                    Text {
+                        textFormat: Text.PlainText
+                        width: parent.width
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "Space switches, Enter saves, Esc or a click outside closes."
+                        color: welcome.dim
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.caption
                     }
-
-                    Button {
-                        id: doneButton
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Done"
-                        bordered: true
-                        hasCursor: welcome.cursor === welcome.doneRow
-                        onClicked: welcome.done()
-                        onHovered: function (isHovered) {
-                            if (isHovered)
-                                welcome.cursor = welcome.doneRow;
-                        }
+                    Text {
+                        textFormat: Text.PlainText
+                        width: parent.width
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "Back here later: omarchy-shell hamilton-jr.better-layouts setup"
+                        color: welcome.dim
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.caption
                     }
                 }
             }
