@@ -382,13 +382,17 @@ Item {
                         width: 1
                         height: Style.space(6)
                     }
-                    // What the card is: the choices below are applied by Apply Changes.
+                    // What the card is. The first time it is the welcome card,
+                    // with the recommended answers; opened later it is the
+                    // settings card.
                     Text {
                         textFormat: Text.PlainText
                         width: parent.width
+                        wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
                         topPadding: Style.space(4)
-                        text: "Settings"
+                        lineHeight: 1.15
+                        text: welcome.firstRun ? "Welcome, we improve your Omarchy layout experience.\nThese are our recommended configs:" : "Settings"
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.title
@@ -470,7 +474,7 @@ Item {
                             id: doneButton
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            text: "Apply Changes"
+                            text: welcome.firstRun ? "Done" : "Apply Changes"
                             bordered: true
                             hasCursor: welcome.cursor === welcome.doneRow
                             onClicked: welcome.done()

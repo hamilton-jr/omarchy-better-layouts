@@ -383,7 +383,8 @@ confirmations, and portal windows, such as the file chooser.
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
-keys and asks three questions,
+keys and asks three questions ("Welcome, we improve your Omarchy layout
+experience. These are our recommended configs:"),
 all answered YES to start with. It sits in the middle of the screen, at 80% of a
 window alone in Stage:
 
@@ -405,7 +406,8 @@ that, set `alone_on_main_spot` in the settings file (see Configuration).
 it), `Enter` or **Apply Changes** applies them, `Esc` or a click beside the card closes it and
 changes nothing. The card
 comes once, whatever you do with it. To open it again later, as a settings
-card (the layouts switch is on there too, so Apply Changes sets the empty workspaces
+card, headed Settings, with **Apply Changes** where the welcome card has
+**Done** (the layouts switch is on there too, so Apply Changes sets the empty workspaces
 1 to 5 again; switch it off to keep them as they are):
 
 ```bash
