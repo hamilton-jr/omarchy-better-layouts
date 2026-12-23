@@ -385,8 +385,8 @@ The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
 keys and asks three questions ("Welcome, we improve your Omarchy layout
 experience. These are our recommended configs:"),
-all answered YES to start with. It sits in the middle of the screen, at 80% of a
-window alone in Stage:
+all answered YES to start with. It sits in the middle of the screen, 80% as tall as a
+window alone in Stage and a little wider (96% of its width):
 
 - **Default Layouts: Set workspaces 1 → Float, 2 → Master, 3 → Scroll,
   4 → Stage and 5 → Tile?** Only the empty ones change: a workspace with

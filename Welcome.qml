@@ -294,12 +294,14 @@ Item {
         BorderSurface {
             id: card
             // A lone Stage window's place, taken down to `size` around its
-            // centre, content and all (the user chose 80%).
+            // centre, content and all (the user chose 80%), then made
+            // `wider` (the user chose 20% more), its content's lines too.
             readonly property var box: welcome.stageBox(panel.width, panel.height)
             readonly property real size: 0.8
-            x: Math.round(box.x + box.w * (1 - size) / 2)
+            readonly property real wider: 1.2
+            x: Math.round(box.x + box.w * (1 - size * wider) / 2)
             y: Math.round(box.y + box.h * (1 - size) / 2)
-            width: Math.round(box.w * size)
+            width: Math.round(box.w * size * wider)
             height: Math.round(box.h * size)
             radius: Style.cornerRadius
             color: Commons.Color.popups.background
@@ -362,7 +364,7 @@ Item {
                 readonly property real room: Style.space(48)
                 // Fitted to the full Stage place, then taken down with the card.
                 readonly property real zoom: card.size * Math.max(1, Math.min(2.2, (card.box.w - 2 * room) / baseWidth, (card.box.h - 2 * room) / Math.max(1, implicitHeight)))
-                width: baseWidth
+                width: baseWidth * card.wider
                 anchors.centerIn: parent
                 scale: zoom
                 spacing: Style.space(14)
@@ -408,13 +410,14 @@ Item {
                 }
 
                 // One question a row, answered YES or NO. All three share the
-                // size the longest one needs to fit on its line.
+                // size the longest one needs to fit on its line, with 5% to
+                // spare: drawn text runs a little wider than measured.
                 Column {
                     id: questions
                     width: parent.width
                     spacing: Style.space(6)
 
-                    readonly property real labelSize: Math.min(Style.font.subtitle, Math.floor(Style.font.subtitle * firstQuestion.textRoom / Math.max(1, longestQuestion.advanceWidth) * 2) / 2)
+                    readonly property real labelSize: Math.min(Style.font.subtitle, Math.floor(Style.font.subtitle * 0.95 * firstQuestion.textRoom / Math.max(1, longestQuestion.advanceWidth) * 2) / 2)
 
                     TextMetrics {
                         id: longestQuestion
