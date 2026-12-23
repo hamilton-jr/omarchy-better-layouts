@@ -82,6 +82,17 @@ M.other_windows = dofile(here .. "other-windows.lua")
 M.open_behind = dofile(here .. "open-behind.lua")
 M.float = dofile(here .. "float.lua")
 
+-- Hyprland floats a tiled window while it is dragged, and Omarchy's title bar
+-- goes on floating windows. The thumbnails plugin tags the dragged window
+-- until the drop, and this rule keeps the bar off it meanwhile.
+if hl.plugin and hl.plugin.hyprbars then
+  hl.window_rule({
+    name = "better-layouts-dragging",
+    match = { tag = "better-layouts-dragging" },
+    ["hyprbars:no_bar"] = true,
+  })
+end
+
 local cycle = root .. "scripts/layout-cycle.sh"
 -- The menu key opens the Better Layouts Widget plugin's menu, or Omarchy's menu
 -- with the layouts when that widget is not in view (scripts/layout-menu.sh).

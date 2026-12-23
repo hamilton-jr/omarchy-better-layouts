@@ -18,6 +18,8 @@
 //   - does the same for Hyprland's own dwindle, master and scrolling layouts
 //     (Layout Tile, Master and Scroll): the dragged window's place stays
 //     empty until the drop (Better Layouts),
+//   - tags a dragged tiled window for the drag, so Better Layouts' window rule
+//     keeps Omarchy's floating title bar off it while Hyprland floats it,
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
 //     layout, which widens or narrows the middle column (Better Layouts).
 //
@@ -50,6 +52,7 @@
 #include <hyprland/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -89,6 +92,13 @@ static CFunctionHook*                          g_hkDragEnd   = nullptr;
 static PHLWINDOWREF                            g_dragged;
 static bool                                    g_draggedOnStage = false;
 static UP<SEventLoopDoLaterLock>               g_dropReport;
+
+// The tiled window being dragged carries this tag until the drag ends.
+// Hyprland floats it meanwhile, and Omarchy's title bar goes on floating
+// windows; Better Layouts' window rule for this tag keeps the bar off it.
+static const std::string                       DRAG_TAG = "better-layouts-dragging";
+static PHLWINDOWREF                            g_dragTagged;
+static CHyprSignalListener                     g_dragEndedListener;
 
 // a tiled stage window being resized by a drag: where the pointer grabbed it,
 // the sideways motion not reported yet, and the pending report of it
@@ -642,6 +652,20 @@ static bool onStage(const PHLWINDOW& window) {
     return Layout::Supplementary::algoMatcher()->getNameForTiledAlgo(space->algorithm()->tiledAlgo().get()) == LAYOUT;
 }
 
+// As the tag dispatcher does it: the window rules that match tags run again.
+static void setDragTag(const PHLWINDOW& window, bool on) {
+    if (!window || !window->m_ruleApplicator)
+        return;
+    if (window->m_ruleApplicator->m_tagKeeper.applyTag((on ? "+" : "-") + DRAG_TAG))
+        window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_TAG);
+}
+
+static void clearDragTag() {
+    if (const auto window = g_dragTagged.lock())
+        setDragTag(window, false);
+    g_dragTagged.reset();
+}
+
 typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouseBindMode, std::optional<Layout::eRectCorner>, bool);
 static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
     const auto window = target ? target->window() : nullptr;
@@ -649,9 +673,13 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     g_draggedOnStage = false;
     g_resized.reset();
     dropPlaceholder();
+    clearDragTag();
     if (mode == MBIND_MOVE && window && !window->isFloating()) {
         g_dragged        = window;
         g_draggedOnStage = onStage(window);
+        // before Hyprland floats it, so its title bar never shows
+        setDragTag(window, true);
+        g_dragTagged = window;
     } else if (mode >= MBIND_RESIZE && onStage(window)) {
         g_resized     = window;
         g_resizeGrabX = g_pInputManager->getMouseCoordsInternal().x;
@@ -897,14 +925,18 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         if (g_placeholder.target && w && g_placeholder.target->window() == w)
             g_placeholderCleanup = g_pEventLoopManager->doLaterLock([] { dropPlaceholder(); });
     });
+    // Every drag ends here, also one Hyprland refuses as it starts.
+    g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] { clearDragTag(); });
 
-    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.4"};
+    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.5"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     dropPlaceholder();
     g_keyListener.reset();
     g_closeListener.reset();
+    g_dragEndedListener.reset();
+    clearDragTag();
     g_placeholderCleanup.reset();
     g_resizeReport.reset();
     g_resized.reset();
