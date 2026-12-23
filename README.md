@@ -383,18 +383,18 @@ confirmations, and portal windows, such as the file chooser.
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
-keys and offers three switches,
-all on to start with. It sits in the middle of the screen, at 80% of a
+keys and asks three questions,
+all answered YES to start with. It sits in the middle of the screen, at 80% of a
 window alone in Stage:
 
-- **Set a layout on each of workspaces 1 to 5**: the empty ones get Float,
-  Master, Scroll, Stage and Tile, in alphabetical order. A workspace with
+- **Default Layouts: Set workspaces 1 → Float, 2 → Master, 3 → Scroll,
+  4 → Stage and 5 → Tile?** Only the empty ones change: a workspace with
   windows keeps its layout, and a notification says which ones.
-- **Window buttons** (`window_buttons`).
-- **Better Layouts Widget**: on means have the optional bar widget. When it
-  isn't installed, **Apply Changes** opens a terminal on
-  `omarchy plugin add … --enable`, which asks which bar section it goes in;
-  when it is and you switch it off, it opens one on
+- **Hover Buttons?** The buttons on tiled windows (`window_buttons`).
+- **Install Better Layouts Widget on the bar?** (or **Keep…?** once it is
+  there). YES installs the optional widget: **Apply Changes** opens a
+  terminal on `omarchy plugin add … --enable`, which asks which bar section
+  it goes in. NO on an installed widget opens one on
   `omarchy plugin remove hamilton-jr.better-layouts-widget`, which asks
   before removing it. Better Layouts itself stays.
 

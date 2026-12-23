@@ -396,14 +396,27 @@ Item {
                     }
                 }
 
+                // One question a row, answered YES or NO. All three share the
+                // size the longest one needs to fit on its line.
                 Column {
+                    id: questions
                     width: parent.width
                     spacing: Style.space(6)
 
+                    readonly property real labelSize: Math.min(Style.font.subtitle, Math.floor(Style.font.subtitle * firstQuestion.textRoom / Math.max(1, longestQuestion.advanceWidth) * 2) / 2)
+
+                    TextMetrics {
+                        id: longestQuestion
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.subtitle
+                        text: firstQuestion.label
+                    }
+
                     WelcomeToggle {
+                        id: firstQuestion
                         width: parent.width
-                        label: "Set a layout on each of workspaces 1 to 5"
-                        description: "Float, Master, Scroll, Stage and Tile"
+                        labelSize: questions.labelSize
+                        label: "Default Layouts: Set workspaces 1 \u2192 Float, 2 \u2192 Master, 3 \u2192 Scroll, 4 \u2192 Stage and 5 \u2192 Tile?"
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         onClicked: {
@@ -417,8 +430,8 @@ Item {
                     }
                     WelcomeToggle {
                         width: parent.width
-                        label: "Window buttons"
-                        description: "On hover, in the top-right corner of tiled windows"
+                        labelSize: questions.labelSize
+                        label: "Hover Buttons?"
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         onClicked: {
@@ -432,9 +445,9 @@ Item {
                     }
                     WelcomeToggle {
                         width: parent.width
-                        label: "Better Layouts Widget"
-                        // What Apply Changes will do with it, if anything.
-                        description: "A layout button on the bar" + (welcome.widgetInstalled ? (welcome.widgetOn ? ". Installed" : ". Uninstalled when applied") : (welcome.widgetOn ? ". Installed when applied" : ""))
+                        labelSize: questions.labelSize
+                        // Installed already, NO uninstalls it.
+                        label: welcome.widgetInstalled ? "Keep Better Layouts Widget on the bar?" : "Install Better Layouts Widget on the bar?"
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {

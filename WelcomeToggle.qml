@@ -3,17 +3,17 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// A switch row for the welcome card (Welcome.qml): the look of Omarchy's
-// Toggle (qs.Ui), with the title and description centred on the row. The
-// switch sits on the right, and as much room is kept free on the left, so
-// the text is centred on the card like the title above it. On or off shows
-// three ways: the switch filled with the accent colour (or only outlined),
-// the word ON or OFF beside it, and the row's text bright or dimmed.
+// A question row for the welcome card (Welcome.qml): the look of Omarchy's
+// Toggle (qs.Ui), a one-line question centred in the room left of the
+// answer, and the answer on the right, three ways at once: the switch
+// filled with the accent colour (or only outlined), YES or NO beside it, and
+// the question bright or dimmed. labelSize lets the card give every row the
+// size its longest question needs; textRoom is the room a question has.
 BorderSurface {
   id: root
 
   property string label: ""
-  property string description: ""
+  property real labelSize: Style.font.subtitle
   property bool checked: false
   property bool hasCursor: false
   property bool rounded: Style.cornerRadius > 0
@@ -27,8 +27,9 @@ BorderSurface {
   readonly property real _side: stateLabel.width + track.width + Style.space(10) + Style.spacing.rowPaddingX * 2
   readonly property color _dim: Qt.darker(foreground, 1.5)
   readonly property color _dimmer: Qt.darker(foreground, 2.2)
+  readonly property real textRoom: width - borderLeft - borderRight - Style.spacing.rowPaddingX - _side
 
-  implicitHeight: Math.max(54, content.implicitHeight + Style.spacing.huge)
+  implicitHeight: Math.max(46, content.implicitHeight + Style.spacing.huge)
   implicitWidth: Style.space(240)
   radius: Style.cornerRadius
   color: Style.controlFill(false, _hot, foreground, accent)
@@ -36,41 +37,29 @@ BorderSurface {
 
   Behavior on color { ColorAnimation { duration: Style.duration(100) } }
 
-  Column {
+  Item {
     id: content
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.leftMargin: root.borderLeft + root._side
+    anchors.leftMargin: root.borderLeft + Style.spacing.rowPaddingX
     anchors.rightMargin: root.borderRight + root._side
     anchors.verticalCenter: parent.verticalCenter
-    spacing: Style.spacing.xs
+    implicitHeight: question.implicitHeight
 
     Text {
+      id: question
+      width: parent.width
       textFormat: Text.PlainText
       text: root.label
       color: root.checked ? root.foreground : root._dim
       font.family: Style.font.family
-      font.pixelSize: Style.font.subtitle
-      font.bold: true
+      font.pixelSize: root.labelSize
       elide: Text.ElideRight
       horizontalAlignment: Text.AlignHCenter
-      width: parent.width
-    }
-
-    Text {
-      textFormat: Text.PlainText
-      visible: root.description !== ""
-      text: root.description
-      color: root.checked ? root._dim : root._dimmer
-      font.family: Style.font.family
-      font.pixelSize: Style.font.caption
-      wrapMode: Text.WordWrap
-      horizontalAlignment: Text.AlignHCenter
-      width: parent.width
     }
   }
 
-  // ON or OFF, in the accent colour when on.
+  // YES or NO, in the accent colour for YES.
   Text {
     id: stateLabel
     anchors.right: track.left
@@ -79,14 +68,14 @@ BorderSurface {
     width: offMetrics.advanceWidth > onMetrics.advanceWidth ? Math.ceil(offMetrics.advanceWidth) : Math.ceil(onMetrics.advanceWidth)
     horizontalAlignment: Text.AlignRight
     textFormat: Text.PlainText
-    text: root.checked ? "ON" : "OFF"
+    text: root.checked ? "YES" : "NO"
     color: root.checked ? root.accent : root._dimmer
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     font.bold: true
   }
-  TextMetrics { id: onMetrics; font: stateLabel.font; text: "ON" }
-  TextMetrics { id: offMetrics; font: stateLabel.font; text: "OFF" }
+  TextMetrics { id: onMetrics; font: stateLabel.font; text: "YES" }
+  TextMetrics { id: offMetrics; font: stateLabel.font; text: "NO" }
 
   // The switch, drawn here: filled with the accent and the knob on the
   // right when on; only outlined, knob on the left, when off. The row owns
