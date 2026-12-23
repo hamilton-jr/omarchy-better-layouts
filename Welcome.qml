@@ -374,7 +374,7 @@ Item {
                     width: parent.width
                     spacing: Style.space(6)
 
-                    Toggle {
+                    WelcomeToggle {
                         width: parent.width
                         label: "A layout for each workspace"
                         description: "Empty workspaces 1 to 5 get Float, Master, Scroll, Stage and Tile. Workspaces with windows keep theirs."
@@ -389,7 +389,7 @@ Item {
                                 welcome.cursor = 0;
                         }
                     }
-                    Toggle {
+                    WelcomeToggle {
                         width: parent.width
                         label: "Window buttons"
                         description: "Minimize, maximize, float, close and move, on hover in the top-right corner of tiled windows."
@@ -404,7 +404,7 @@ Item {
                                 welcome.cursor = 1;
                         }
                     }
-                    Toggle {
+                    WelcomeToggle {
                         width: parent.width
                         label: "A window alone takes the main spot"
                         description: "In Stage the middle, in Master the left side, instead of the whole screen."
