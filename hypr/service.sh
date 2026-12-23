@@ -9,7 +9,8 @@
 # loads it again after each reload, with a short flash on Stage workspaces.
 #
 # Usage: service.sh start   add the preload line, build/load the thumbnails
-#                           plugin, load Better Layouts
+#                           plugin, load Better Layouts; the first time,
+#                           ask about a layout per workspace (first-run.sh)
 #        service.sh load    load Better Layouts (after a config reload)
 #        service.sh stop    the shell let go of the service: when the plugin
 #                           was disabled or removed, take the preload line out;
@@ -131,6 +132,8 @@ case "${1:-start}" in
   start)
     add_preload
     load_stage # usable right away; the build can take a while
+    # The first time only: ask whether workspaces 1-5 get a layout each.
+    setsid -f "$DIR/../scripts/first-run.sh" </dev/null >/dev/null 2>&1
     build_thumbs
     # Loading a plugin re-runs the config (fresh Lua state), so load stage
     # again afterwards. Already loaded, it's a no-op.

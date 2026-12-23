@@ -379,6 +379,13 @@ confirmations, and portal windows, such as the file chooser.
 
 ## Workspace layouts from a terminal
 
+The first time Better Layouts starts, right after you install and enable it,
+an Omarchy menu asks once whether workspaces 1 to 5 should get a layout each:
+Float, Master, Scroll, Stage and Tile, in alphabetical order. Only empty
+workspaces change; a workspace with windows keeps its layout, and a
+notification says which ones. Whatever you answer (or if you close the menu),
+it isn't asked again. To see it again, run `scripts/first-run.sh --again`.
+
 Each workspace keeps the layout you give it, across restarts; the others
 follow Omarchy's default layout (Tile, unless you changed it under
 Appearance > Workspace Layout, which offers Tile, Float and Scroll only).
@@ -389,6 +396,7 @@ cd ~/.config/omarchy/plugins/hamilton-jr.better-layouts
 scripts/layout-defaults.sh                  # each workspace's layout
 scripts/layout-defaults.sh alphabetical     # 1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
 scripts/layout-defaults.sh 3 scroll 4 stage # just the workspaces given
+scripts/layout-defaults.sh --empty-only alphabetical  # leave busy workspaces alone
 ```
 
 An empty workspace only gets its saved layout changed. A workspace with

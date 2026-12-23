@@ -6,11 +6,13 @@
 #   layout-defaults.sh                  show each workspace's saved layout
 #   layout-defaults.sh alphabetical     1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
 #   layout-defaults.sh 3 scroll 4 stage set the layouts of the workspaces given
+#   layout-defaults.sh --empty-only ...  leave workspaces with windows as they are
 #
 # An empty workspace only has its saved layout rewritten. A workspace with
 # windows (minimized ones included) is visited and changed the way SUPER + L
 # changes it, so its windows move once; then the workspace you were on comes
-# back.
+# back. With --empty-only it is skipped instead (the first-run question,
+# scripts/first-run.sh, asks for that).
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -24,6 +26,7 @@ usage() {
 Usage: layout-defaults.sh                     show each workspace's saved layout
        layout-defaults.sh alphabetical        1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
        layout-defaults.sh <ws> <layout> ...   e.g. 3 scroll 4 stage
+       layout-defaults.sh --empty-only ...    leave workspaces with windows as they are
 Layouts: tile, float, scroll, stage, master
 EOF
   exit 1
@@ -114,6 +117,12 @@ focus_workspace() {
 # Read the requests: pairs of workspace and layout.
 declare -a order=()
 declare -A want=()
+empty_only=false
+if [[ ${1:-} == --empty-only ]]; then
+  empty_only=true
+  shift
+  (( $# )) || usage
+fi
 case "${1:-}" in
   "") show; exit 0 ;;
   -h | --help) usage ;;
@@ -137,7 +146,11 @@ declare -a visit=()
 wrote=false
 for ws in "${order[@]}"; do
   if [[ $busy == *" $ws "* ]]; then
-    visit+=("$ws")
+    if $empty_only; then
+      echo "Workspace $ws has windows: left as it is" >&2
+    else
+      visit+=("$ws")
+    fi
   else
     write_saved "$ws" "${want[$ws]}"
     wrote=true
