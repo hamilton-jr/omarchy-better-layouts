@@ -14,6 +14,10 @@ BorderSurface {
 
   property string label: ""
   property real labelSize: Style.font.subtitle
+  // More about the question, shown while the mouse rests on the row.
+  property string hint: ""
+  // The scale the card draws the row at, so the hint matches it.
+  property real hintScale: 1
   property bool checked: false
   property bool hasCursor: false
   property bool rounded: Style.cornerRadius > 0
@@ -114,6 +118,19 @@ BorderSurface {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: root.clicked()
+  }
+
+  PanelToolTip {
+    visible: root.hint !== "" && mouse.containsMouse
+    text: root.hint
+    fontSize: Style.font.bodySmall * root.hintScale
+    // The tooltip is drawn unscaled, its place in the row's (scaled) units.
+    width: Math.min(implicitWidth, root.width * 0.8 * root.hintScale)
+    // Solid, so the row under it doesn't show through.
+    panelBackground: Commons.Color.popups.background
+    panelBorder: root.accent
+    x: Math.round((root.width - width / root.hintScale) / 2)
+    y: root.height + Style.space(4)
   }
 
   HoverHandler {

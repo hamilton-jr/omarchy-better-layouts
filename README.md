@@ -388,9 +388,10 @@ experience. These are our recommended configs:"),
 all answered YES to start with. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
-- **Default Layouts: Set workspaces 1 → Float, 2 → Master, 3 → Scroll,
-  4 → Stage and 5 → Tile?** Only the empty ones change: a workspace with
-  windows keeps its layout, and a notification says which ones.
+- **Set Default Layouts?** (the mouse resting on it explains): workspaces
+  1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
+  ones change: a workspace with windows keeps its layout, and a notification
+  says which ones.
 - **Hover Buttons?** The buttons on tiled windows (`window_buttons`).
 - **Install Better Layouts Widget?** on the welcome card (it never
   uninstalls); on the settings card **Install Better Layouts Widget on the

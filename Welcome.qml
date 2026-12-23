@@ -431,7 +431,9 @@ Item {
                         id: firstQuestion
                         width: parent.width
                         labelSize: questions.labelSize
-                        label: "Default Layouts: Set workspaces 1 \u2192 Float, 2 \u2192 Master, 3 \u2192 Scroll, 4 \u2192 Stage and 5 \u2192 Tile?"
+                        label: "Set Default Layouts?"
+                        hintScale: body.zoom
+                        hint: "Workspaces 1 \u2192 Float, 2 \u2192 Master, 3 \u2192 Scroll, 4 \u2192 Stage and 5 \u2192 Tile. Only empty workspaces change: one with windows keeps its layout."
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         onClicked: {
