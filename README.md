@@ -384,8 +384,8 @@ confirmations, and portal windows, such as the file chooser.
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, thanks you, lists
 the main keys, and offers three switches,
-all on to start with. It takes the place of a window alone in Stage, the
-middle of the screen:
+all on to start with. It sits in the middle of the screen, at 80% of a
+window alone in Stage:
 
 - **A layout for each workspace**: the empty workspaces 1 to 5 get Float,
   Master, Scroll, Stage and Tile, in alphabetical order. A workspace with

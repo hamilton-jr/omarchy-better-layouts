@@ -268,11 +268,14 @@ Item {
 
         BorderSurface {
             id: card
+            // A lone Stage window's place, taken down to `size` around its
+            // centre, content and all (the user chose 80%).
             readonly property var box: welcome.stageBox(panel.width, panel.height)
-            x: box.x
-            y: box.y
-            width: box.w
-            height: box.h
+            readonly property real size: 0.8
+            x: Math.round(box.x + box.w * (1 - size) / 2)
+            y: Math.round(box.y + box.h * (1 - size) / 2)
+            width: Math.round(box.w * size)
+            height: Math.round(box.h * size)
             radius: Style.cornerRadius
             color: Commons.Color.popups.background
             borderSpec: Border.flat(Commons.Color.popups.border, Style.normalBorderWidth)
@@ -332,7 +335,8 @@ Item {
                 // fill Stage's middle: text, switches and button alike.
                 readonly property real baseWidth: Style.space(620)
                 readonly property real room: Style.space(48)
-                readonly property real zoom: Math.max(1, Math.min(2.2, (card.width - 2 * room) / baseWidth, (card.height - 2 * room) / Math.max(1, implicitHeight)))
+                // Fitted to the full Stage place, then taken down with the card.
+                readonly property real zoom: card.size * Math.max(1, Math.min(2.2, (card.box.w - 2 * room) / baseWidth, (card.box.h - 2 * room) / Math.max(1, implicitHeight)))
                 width: baseWidth
                 anchors.centerIn: parent
                 scale: zoom
