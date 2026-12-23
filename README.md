@@ -387,7 +387,7 @@ the main keys, and offers three switches,
 all on to start with. It sits in the middle of the screen, at 80% of a
 window alone in Stage:
 
-- **A layout for each workspace**: the empty workspaces 1 to 5 get Float,
+- **Set a layout on each of workspaces 1 to 5**: the empty ones get Float,
   Master, Scroll, Stage and Tile, in alphabetical order. A workspace with
   windows keeps its layout, and a notification says which ones.
 - **Window buttons** (`window_buttons`).

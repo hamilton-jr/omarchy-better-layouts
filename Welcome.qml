@@ -377,6 +377,18 @@ Item {
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
                     }
+                    // What the card is: the choices below are applied by Done.
+                    Text {
+                        textFormat: Text.PlainText
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        topPadding: Style.space(4)
+                        text: "Settings"
+                        color: welcome.foreground
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.title
+                        font.bold: true
+                    }
                 }
 
                 Column {
@@ -385,8 +397,8 @@ Item {
 
                     WelcomeToggle {
                         width: parent.width
-                        label: "A layout for each workspace"
-                        description: "Empty workspaces 1 to 5 get Float, Master, Scroll, Stage and Tile. Workspaces with windows keep theirs."
+                        label: "Set a layout on each of workspaces 1 to 5"
+                        description: "Float, Master, Scroll, Stage and Tile"
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         onClicked: {
@@ -401,7 +413,7 @@ Item {
                     WelcomeToggle {
                         width: parent.width
                         label: "Window buttons"
-                        description: "Minimize, maximize, float, close and move, on hover in the top-right corner of tiled windows."
+                        description: "On hover, in the top-right corner of tiled windows"
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         onClicked: {
@@ -416,7 +428,7 @@ Item {
                     WelcomeToggle {
                         width: parent.width
                         label: "A window alone takes the main spot"
-                        description: "In Stage the middle, in Master the left side, instead of the whole screen."
+                        description: "In Stage and Master, not the whole screen"
                         checked: welcome.aloneOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {
