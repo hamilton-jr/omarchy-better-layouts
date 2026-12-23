@@ -23,7 +23,9 @@
 //     draws it scaled down at the size it had, like a thumbnail, instead of
 //     letting the app lay itself out again for the drag's smaller box,
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
-//     layout, which widens or narrows the middle column (Better Layouts).
+//     layout, which widens or narrows the middle column (Better Layouts),
+//   - begins that same drag for the window buttons' move button
+//     (hl.plugin.stagethumbs.move), ending it when the left button is let go.
 //
 // The thumbnails only act on tiled, non-fullscreen windows on a workspace
 // whose layout is lua:stage, so a window moved elsewhere goes back to normal
@@ -858,6 +860,57 @@ static int luaDragging(lua_State* L) {
     return 1;
 }
 
+// --- the window buttons' move button ---------------------------------------
+
+// Better Layouts' window buttons are a shell surface, which can't move a
+// window itself. Pressing their move button calls move(address), which begins
+// the same drag as SUPER + drag, so all of the above applies; the release of
+// the left button, seen here before the shell gets it, ends it. The press went
+// to the shell, so the button's state is followed here too: a press already
+// let go when the call comes gets no drag, which would never end.
+static bool                g_leftDown   = false;
+static bool                g_buttonDrag = false;
+static CHyprSignalListener g_buttonListener;
+
+static void endButtonDrag() {
+    if (!g_buttonDrag)
+        return;
+    g_buttonDrag = false;
+    if (g_layoutManager->dragController()->target())
+        g_layoutManager->endDragTarget();
+}
+
+static void onMouseButton(const IPointer::SButtonEvent& e) {
+    if (e.button != BTN_LEFT)
+        return;
+    g_leftDown = e.state == WL_POINTER_BUTTON_STATE_PRESSED;
+    if (!g_leftDown)
+        endButtonDrag();
+}
+
+// move(address): drag this tiled window as SUPER + drag does, until the left
+// button is let go. True when the drag began.
+static int luaMove(lua_State* L) {
+    const auto addr = addressArg(L, 1);
+    PHLWINDOW  window;
+    for (const auto& w : Desktop::viewState()->windows()) {
+        if (reinterpret_cast<uintptr_t>(w.get()) == addr) {
+            window = w;
+            break;
+        }
+    }
+    bool began = false;
+    if (window && Desktop::View::validMapped(window) && !window->isFloating() && !Fullscreen::controller()->isFullscreen(window) && window->layoutTarget() && g_leftDown &&
+        !g_buttonDrag && !g_layoutManager->dragController()->target()) {
+        g_layoutManager->beginDragTarget(window->layoutTarget(), MBIND_MOVE);
+        // Hyprland refuses some (a window that isn't mapped, no workspace)
+        began        = !!g_layoutManager->dragController()->target();
+        g_buttonDrag = began;
+    }
+    lua_pushboolean(L, began);
+    return 1;
+}
+
 // --- plugin lifecycle ------------------------------------------------------
 
 static void* find(const std::string& name, const std::string& demangled) {
@@ -948,6 +1001,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "loaded", luaLoaded);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "watch_alt", luaWatchAlt);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dragging", luaDragging);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "move", luaMove);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
     // a window closed while dragged: don't leave its placeholder behind
@@ -957,11 +1011,14 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     });
     // Every drag ends here, also one Hyprland refuses as it starts.
     g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] { clearDragTag(); });
+    g_buttonListener    = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo&) { onMouseButton(e); });
 
-    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.6"};
+    return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.7"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    g_buttonListener.reset();
+    endButtonDrag(); // while the hooks are still in
     dropPlaceholder();
     g_keyListener.reset();
     g_closeListener.reset();
@@ -980,6 +1037,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

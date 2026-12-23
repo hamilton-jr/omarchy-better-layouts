@@ -22,8 +22,8 @@ floating and scrolling).
 - **Open behind**: on a workspace of your choice, new windows open behind the
   one you're in instead of taking its place.
 - **Window buttons**: outside Float, every tiled window gets the buttons of
-  Float's title bars (minimize, maximize, float, close), on hover in its
-  top-right corner.
+  Float's title bars (minimize, maximize, float, close), and one to move it
+  by mouse alone, on hover in its top-right corner.
 - **Floating comes loose in the middle**: outside Float, `SUPER + T` (or the
   float button) floats a tiled window where Float opens a new one, at its
   size.
@@ -125,8 +125,9 @@ middle window's width, are kept across logins too.
 
 ### Dragging in Tile, Master and Scroll
 
-While you `SUPER` + drag a tiled window, its place stays empty and nothing
-else moves. Hyprland lets the window float for the drag, at another size,
+While you `SUPER` + drag a tiled window (or drag it by the
+[window buttons](#window-buttons)' move button, without the key), its place
+stays empty and nothing else moves. Hyprland lets the window float for the drag, at another size,
 but it looks just as it did: its app keeps the size it had and is drawn to
 fit the drag's box, as Stage's thumbnails are, so it doesn't lay itself out
 again, and it gets no title bar (in every layout, Stage too). Where you drop
@@ -275,17 +276,19 @@ of Hyprland while a badge is due.
 Omarchy gives every floating window a title bar with four buttons; tiled
 windows get none. So Better Layouts gives tiled windows the same buttons, on
 hover: move the pointer to a window's top-right corner and a small bar opens
-there, leftwards, with the title bar's buttons, size and theme colours. It
+there, leftwards, with the title bar's buttons, size and theme colours, and
+a move button first, since a tiled window has no title bar to drag it by. It
 closes again when the pointer leaves it.
 
 | Button | Does |
 |---|---|
+| `✥` move | Press it and drag: the window moves as with `SUPER` + drag ([Dragging in Tile, Master and Scroll](#dragging-in-tile-master-and-scroll), and Stage's three drop areas), so its place stays empty and each layout's drop rules apply, until you let go of the button. It stays tiled. It sits a little apart from the others, on the left |
 | `−` minimize | Lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then |
 | `□` maximize | Moves the window to the layout's [main spot](#the-layouts) and focuses it: Tile's biggest window, Scroll's last column (out of its column, alone), Stage's middle (a thumbnail swaps with the middle window), Master's master (it swaps with the master). On the window already there, it focuses it, lets it float [as the float button does](#floating-a-window-outside-float), then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it back into the main spot |
 | `⧉` float | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back |
 | `×` close | Closes it |
 
-- Only maximize focuses the window. A Stage thumbnail gets minimize,
+- Only maximize focuses the window. A Stage thumbnail gets move, minimize,
   maximize (it comes to the middle, as with a right click) and close.
 - **In the app's way?** A right click, or the wheel turned either way, on
   the bar puts it away and leaves the corner to the app, until you focus
@@ -553,7 +556,7 @@ a script that is gone, so run
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/float.lua` | `SUPER + T`, the float button, the maximize button and key, and a maximized window tiled again (to the main spot): a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), and passes resize drags to Stage |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window buttons' move button, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the widget's menu, or Omarchy's menu when the widget is not in view |
@@ -626,8 +629,9 @@ And these, which Stage has nothing like:
 - Keys to close, minimize or bring back the workspace's other windows
   (`SUPER + DELETE`, `SUPER + PAGE_DOWN`, `SUPER + PAGE_UP`).
 - [Open behind](#open-behind) (`SUPER + END`), per workspace.
-- [Window buttons](#window-buttons) on tiled windows: minimize, maximize,
-  float and close, on hover.
+- [Window buttons](#window-buttons) on tiled windows: move, minimize,
+  maximize, float and close, on hover. Move drags the window as `SUPER` +
+  drag does, by mouse alone.
 - `SUPER + T` and the float button let a window loose in the middle, at
   Float's size ([Floating a window outside Float](#floating-a-window-outside-float));
   minimize from the window buttons lets it loose first, and so does

@@ -14,6 +14,10 @@ import qs.Commons as Commons
 // The pointer leaving it closes it again, so only the 30 x 30 corner is ever
 // in the way of the app while nothing is shown.
 //
+//   move      press and drag: moves the window as SUPER + drag does (its
+//             place stays empty, each layout's drop rules), through the
+//             thumbnails plugin (hl.plugin.stagethumbs.move), until the
+//             left button is let go; set a little apart from the others
 //   minimize  comes loose, then to the dock (Omarchy's minimize), so it
 //             waits as a tab on the shelf of minimized loose windows
 //   maximize  takes its layout's main spot (Tile's biggest window, Scroll's
@@ -25,8 +29,9 @@ import qs.Commons as Commons
 //             bar, whose tile button brings it back
 //   close     close it
 //
-// Only maximize focuses the window. A Stage thumbnail gets minimize, maximize
-// (it takes the middle, as with a right click) and close, but not float.
+// Only maximize focuses the window. A Stage thumbnail gets move, minimize,
+// maximize (it takes the middle, as with a right click) and close, but not
+// float.
 //
 // A right click or the wheel turned (either way) on the bar puts it away and
 // leaves the corner to the app until the focus moves to another window. The
@@ -48,6 +53,7 @@ Item {
     readonly property int buttonSize: 20
     readonly property int buttonGap: 8
     readonly property int barPadding: 10
+    readonly property int moveGap: 8 // more room after the move button
     readonly property int corner: barHeight // the square that opens the bar
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
@@ -159,6 +165,14 @@ Item {
         return "address:0x" + String(toplevel.address).replace(/^0x/, "");
     }
 
+    // The move button, pressed: the thumbnails plugin drags the window until
+    // the left button is let go (a press already let go gets nothing).
+    function move(toplevel) {
+        Quickshell.execDetached(["hyprctl", "eval",
+            "if hl.plugin and hl.plugin.stagethumbs and hl.plugin.stagethumbs.move then hl.plugin.stagethumbs.move(\"0x"
+            + String(toplevel.address).replace(/^0x/, "") + "\") end"]);
+    }
+
     function run(action, toplevel) {
         var address = "0x" + String(toplevel.address).replace(/^0x/, "");
         if (action === "close")
@@ -246,10 +260,10 @@ Item {
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
-            // Left to right, as on Float's title bar (close at the end).
-            readonly property var actions: thumb ? ["minimize", "maximize", "close"]
-                : ["minimize", "maximize", "float", "close"]
-            readonly property int openWidth: buttons.barWidth(actions.length)
+            // Left to right: move, then as on Float's title bar (close at the end).
+            readonly property var actions: thumb ? ["move", "minimize", "maximize", "close"]
+                : ["move", "minimize", "maximize", "float", "close"]
+            readonly property int openWidth: buttons.barWidth(actions.length) + buttons.moveGap
 
             property bool open: false
             // Put away (right click, wheel) until the focus moves on.
@@ -379,40 +393,58 @@ Item {
                     Repeater {
                         model: bar.actions
 
-                        Rectangle {
-                            id: button
+                        // The move button's slot is wider, for the room after it.
+                        Item {
+                            id: slot
                             required property string modelData
-                            width: buttons.buttonSize
+                            readonly property bool mover: modelData === "move"
+                            width: buttons.buttonSize + (mover ? buttons.moveGap : 0)
                             height: buttons.buttonSize
-                            color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : "transparent"
 
-                            MouseArea {
-                                id: press
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                // Acts on release over the button, like the title bar's;
-                                // a right click puts the bar away instead.
-                                onClicked: function (mouse) {
-                                    if (mouse.button === Qt.RightButton) {
-                                        bar.dismiss();
-                                        return;
+                            Rectangle {
+                                id: button
+                                width: buttons.buttonSize
+                                height: buttons.buttonSize
+                                color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : "transparent"
+
+                                MouseArea {
+                                    id: press
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: slot.mover ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.PointingHandCursor
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    // Move acts on the press: the drag goes on while the
+                                    // button is held, and the bar steps out of its way.
+                                    onPressed: function (mouse) {
+                                        if (!slot.mover || mouse.button !== Qt.LeftButton)
+                                            return;
+                                        bar.open = false;
+                                        buttons.move(bar.modelData);
                                     }
-                                    bar.open = false;
-                                    buttons.run(button.modelData, bar.modelData);
+                                    // The others act on release over the button, like the
+                                    // title bar's; a right click puts the bar away instead.
+                                    onClicked: function (mouse) {
+                                        if (mouse.button === Qt.RightButton) {
+                                            bar.dismiss();
+                                            return;
+                                        }
+                                        if (slot.mover)
+                                            return;
+                                        bar.open = false;
+                                        buttons.run(slot.modelData, bar.modelData);
+                                    }
+                                    onWheel: function (wheel) {
+                                        if (wheel.angleDelta.y !== 0)
+                                            bar.dismiss();
+                                    }
                                 }
-                                onWheel: function (wheel) {
-                                    if (wheel.angleDelta.y !== 0)
-                                        bar.dismiss();
-                                }
-                            }
 
-                            WindowButtonIcon {
-                                anchors.centerIn: parent
-                                kind: button.modelData
-                                color: buttons.iconColor
-                                background: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
+                                WindowButtonIcon {
+                                    anchors.centerIn: parent
+                                    kind: slot.modelData
+                                    color: buttons.iconColor
+                                    background: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
+                                }
                             }
                         }
                     }
