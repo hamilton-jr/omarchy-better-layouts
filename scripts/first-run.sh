@@ -47,9 +47,11 @@ fi
 # Let the shell finish starting (at login) before its menu is asked for.
 [[ ${1:-} == --again ]] || sleep 3
 
+# Omarchy's menu is 300 wide by default, too narrow for the subtexts.
 choice=$(omarchy-menu-select "$title" \
   $'\t'"$yes"$'\t'"$yes_sub" \
-  $'\t'"$no"$'\t'"$no_sub") || choice=""
+  $'\t'"$no"$'\t'"$no_sub" \
+  -- --width 600) || choice=""
 date '+%F %T' >"$marker"
 
 [[ ${choice%%$'\t'*} == "$yes" ]] || exit 0
