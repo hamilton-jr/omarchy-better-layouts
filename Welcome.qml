@@ -17,6 +17,8 @@ import qs.Ui
 //
 //   omarchy-shell hamilton-jr.better-layouts setup
 //
+// and to see the welcome card again: ... hamilton-jr.better-layouts welcome
+//
 // Keys: Up/Down (or Tab, j/k) move between the rows and Apply Changes, Space flips the
 // row under the cursor, Enter is Apply Changes, Esc (or a click beside the card)
 // closes.
@@ -171,6 +173,11 @@ Item {
         target: "hamilton-jr.better-layouts"
         function setup(): void {
             welcome.open(false);
+        }
+        // The welcome card as a first start shows it, to look at it again.
+        // Done applies the answers, as it does then.
+        function welcome(): void {
+            welcome.open(true);
         }
         function close(): void {
             if (welcome.shown)

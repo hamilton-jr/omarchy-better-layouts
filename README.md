@@ -414,6 +414,12 @@ card, headed Settings, with **Apply Changes** where the welcome card has
 omarchy-shell hamilton-jr.better-layouts setup
 ```
 
+To see the welcome card again (its **Done** applies the answers too):
+
+```bash
+omarchy-shell hamilton-jr.better-layouts welcome
+```
+
 The layouts are also set from a terminal:
 
 ```bash
