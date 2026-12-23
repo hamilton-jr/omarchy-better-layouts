@@ -24,25 +24,13 @@ exec 9>"$state_dir/first-run.lock"
 flock -n 9 || exit 0
 [[ ${1:-} == --again ]] || [[ ! -e $marker ]] || exit 0
 
-# Omarchy's display language picks the text: Portuguese or English.
-language=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/language" 2>/dev/null || true)
-if [[ $language == pt* ]]; then
-  title="Better Layouts: um layout para cada espaço?"
-  yes="Dar um layout a cada espaço"
-  yes_sub="Espaços vazios de 1 a 5: Float, Master, Scroll, Stage, Tile"
-  no="Manter meus layouts"
-  no_sub="Quando quiser: scripts/layout-defaults.sh alphabetical"
-  done_msg="Espaços vazios de 1 a 5: Float, Master, Scroll, Stage, Tile."
-  kept_msg="Com janelas, ficaram como estavam:"
-else
-  title="Better Layouts: a layout for each workspace?"
-  yes="Give each workspace a layout"
-  yes_sub="Empty workspaces 1 to 5: Float, Master, Scroll, Stage, Tile"
-  no="Keep my layouts"
-  no_sub="Any time later: scripts/layout-defaults.sh alphabetical"
-  done_msg="Empty workspaces 1 to 5: Float, Master, Scroll, Stage, Tile."
-  kept_msg="With windows, left as they were:"
-fi
+title="Better Layouts: a layout for each workspace?"
+yes="Give each workspace a layout"
+yes_sub="Empty workspaces 1 to 5: Float, Master, Scroll, Stage, Tile"
+no="Keep my layouts"
+no_sub="Any time later: scripts/layout-defaults.sh alphabetical"
+done_msg="Empty workspaces 1 to 5: Float, Master, Scroll, Stage, Tile."
+kept_msg="With windows, left as they were:"
 
 # Let the shell finish starting (at login) before its menu is asked for.
 [[ ${1:-} == --again ]] || sleep 3
