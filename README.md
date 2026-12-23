@@ -394,7 +394,8 @@ middle of the screen:
 - **A window alone takes the main spot** (`alone_on_main_spot`).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
-it), `Enter` or **Done** saves, `Esc` closes and changes nothing. The card
+it), `Enter` or **Done** saves, `Esc` or a click beside the card closes it and
+changes nothing. The card
 comes once, whatever you do with it. To open it again later, as a settings
 card:
 

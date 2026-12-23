@@ -10,14 +10,16 @@ import qs.Ui
 // The welcome card. The first time Better Layouts starts (right after it is
 // installed and enabled) it thanks the user, offers the plugin's choices as
 // switches, all on to start with, and lists the main keys. Done saves them
-// (scripts/setup-apply.sh); Esc closes it and changes nothing. It comes once:
+// (scripts/setup-apply.sh); Esc or a click beside it closes it and changes
+// nothing. It comes once:
 // a marker in ~/.local/state/hypr-stage says it was shown, whatever the
 // answer. To bring it back as the settings card:
 //
 //   omarchy-shell hamilton-jr.better-layouts setup
 //
 // Keys: Up/Down (or Tab, j/k) move between the rows and Done, Space flips the
-// row under the cursor, Enter is Done, Esc closes.
+// row under the cursor, Enter is Done, Esc (or a click beside the card)
+// closes.
 Item {
     id: welcome
 
@@ -258,10 +260,10 @@ Item {
             color: Util.alpha(Commons.Color.background, 0.7)
         }
 
-        // Clicks beside the card do nothing, so a stray one keeps it.
+        // A click beside the card closes it, as Esc does: nothing is saved.
         MouseArea {
             anchors.fill: parent
-            onClicked: keyCatcher.forceActiveFocus()
+            onClicked: welcome.dismiss()
         }
 
         BorderSurface {
@@ -510,7 +512,7 @@ Item {
                             width: parent.width
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter
-                            text: "Space switches, Enter saves, Esc closes."
+                            text: "Space switches, Enter saves, Esc or a click outside closes."
                             color: welcome.dim
                             font.family: Style.font.family
                             font.pixelSize: Style.font.caption
