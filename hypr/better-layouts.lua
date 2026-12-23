@@ -79,6 +79,36 @@ local function read_keys()
   return keys
 end
 
+-- true/false settings from the same file, such as "alone_on_main_spot": false.
+local function read_flag(name, default)
+  local file = io.open(os.getenv("HOME") .. "/.config/omarchy/" .. ID .. ".json", "r")
+  if not file then
+    return default
+  end
+  local text = file:read("a") or ""
+  file:close()
+  local value = text:match('"' .. name .. '"%s*:%s*(%a+)')
+  if value == "true" then
+    return true
+  elseif value == "false" then
+    return false
+  end
+  return default
+end
+
+M.settings = {
+  -- A window alone on a Stage or Master workspace sits on the main spot
+  -- (Stage's middle, Master's left), not across the whole screen, so the
+  -- next window doesn't make it jump.
+  alone_on_main_spot = read_flag("alone_on_main_spot", true),
+}
+
+-- Master: Hyprland's own option keeps a lone master at its width, on its side.
+-- Turned off, the plugin leaves Hyprland's setting as it was.
+if M.settings.alone_on_main_spot then
+  hl.config({ master = { always_keep_position = true } })
+end
+
 dofile(here .. "cursor.lua")
 dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")

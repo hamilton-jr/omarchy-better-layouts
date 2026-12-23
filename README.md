@@ -11,6 +11,9 @@ floating and scrolling).
 - **Stage**: the window you're working in sits alone in the middle of the
   screen. Every other window becomes a live thumbnail at the sides.
 - **Master**: one big window on the left, the others stacked beside it.
+- A window alone on a Stage or Master workspace sits on the **main spot**
+  (Stage's middle, Master's left side) instead of filling the screen, so
+  it doesn't move when the next window opens.
 - Every layout has a **main window**, and the window you're working in takes
   that spot when you change layout.
 - `SUPER + L` steps through all five layouts, and a menu key lists them.
@@ -378,9 +381,15 @@ confirmations, and portal windows, such as the file chooser.
 
 Better Layouts reads its settings from
 `~/.config/omarchy/hamilton-jr.better-layouts.json`. The file is optional:
-without it, the keys are the defaults below and the window buttons are on.
-After changing a key, run `hyprctl reload` to apply; `"window_buttons": false`
-(or `true`) applies at once. For example:
+without it, the keys are the defaults below, the window buttons are on and
+a window alone in Stage or Master sits on the main spot.
+After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
+`"window_buttons": false` (or `true`) applies at once.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `alone_on_main_spot` | `true` | A window alone on a Stage or Master workspace sits on the main spot: Stage's middle column, or Master's left side at the master's width (Hyprland's `master:always_keep_position`). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
+| `window_buttons` | `true` | The [window buttons](#window-buttons) on tiled windows | For example:
 
 ```json
 {
@@ -596,6 +605,8 @@ Better Layouts started from Stage v1.1.0 and adds:
   layout instead of jumping to Stage.
 - Hovering over or clicking a thumbnail focuses it, right-clicking swaps it
   into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
+- A window alone on a Stage workspace stays in the middle column instead of
+  filling the screen (setting `alone_on_main_spot`).
 - `SUPER + SHIFT + arrows` move the focused window in Stage, as they swap
   windows in Omarchy's other layouts.
 - `SUPER` + drag moves a window between Stage's three areas (middle, left

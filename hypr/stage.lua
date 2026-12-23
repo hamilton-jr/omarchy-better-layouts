@@ -525,6 +525,19 @@ hl.layout.register("stage", {
       return
     end
     local ws_id = windows[1] and windows[1].workspace.id
+    -- Changed from Stage: a window alone keeps to the middle column, as it
+    -- will when thumbnails join it, unless "alone_on_main_spot" is false.
+    local settings = _G.better_layouts and _G.better_layouts.settings
+    if #side == 0 and not (settings and settings.alone_on_main_spot == false) then
+      local side_w = side_geometry(area, ws_id)
+      local column = { x = area.x + side_w, y = area.y, w = area.w - 2 * side_w, h = area.h }
+      if ws_id then
+        middle_column[ws_id] = { x = column.x, w = column.w }
+      end
+      show_full(middle)
+      middle:place(column)
+      return
+    end
     if #side == 0 then
       if ws_id then
         middle_column[ws_id] = { x = area.x, w = area.w }
