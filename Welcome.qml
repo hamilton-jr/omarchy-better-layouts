@@ -495,10 +495,13 @@ Item {
                     width: parent.width
                     height: Math.max(doneButton.implicitHeight, Style.space(32))
 
+                    // Centred on the card like the title; as much room is
+                    // kept free on the left as Done takes on the right.
                     Column {
                         anchors.left: parent.left
-                        anchors.right: doneButton.left
-                        anchors.rightMargin: Style.space(12)
+                        anchors.right: parent.right
+                        anchors.leftMargin: doneButton.width + Style.space(12)
+                        anchors.rightMargin: doneButton.width + Style.space(12)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Style.space(2)
 
@@ -506,6 +509,7 @@ Item {
                             textFormat: Text.PlainText
                             width: parent.width
                             elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                             text: "Space switches, Enter saves, Esc closes."
                             color: welcome.dim
                             font.family: Style.font.family
@@ -515,6 +519,7 @@ Item {
                             textFormat: Text.PlainText
                             width: parent.width
                             elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                             text: "Back here later: omarchy-shell hamilton-jr.better-layouts setup"
                             color: welcome.dim
                             font.family: Style.font.family
