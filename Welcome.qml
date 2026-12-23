@@ -362,6 +362,7 @@ Item {
                         textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
                         text: welcome.firstRun ? "Thanks for installing! Everything is on: switch off what you don't want, then press Enter." : "Settings: switch what you want on or off, then press Enter."
                         color: welcome.dim
                         font.family: Style.font.family
