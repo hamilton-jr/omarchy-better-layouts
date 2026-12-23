@@ -340,13 +340,21 @@ Item {
                     width: parent.width
                     spacing: Style.space(4)
 
-                    Text {
-                        textFormat: Text.PlainText
-                        text: "Better Layouts"
-                        color: welcome.foreground
-                        font.family: Style.font.family
-                        font.pixelSize: Math.round(Style.font.title * 1.5)
-                        font.bold: true
+                    // The name in the Omarchy wordmark's letters, the
+                    // second line half its size (PixelTitle.qml).
+                    PixelTitle {
+                        text: "better layouts"
+                        cell: 4 // 147 cells: 588 of the 620 the card's content is laid out in
+                        color: welcome.accent
+                    }
+                    PixelTitle {
+                        text: "omarchy plugin"
+                        cell: 2
+                        color: welcome.accent
+                    }
+                    Item {
+                        width: 1
+                        height: Style.space(6)
                     }
                     Text {
                         textFormat: Text.PlainText

@@ -382,7 +382,8 @@ confirmations, and portal windows, such as the file chooser.
 ## Welcome card and workspace layouts
 
 The first time Better Layouts starts, right after you install and enable it,
-a welcome card thanks you, lists the main keys, and offers three switches,
+a welcome card, titled in the letters of the Omarchy logo, thanks you, lists
+the main keys, and offers three switches,
 all on to start with. It takes the place of a window alone in Stage, the
 middle of the screen:
 
