@@ -17,7 +17,7 @@ import qs.Ui
 //
 //   omarchy-shell hamilton-jr.better-layouts setup
 //
-// Keys: Up/Down (or Tab, j/k) move between the rows and Done, Space flips the
+// Keys: Up/Down (or Tab, j/k) move between the rows and Apply Changes, Space flips the
 // row under the cursor, Enter is Apply Changes, Esc (or a click beside the card)
 // closes.
 Item {
@@ -30,13 +30,13 @@ Item {
     // The choices while the card is open.
     property bool layouts: false
     property bool buttonsOn: true
-    // The optional bar widget, another plugin: on means have it. Done
+    // The optional bar widget, another plugin: on means have it. Apply Changes
     // installs it when it is missing and on, and uninstalls it when it is
     // there and off, each in a terminal (scripts/setup-apply.sh).
     property bool widgetOn: true
     property bool widgetInstalled: false
     readonly property string widgetId: "hamilton-jr.better-layouts-widget"
-    property int cursor: 0 // 0-2 the rows, 3 Done
+    property int cursor: 0 // 0-2 the rows, 3 Apply Changes
     readonly property int doneRow: 3
 
     property var keys: ({})
@@ -159,7 +159,7 @@ Item {
         welcome.shown = false;
     }
 
-    // Closed without Done: nothing changes, but the first-run card is still
+    // Closed without Apply Changes: nothing changes, but the first-run card is still
     // not shown again.
     function dismiss() {
         if (welcome.firstRun)
@@ -382,7 +382,7 @@ Item {
                         width: 1
                         height: Style.space(6)
                     }
-                    // What the card is: the choices below are applied by Done.
+                    // What the card is: the choices below are applied by Apply Changes.
                     Text {
                         textFormat: Text.PlainText
                         width: parent.width
