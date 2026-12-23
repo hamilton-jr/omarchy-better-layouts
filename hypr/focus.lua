@@ -7,6 +7,10 @@
 --    (scripts/quiet-toggle), through which every change into either goes,
 --    calls _G.better_layouts.promote() once the layout is on.
 --  * Switching to a Scroll or Tile workspace: focus goes to its main window.
+--  * The window buttons' maximize on a tiled window off the main spot
+--    (_G.better_layouts.to_main, any tiled layout): the window takes the main
+--    spot and the focus. In Scroll only that window goes, out of its column
+--    into a column of its own at the end.
 
 local WORKSPACE_CHANGE = 1 << 11 -- FOCUS_REASON_WORKSPACE_CHANGE
 
@@ -94,6 +98,98 @@ _G.better_layouts = _G.better_layouts or {}
 function _G.better_layouts.promote()
   scrolling_promote()
   dwindle_promote()
+end
+
+local function focus(w)
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+end
+
+-- Tile: the main spot is the biggest window's, the left one (then the top
+-- one) of two the same size. Of two windows, each holds one of the root's
+-- halves already, so swapsplit makes them change sides; of more, movetoroot
+-- gives the window a half of its own.
+local function dwindle_to_main(ws, w)
+  local b = biggest(ws)
+  if not b or b.address == w.address then
+    return false
+  end
+  focus(w)
+  hl.dispatch(hl.dsp.layout(#tiled(ws) == 2 and "swapsplit" or "movetoroot"))
+  return true
+end
+
+-- Scroll: alone in the last column, it is on the main spot already. Sharing a
+-- column, "promote" takes it out into a new column just right of that one;
+-- then swapcol moves that column right past every column that was to its
+-- right. Everything is counted before the focus, which scrolls the view.
+local function scrolling_to_main(ws, w)
+  local mine, right, last = 0, {}, column(w)
+  for _, o in ipairs(tiled(ws)) do
+    if column(o) == column(w) then
+      mine = mine + 1
+    elseif column(o) > column(w) then
+      right[column(o)] = true
+      last = math.max(last, column(o))
+    end
+  end
+  if last == column(w) and mine <= 1 then
+    return false
+  end
+  focus(w)
+  if mine > 1 then
+    hl.dispatch(hl.dsp.layout("promote"))
+  end
+  for _ in pairs(right) do
+    hl.dispatch(hl.dsp.layout("swapcol r"))
+  end
+  return true
+end
+
+-- Once the window is there, the cursor waits hidden (cursor.lua) over the
+-- middle of its new place, so it leaves the corner the button was in and
+-- comes back over the window it brought there. Hyprland gives the place
+-- where a move ends at once, animations or not. Stage lays out a moment
+-- later, but its middle window is centred on the monitor, so the monitor's
+-- middle is the middle window's.
+local function hide_cursor_over(w, ws)
+  local hide = _G.better_layouts.cursor
+  if not hide then
+    return
+  end
+  if ws.tiled_layout ~= "dwindle" and ws.tiled_layout ~= "scrolling" and ws.tiled_layout ~= "master" then
+    hide()
+    return
+  end
+  for _, o in ipairs(hl.get_windows()) do
+    if o.address == w.address then
+      hide({ x = o.at.x + o.size.x / 2, y = o.at.y + o.size.y / 2 })
+      return
+    end
+  end
+end
+
+-- The window buttons' maximize on a tiled window: true when it went to its
+-- layout's main spot (and took the focus), false when it was there already
+-- or its layout has none, and then hypr/float.lua maximizes it as before.
+-- Stage's and Master's main spots are stage.lua's.
+function _G.better_layouts.to_main(w)
+  local ws = w and w.workspace
+  if not ws or w.floating or (w.fullscreen or 0) ~= 0 or ws.special then
+    return false
+  end
+  local moved
+  if ws.tiled_layout == "dwindle" then
+    moved = dwindle_to_main(ws, w)
+  elseif ws.tiled_layout == "scrolling" then
+    moved = scrolling_to_main(ws, w)
+  else
+    local stage = _G.omarchy_stage
+    moved = stage and stage.to_main and stage.to_main(w) or false
+  end
+  if moved then
+    hide_cursor_over(w, ws)
+  end
+  return moved
 end
 
 -- The last column's window; in a column of several, the one used last.

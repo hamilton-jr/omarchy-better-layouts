@@ -147,11 +147,13 @@ function M.toggle(selector)
   end
 end
 
--- The window buttons' maximize button on a tiled window: it comes loose as
--- above and is then maximized, so it fills the workspace in front of the
--- others with its title bar, and the title bar's maximize button (or a double
--- click on it) brings it back to Float's spot. On a window that already
--- floats, or one in fullscreen, maximize works as Hyprland's toggle.
+-- The window buttons' maximize button on a tiled window: off its layout's
+-- main spot, it goes there and takes the focus (_G.better_layouts.to_main, in
+-- focus.lua and stage.lua). On the main spot, it comes loose as above and is
+-- then maximized, so it fills the workspace in front of the others with its
+-- title bar, and the title bar's maximize button (or a double click on it)
+-- brings it back to Float's spot. On a window that already floats, or one in
+-- fullscreen, maximize works as Hyprland's toggle.
 function M.maximize(selector)
   local window = find(selector)
   if not window then
@@ -159,6 +161,10 @@ function M.maximize(selector)
   end
   local target = "address:" .. window.address
   if not window.floating and (window.fullscreen or 0) == 0 then
+    local to_main = _G.better_layouts and _G.better_layouts.to_main
+    if to_main and to_main(window) then
+      return
+    end
     M.on(target)
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
     return

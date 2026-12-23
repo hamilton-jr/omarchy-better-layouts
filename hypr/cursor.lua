@@ -3,7 +3,10 @@
 --
 -- _G.better_layouts.cursor() is called by every layout change: the menu and the
 -- layout cycle (scripts/layout-set.sh) and the quiet toggle
--- (scripts/quiet-toggle). Moving the cursor does not change focus.
+-- (scripts/quiet-toggle). The window buttons' maximize, moving a window to
+-- its layout's main spot (focus.lua), calls it with that spot's centre, so
+-- the cursor waits hidden over the window it brought there. Moving the
+-- cursor does not change focus.
 --
 -- Hyprland has no mouse-motion event for Lua, so while the cursor is hidden a
 -- short timer compares its position with the centre; it stops once it shows.
@@ -45,17 +48,22 @@ local function hide_until_moved(x, y)
 end
 
 _G.better_layouts = _G.better_layouts or {}
-function _G.better_layouts.cursor()
-  local m = hl.get_active_monitor()
-  if not m or not m.width then
-    return
+-- At point ({ x, y }, layout coordinates), or the active monitor's middle.
+function _G.better_layouts.cursor(point)
+  local x, y
+  if point and point.x and point.y then
+    x, y = math.floor(point.x), math.floor(point.y)
+  else
+    local m = hl.get_active_monitor()
+    if not m or not m.width then
+      return
+    end
+    local width, height = m.width / m.scale, m.height / m.scale
+    if (m.transform or 0) % 2 == 1 then
+      width, height = height, width
+    end
+    x, y = math.floor((m.x or 0) + width / 2), math.floor((m.y or 0) + height / 2)
   end
-
-  local width, height = m.width / m.scale, m.height / m.scale
-  if (m.transform or 0) % 2 == 1 then
-    width, height = height, width
-  end
-  local x, y = math.floor((m.x or 0) + width / 2), math.floor((m.y or 0) + height / 2)
 
   hl.dispatch(hl.dsp.cursor.move({ x = x, y = y }))
   local file = io.open(MARKER, "w")

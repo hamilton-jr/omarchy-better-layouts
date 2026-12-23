@@ -16,14 +16,17 @@ import qs.Commons as Commons
 //
 //   minimize  comes loose, then to the dock (Omarchy's minimize), so it
 //             waits as a tab on the shelf of minimized loose windows
-//   maximize  comes loose as with float, then fills the workspace in front
-//             of the others, with Omarchy's title bar (hypr/float.lua)
+//   maximize  takes its layout's main spot (Tile's biggest window, Scroll's
+//             last column, Stage's middle, Master's master) and the focus;
+//             a window already there comes loose as with float, then fills
+//             the workspace in front of the others, with Omarchy's title bar
+//             (hypr/float.lua, focus.lua, stage.lua)
 //   float     let it float (SUPER + T); floating, it has Omarchy's title
 //             bar, whose tile button brings it back
 //   close     close it
 //
-// None of them focuses the window first. A Stage thumbnail gets only minimize
-// and close, so it never comes to the middle or fills the screen.
+// Only maximize focuses the window. A Stage thumbnail gets minimize, maximize
+// (it takes the middle, as with a right click) and close, but not float.
 //
 // A right click or the wheel turned (either way) on the bar puts it away and
 // leaves the corner to the app until the focus moves to another window. The
@@ -160,8 +163,8 @@ Item {
         var address = "0x" + String(toplevel.address).replace(/^0x/, "");
         if (action === "close")
             Hyprland.dispatch("hl.dsp.window.close({ window = \"" + selector(toplevel) + "\" })");
-        // Floats first (as below), then maximized: in front of the others,
-        // with its title bar.
+        // To its layout's main spot; already there, it floats first (as
+        // below), then maximized: in front of the others, with its title bar.
         else if (action === "maximize")
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float and better_layouts.float.maximize then better_layouts.float.maximize(\"" + selector(toplevel) + "\") "
@@ -244,7 +247,7 @@ Item {
             readonly property var workspace: modelData ? modelData.workspace : null
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
             // Left to right, as on Float's title bar (close at the end).
-            readonly property var actions: thumb ? ["minimize", "close"]
+            readonly property var actions: thumb ? ["minimize", "maximize", "close"]
                 : ["minimize", "maximize", "float", "close"]
             readonly property int openWidth: buttons.barWidth(actions.length)
 

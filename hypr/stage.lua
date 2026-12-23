@@ -1388,6 +1388,42 @@ function M.right_click()
   relayout_soon()
 end
 
+-- The window buttons' maximize (through _G.better_layouts.to_main): a
+-- thumbnail takes the middle, as with a right click, and a window in Master
+-- becomes the master, as promote_master does; either gets the focus. True
+-- when it moved; false for the middle window or the master, which
+-- hypr/float.lua then maximizes as before.
+function M.to_main(w)
+  local ws = w and w.workspace
+  if not ws or w.floating or not w.stable_id then
+    return false
+  end
+  if is_stage(ws) then
+    local list = slots_for(ws.id)
+    if list[1] == nil or list[1] == w.stable_id then
+      return false
+    end
+    swap_and_flash(ws, list, w.stable_id)
+    navigating = true
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+    navigating = false
+    relayout_soon()
+    return true
+  end
+  if ws.special or ws.tiled_layout ~= "master" then
+    return false
+  end
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+  hl.dispatch(hl.dsp.layout("focusmaster master"))
+  local m = hl.get_active_window()
+  if not m or m.address == w.address then
+    return false
+  end
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+  hl.dispatch(hl.dsp.layout("swapwithmaster master"))
+  return true
+end
+
 -- Changed from Stage: dragging a window with SUPER + mouse. The stagethumbs
 -- plugin tells which window is being dragged and reports the drop. A Stage workspace has three
 -- drop areas: the middle column, and the thumbnails on the left and on the
