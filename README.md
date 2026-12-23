@@ -392,9 +392,9 @@ window alone in Stage:
   windows keeps its layout, and a notification says which ones.
 - **Window buttons** (`window_buttons`).
 - **Better Layouts Widget**: on means have the optional bar widget. When it
-  isn't installed, Done opens a terminal on
+  isn't installed, **Apply Changes** opens a terminal on
   `omarchy plugin add … --enable`, which asks which bar section it goes in;
-  when it is and you switch it off, Done opens one on
+  when it is and you switch it off, it opens one on
   `omarchy plugin remove hamilton-jr.better-layouts-widget`, which asks
   before removing it. Better Layouts itself stays.
 
@@ -402,10 +402,10 @@ A window alone in Stage or Master always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
-it), `Enter` or **Done** saves, `Esc` or a click beside the card closes it and
+it), `Enter` or **Apply Changes** applies them, `Esc` or a click beside the card closes it and
 changes nothing. The card
 comes once, whatever you do with it. To open it again later, as a settings
-card (the layouts switch is on there too, so Done sets the empty workspaces
+card (the layouts switch is on there too, so Apply Changes sets the empty workspaces
 1 to 5 again; switch it off to keep them as they are):
 
 ```bash

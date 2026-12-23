@@ -9,7 +9,7 @@ import qs.Ui
 
 // The welcome card. The first time Better Layouts starts (right after it is
 // installed and enabled) it offers the plugin's choices as switches, all on
-// to start with, and lists the main keys. Done saves them
+// to start with, and lists the main keys. Apply Changes saves them
 // (scripts/setup-apply.sh); Esc or a click beside it closes it and changes
 // nothing. It comes once:
 // a marker in ~/.local/state/hypr-stage says it was shown, whatever the
@@ -18,7 +18,7 @@ import qs.Ui
 //   omarchy-shell hamilton-jr.better-layouts setup
 //
 // Keys: Up/Down (or Tab, j/k) move between the rows and Done, Space flips the
-// row under the cursor, Enter is Done, Esc (or a click beside the card)
+// row under the cursor, Enter is Apply Changes, Esc (or a click beside the card)
 // closes.
 Item {
     id: welcome
@@ -65,7 +65,7 @@ Item {
             settings = {};
         }
         welcome.firstRun = first;
-        // On every time (the user's choice): Done then sets the empty ones
+        // On every time (the user's choice): Apply Changes then sets the empty ones
         // of workspaces 1 to 5; workspaces with windows keep theirs.
         welcome.layouts = true;
         welcome.buttonsOn = settings.window_buttons !== false;
@@ -433,8 +433,8 @@ Item {
                     WelcomeToggle {
                         width: parent.width
                         label: "Better Layouts Widget"
-                        // What Done will do with it, if anything.
-                        description: "A layout button on the bar" + (welcome.widgetInstalled ? (welcome.widgetOn ? ". Installed" : ". Done uninstalls it") : (welcome.widgetOn ? ". Done installs it" : ""))
+                        // What Apply Changes will do with it, if anything.
+                        description: "A layout button on the bar" + (welcome.widgetInstalled ? (welcome.widgetOn ? ". Installed" : ". Uninstalled when applied") : (welcome.widgetOn ? ". Installed when applied" : ""))
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         onClicked: {
@@ -447,7 +447,7 @@ Item {
                         }
                     }
 
-                    // Done right under the choices it applies, below the
+                    // Apply Changes right under the choices it applies, below the
                     // switches' column.
                     Item {
                         width: parent.width
@@ -457,7 +457,7 @@ Item {
                             id: doneButton
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            text: "Done"
+                            text: "Apply Changes"
                             bordered: true
                             hasCursor: welcome.cursor === welcome.doneRow
                             onClicked: welcome.done()
@@ -549,7 +549,7 @@ Item {
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Space switches, Enter saves, Esc or a click outside closes."
+                        text: "Space switches, Enter applies, Esc or a click outside closes."
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
