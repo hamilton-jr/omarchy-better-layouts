@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Two new layouts for Omarchy, Stage and Master, with a layout button on the bar, a button on every window, AI agent badges, and hotkeys for the windows you're not using.",
+  "description": "Two new layouts for Omarchy, Stage and Master, with a layout button on the bar, a Smart Window Button on every window, AI agent badges, and hotkeys for the windows you're not using.",
   "kinds": [
     "service",
     "bar-widget"
