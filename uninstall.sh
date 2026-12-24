@@ -8,8 +8,9 @@
 #    agent hooks out of Claude Code's, Codex's and Pi's settings.
 # 2. Removes the plugin with `omarchy plugin remove`, which disables it first;
 #    --yes is passed on to skip its confirmation.
-# 3. Reloads Hyprland, so the layouts and their keys are gone. The thumbnails
-#    plugin (stagethumbs) stays loaded until you log out, idle.
+# 3. Reloads Hyprland, so the layouts and their keys are gone, then unloads
+#    the thumbnails plugin (stagethumbs) from Hyprland, so its drag and
+#    thumbnail hooks are gone too, not only at logout.
 #
 # --purge also deletes the settings file and the saved Stage state:
 #   ~/.config/omarchy/hamilton-jr.better-layouts.json
@@ -33,6 +34,10 @@ for arg in "$@"; do
   esac
 done
 
+# Which copy of the thumbnails plugin Hyprland has loaded: read now, as the
+# plugin's folder goes below.
+thumbs=$(cat "$here/hypr/stagethumbs/.loaded" 2>/dev/null || true)
+
 bash "$here/hypr/service.sh" unpreload
 echo "Removed the preload line from ~/.config/hypr/hyprland.lua."
 
@@ -50,3 +55,12 @@ if (( purge )); then
 fi
 
 hyprctl reload >/dev/null 2>&1 || true
+
+# After the reload, so no Stage code is left to call it. Its exit takes out
+# every hook it put in.
+if hyprctl plugin list 2>/dev/null | grep -q '^Plugin stagethumbs '; then
+  sleep 0.5
+  hyprctl plugin unload "${thumbs:-$here/hypr/stagethumbs/stagethumbs.so}" >/dev/null 2>&1 \
+    && echo "Unloaded the thumbnails plugin from Hyprland." \
+    || echo "The thumbnails plugin stays loaded in Hyprland until you log out."
+fi

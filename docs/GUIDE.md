@@ -724,18 +724,18 @@ The script:
 2. removes the plugin with `omarchy plugin remove` (pass `--yes` to skip its
    confirmation);
 3. reloads Hyprland, so the layouts and keys are gone and Omarchy's own keys
-   are back.
+   are back, then unloads the thumbnails plugin from Hyprland.
 
 Pass `--purge` to also delete the settings file and the saved Stage state
 (`~/.local/state/hypr-stage`, with the open behind settings and the badges
 already seen); workspaces left in Stage then come back in Scroll. Without
 `--purge`, a reinstall finds your Stage workspaces again. The agents' states
 (`~/.local/state/omarchy/ai-agents.json`) stay either way, as other bar
-widgets may read them; delete the file by hand if nothing else does. The
-thumbnails plugin stays loaded, idle, until you log out.
+widgets may read them; delete the file by hand if nothing else does.
 
 Running `omarchy plugin remove hamilton-jr.better-layouts` on its own does the
-same, except for `--purge` and the agent hooks: those would be left calling
+same, except for `--purge`, the thumbnails plugin (it stays loaded in
+Hyprland until you log out) and the agent hooks: those would be left calling
 a script that is gone, so run
 `hooks/install-agent-hooks.py --remove` first.
 
