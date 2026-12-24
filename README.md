@@ -127,6 +127,7 @@ actions:
 | **Right click** | Toggles tiled or floating |
 | **Right double click** | Hides the button |
 
+The window you worked in last shows a filled square in its logo.
 [All about the Smart Window Button](docs/GUIDE.md#smart-window-button).
 
 <div align="center">
