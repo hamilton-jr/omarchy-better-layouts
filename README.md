@@ -1,10 +1,18 @@
+<div align="center">
+
 # Better Layouts for Omarchy
 
 More ways to lay out your windows on [Omarchy](https://omarchy.org/): two new
 layouts, one smart button on every window, and hotkeys for the windows you're
 not using.
 
+</div>
+
+<div align="center">
+
 ## Install
+
+</div>
 
 ```bash
 omarchy plugin add https://github.com/hamilton-jr/omarchy-better-layouts --enable
@@ -18,7 +26,11 @@ For real live miniatures in Stage, have the build tools installed
 small windows. Needs Hyprland 0.57 or newer.
 [More on installing](docs/GUIDE.md#install).
 
+<div align="center">
+
 ## New layouts
+
+</div>
 
 ![Stage: a browser in the middle, numbered terminals as live thumbnails at the sides; thumbnails swap into the middle and back, and the middle narrows and widens](docs/stage.gif)
 
@@ -50,7 +62,13 @@ They join Omarchy's own, five in all:
 - **One layout per workspace**: the welcome card can give workspaces 1 to 5
   one each.
 
+<div align="center">
+
 ## AI Badges
+
+</div>
+
+<div align="center">
 
 | Badge | The agent |
 |:---:|:---:|
@@ -58,6 +76,8 @@ They join Omarchy's own, five in all:
 | `?` | asked you a question |
 | ✓ | is done |
 | ⚙ (bar only) | is at work |
+
+</div>
 
 Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
 tells you which one needs you.
@@ -77,7 +97,11 @@ The agents report through hooks you add once:
 
 [All about the badges](docs/GUIDE.md#ai-agent-badges).
 
+<div align="center">
+
 ## Window button
+
+</div>
 
 <!-- GIF: the window button in action, with captions (wheel up, wheel down, right click, drag) -->
 
@@ -98,7 +122,11 @@ Floating windows can wear it too, in place of Omarchy's title bar, and they
 get the focus by a click, not by the mouse passing over them.
 [All about the window button](docs/GUIDE.md#window-buttons).
 
+<div align="center">
+
 ## Hotkeys
+
+</div>
 
 **The other windows on this workspace**, to clear the view around the one
 you're working in:
@@ -122,7 +150,11 @@ you're working in:
 
 Every key can be changed: see [the keys](docs/GUIDE.md#the-keys).
 
+<div align="center">
+
 ## Settings
+
+</div>
 
 A middle click on the bar button opens the settings card: the bar button's
 look, the window button, floating windows and the default layouts. The rest
@@ -134,11 +166,19 @@ is in `~/.config/omarchy/hamilton-jr.better-layouts.json`
 `~/.config/omarchy/plugins/hamilton-jr.better-layouts/uninstall.sh`
 ([what it does](docs/GUIDE.md#uninstall)).
 
+<div align="center">
+
 ## The full guide
+
+</div>
 
 Every detail, every key and how it all works: **[docs/GUIDE.md](docs/GUIDE.md)**.
 
+<div align="center">
+
 ## Credits and license
+
+</div>
 
 Better Layouts began as a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija, which brought the Stage layout, its miniature
