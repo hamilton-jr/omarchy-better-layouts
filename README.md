@@ -49,8 +49,34 @@ They join Omarchy's own, five in all:
   when you change layout.
 - **One layout per workspace**: the welcome card can give workspaces 1 to 5
   one each.
-- **AI agent badges**: a window off the main spot shows when its agent
-  (Claude Code, Codex, Pi) is done or needs you.
+
+## AI agents at work
+
+<!-- GIF: an agent's badge on a thumbnail, and the bar button's alert for another workspace -->
+
+Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
+tells you which one needs you.
+
+- **On the window**: a window off the main spot gets a badge at its top centre
+  when its agent is done or needs you. It goes away when you focus the window.
+- **On the bar**: when that window is on another workspace, the bar button
+  shows it after its icon, with the workspace's number. A click takes you
+  there.
+
+| Badge | The agent |
+|---|---|
+| `!` | waits for a permission |
+| `?` | asked you a question |
+| ✓ | is done |
+| ⚙ (bar only) | is at work |
+
+The agents report through hooks you add once:
+
+```bash
+~/.config/omarchy/plugins/hamilton-jr.better-layouts/hooks/install-agent-hooks.py
+```
+
+[All about the badges](docs/GUIDE.md#ai-agent-badges).
 
 ## Window button
 

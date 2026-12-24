@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "ui"
 
 // Better Layouts' button on the bar: the workspace's layout (and which way
 // new windows open), a keyboard-driven layout menu on a left click, open
@@ -123,8 +124,128 @@ BarWidget {
   // the name, the slot is the widest name's (justified: see layoutText).
   readonly property real afterRoom: Style.spaceReal(8.5)
   implicitWidth: button.vertical ? button.implicitWidth
-    : root.compact || root.widestLabel <= 0 ? Math.ceil(button.implicitWidth + root.afterRoom)
-    : Math.ceil(Math.max(button.implicitWidth, root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2) + root.afterRoom)
+    : root.compact || root.widestLabel <= 0 ? Math.ceil(button.implicitWidth + root.alertRoom + root.afterRoom)
+    : Math.ceil(Math.max(button.implicitWidth, root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2) + root.alertRoom + root.afterRoom)
+
+  // --- AI agents on other workspaces ----------------------------------------
+  // The windows' own badges (ui/AgentBadges.qml) show on the workspace in
+  // view; for the others, the button shows the most urgent one after its
+  // icon, with the workspace's number: ! (a permission), ? (a question),
+  // ✓ (done), then a cog (at work). A click on it goes to that window. Done,
+  // a question or a permission counts as seen once the window had focus, as
+  // for the windows' badges (the same seen file); the cog shows while the
+  // agent works. Read from the hooks' states file, watched, never polled.
+  readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
+  property var agentStates: ({})
+  property var agentSeen: ({})
+
+  function parseJson(raw) {
+    try {
+      var value = JSON.parse(String(raw || "{}"))
+      return value && typeof value === "object" ? value : {}
+    } catch (error) {
+      return {}
+    }
+  }
+
+  FileView {
+    path: root.stateHome + "/omarchy/ai-agents.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.agentStates = root.parseJson(text())
+    onLoadFailed: root.agentStates = ({})
+  }
+
+  FileView {
+    path: root.stateHome + "/hypr-stage/agent-seen.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.agentSeen = root.parseJson(text())
+    onLoadFailed: root.agentSeen = ({})
+  }
+
+  readonly property var agentRank: ({ "blocked": 4, "question": 3, "done": 2, "working": 1 })
+
+  // The state a window's agents report, "" for none (or all seen).
+  function agentKind(address) {
+    var states = root.agentStates[address]
+    if (!states) return ""
+    var seenAt = Number(root.agentSeen[address] || 0)
+    var now = Date.now() / 1000
+    var best = ""
+    for (var name in states) {
+      var item = states[name] || {}
+      var time = Number(item.time || 0)
+      if (now - time > 4 * 60 * 60) continue
+      var kind = String(item.state || "")
+      if (!root.agentRank[kind]) continue
+      if (kind !== "working" && time <= seenAt) continue
+      if (!best || root.agentRank[kind] > root.agentRank[best]) best = kind
+    }
+    return best
+  }
+
+  // { kind, workspace, address } of the most urgent agent on another
+  // workspace (the lowest workspace number among equals), or null.
+  readonly property var agentAlert: {
+    var states = root.agentStates
+    var seen = root.agentSeen
+    var best = null
+    var list = Hyprland.toplevels.values
+    for (var i = 0; i < list.length; i++) {
+      var toplevel = list[i]
+      var ws = toplevel ? toplevel.workspace : null
+      if (!ws || ws.id <= 0 || ws.id === root.workspaceId) continue
+      var address = String(toplevel.address || "")
+      if (address.indexOf("0x") !== 0) address = "0x" + address
+      var kind = root.agentKind(address)
+      if (!kind) continue
+      if (!best || root.agentRank[kind] > root.agentRank[best.kind]
+          || (root.agentRank[kind] === root.agentRank[best.kind] && ws.id < best.workspace))
+        best = { kind: kind, workspace: ws.id, address: address }
+    }
+    return best
+  }
+  readonly property bool alertShown: !!root.agentAlert && !button.vertical
+  readonly property real alertGap: Style.spaceReal(6)
+  readonly property real alertRoom: root.alertShown ? alertRow.implicitWidth + root.alertGap : 0
+
+  Row {
+    id: alertRow
+    visible: root.alertShown
+    x: button.width + root.alertGap
+    anchors.verticalCenter: parent.verticalCenter
+    spacing: Style.spaceReal(3)
+
+    AgentBadge {
+      anchors.verticalCenter: parent.verticalCenter
+      kind: root.agentAlert ? root.agentAlert.kind : ""
+      size: Math.round(button.fontSize * (root.agentAlert && root.agentAlert.kind === "working" ? 0.85 : 1))
+    }
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: root.agentAlert ? String(root.agentAlert.workspace) : ""
+      color: button.foreground
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+      renderType: Text.NativeRendering
+    }
+  }
+
+  MouseArea {
+    x: alertRow.x - root.alertGap / 2
+    width: root.alertRoom
+    height: parent.height
+    visible: root.alertShown
+    cursorShape: Qt.PointingHandCursor
+    onClicked: {
+      if (root.agentAlert)
+        Hyprland.dispatch("hl.dsp.focus({ window = \"address:" + root.agentAlert.address + "\" })")
+    }
+  }
   implicitHeight: button.implicitHeight
 
   Translations {
