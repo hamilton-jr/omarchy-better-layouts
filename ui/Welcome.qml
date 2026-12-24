@@ -42,18 +42,21 @@ Item {
     // a bar section, NO tucks it into the tray (scripts/setup-apply.sh). It
     // starts as it is now, so the answer the installer gave stands.
     property bool widgetOn: true
+    // The widget condensed to its icon (true), or the layout's name and the
+    // icon (false, the default).
+    property bool widgetCompact: false
     property bool widgetWasOn: true
     readonly property string pluginId: "hamilton-jr.better-layouts"
-    property int cursor: 0 // 0-3 the rows, then the buttons (doneRow, quitRow)
+    property int cursor: 0 // 0-4 the rows, then the buttons (doneRow, quitRow)
     property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
     // Every answer a row can show, so all the switches line up.
     readonly property var answerWords: ["YES", "NO", "TITLE BAR", "BUTTON"]
     // The window button's choices, in the order Space steps through them.
     readonly property var buttonModes: ["hover", "always", "off"]
-    readonly property int doneRow: 4 // Let's Go, Apply Changes
-    readonly property int quitRow: 5 // Quit, on the settings card only
-    readonly property int stops: firstRun ? 5 : 6 // where the cursor can be
+    readonly property int doneRow: 5 // Let's Go, Apply Changes
+    readonly property int quitRow: 6 // Quit, on the settings card only
+    readonly property int stops: firstRun ? 6 : 7 // where the cursor can be
 
     property var keys: ({})
 
@@ -88,6 +91,7 @@ Item {
         // The welcome card recommends the window button on floating windows
         // too (the user's choice); the settings card shows what's set.
         welcome.floatingButton = first ? true : settings.floating_button === true;
+        welcome.widgetCompact = settings.widget_compact === true;
         shellFile.reload();
         welcome.widgetWasOn = welcome.widgetShown();
         welcome.widgetOn = welcome.widgetWasOn;
@@ -172,15 +176,17 @@ Item {
 
     function flip(row) {
         welcome.hintRow = -1;
-        // The rows, top to bottom: the bar button, floating windows, the
-        // window button, the default layouts.
-        if (row === 3)
+        // The rows, top to bottom: the bar button, its look, floating
+        // windows, the window button, the default layouts.
+        if (row === 4)
             welcome.layouts = !welcome.layouts;
-        else if (row === 2)
+        else if (row === 3)
             // HOVER, then ALWAYS ON, then NEVER, then HOVER again.
             welcome.buttonsMode = welcome.buttonsMode === "hover" ? "always" : welcome.buttonsMode === "always" ? "off" : "hover";
-        else if (row === 1)
+        else if (row === 2)
             welcome.floatingButton = !welcome.floatingButton;
+        else if (row === 1)
+            welcome.widgetCompact = !welcome.widgetCompact;
         else if (row === 0)
             welcome.widgetOn = !welcome.widgetOn;
     }
@@ -188,7 +194,7 @@ Item {
     function done() {
         // The welcome card never uninstalls: its question is only Install?
         var widget = welcome.widgetOn === welcome.widgetWasOn ? "keep" : (welcome.widgetOn ? "show" : "hide");
-        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton)]);
+        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton), String(welcome.widgetCompact)]);
         welcome.shown = false;
     }
 
@@ -527,7 +533,7 @@ Item {
                     spacing: Style.space(4)
 
                     // The widest row's width, for every row, so their fills match.
-                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
+                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, compactQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
 
                     // The bar button pictured as on a Stage workspace, so it's
                     // plain which button this is.
@@ -557,14 +563,20 @@ Item {
                         }
                     }
                     WelcomeToggle {
-                        id: floatingQuestion
+                        id: compactQuestion
                         rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
-                        label: "Floating Windows:"
+                        label: "Bar Widget:"
                         hintScale: body.zoom
-                        hint: "What floating windows wear at the top, Layout Float's included:\n\n  TITLE BAR   Omarchy's own title bar: the window's name, and its\n              minimize, maximize, tile and close buttons\n  BUTTON      the window button instead, as on tiled windows: no bar,\n              so the app gets that room. The same gestures, with\n              a right click tiling the window back\n\nWith the window button on NEVER, floating windows keep the title bar."
-                        checked: welcome.floatingButton
-                        stateText: welcome.floatingButton ? "BUTTON" : "TITLE BAR"
+                        hint: "How the Better Layouts button looks on the bar:\n\n  NAME AND ICON   the workspace's layout by name, and the icon of\n                  where new windows open (in front, or behind)\n  ICON ONLY       just the icon, to keep the bar short; the layout's\n                  name is still in the layout menu\n\nThe clicks are the same either way."
+                        checked: welcome.widgetCompact
+                        options: ["NAME AND ICON", "ICON ONLY"]
+                        selected: welcome.widgetCompact ? 1 : 0
+                        onOptionClicked: function (index) {
+                            welcome.cursor = 1;
+                            welcome.hintRow = -1;
+                            welcome.widgetCompact = index === 1;
+                        }
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
                         hintRoom: body.width
@@ -580,20 +592,14 @@ Item {
                         }
                     }
                     WelcomeToggle {
-                        id: buttonQuestion
+                        id: floatingQuestion
                         rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
-                        label: "Window Button:"
+                        label: "Floating Windows:"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag)\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, back to its normal size\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
-                        checked: welcome.buttonsMode !== "off"
-                        options: ["HOVER", "ALWAYS ON", "NEVER"]
-                        selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))
-                        onOptionClicked: function (index) {
-                            welcome.cursor = 2;
-                            welcome.hintRow = -1;
-                            welcome.buttonsMode = welcome.buttonModes[index];
-                        }
+                        hint: "What floating windows wear at the top, Layout Float's included:\n\n  TITLE BAR   Omarchy's own title bar: the window's name, and its\n              minimize, maximize, tile and close buttons\n  BUTTON      the window button instead, as on tiled windows: no bar,\n              so the app gets that room. The same gestures, with\n              a right click tiling the window back\n\nWith the window button on NEVER, floating windows keep the title bar."
+                        checked: welcome.floatingButton
+                        stateText: welcome.floatingButton ? "BUTTON" : "TITLE BAR"
                         hasCursor: welcome.cursor === 2
                         hintOpen: welcome.hintRow === 2
                         hintRoom: body.width
@@ -606,6 +612,35 @@ Item {
                         onHovered: function (isHovered) {
                             if (isHovered)
                                 welcome.cursor = 2;
+                        }
+                    }
+                    WelcomeToggle {
+                        id: buttonQuestion
+                        rowWidth: questions.rowWidth
+                        stateTexts: welcome.answerWords
+                        label: "Window Button:"
+                        hintScale: body.zoom
+                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag)\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, back to its normal size\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
+                        checked: welcome.buttonsMode !== "off"
+                        options: ["HOVER", "ALWAYS ON", "NEVER"]
+                        selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))
+                        onOptionClicked: function (index) {
+                            welcome.cursor = 3;
+                            welcome.hintRow = -1;
+                            welcome.buttonsMode = welcome.buttonModes[index];
+                        }
+                        hasCursor: welcome.cursor === 3
+                        hintOpen: welcome.hintRow === 3
+                        hintRoom: body.width
+                        hintLeft: choices.x
+                        onHintClicked: welcome.toggleHint(3)
+                        onClicked: {
+                            welcome.cursor = 3;
+                            welcome.flip(3);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 3;
                         }
                     }
                     // The window button's gestures in brief, under its question
@@ -634,18 +669,18 @@ Item {
                         hintScale: body.zoom
                         hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
                         checked: welcome.layouts
-                        hasCursor: welcome.cursor === 3
-                        hintOpen: welcome.hintRow === 3
+                        hasCursor: welcome.cursor === 4
+                        hintOpen: welcome.hintRow === 4
                         hintRoom: body.width
                         hintLeft: choices.x
-                        onHintClicked: welcome.toggleHint(3)
+                        onHintClicked: welcome.toggleHint(4)
                         onClicked: {
-                            welcome.cursor = 3;
-                            welcome.flip(3);
+                            welcome.cursor = 4;
+                            welcome.flip(4);
                         }
                         onHovered: function (isHovered) {
                             if (isHovered)
-                                welcome.cursor = 3;
+                                welcome.cursor = 4;
                         }
                     }
                 }

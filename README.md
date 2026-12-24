@@ -491,6 +491,9 @@ explains the question; another click, or `Esc`, hides it.
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
   was (the bar's left section the first time).
+- **Bar Widget:** NAME AND ICON (the default: the layout's name and the
+  icon) or ICON ONLY (the widget condensed to its icon, for a shorter bar;
+  `widget_compact`).
 - **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
   instead, Layout Float's windows too; `floating_button`). The welcome card
   starts on BUTTON.
@@ -561,6 +564,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 |---|---|---|
 | `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
 | `float_click_to_focus` | `true` | A floating window (every window in Layout Float, and one let loose in Semi or any layout) gets the focus only when you click it, as on Windows, not when the mouse passes over it; tiled windows keep focus following the mouse. `false`: as Omarchy has it; run `hyprctl reload` after |
+| `widget_compact` | `false` | `true`: the bar widget shows only its icon, not the layout's name. Set from the settings card; the widget follows the file at once |
 | `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the window button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
 | `window_buttons` | `true` | The [window button](#window-buttons) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 

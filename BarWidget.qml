@@ -62,7 +62,10 @@ BarWidget {
     return " ".repeat(count)
   }
 
-  readonly property string layoutText: strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " " + (root.iconApart ? root.iconRoom : root.openBehindIcon)
+  // Condensed (widget_compact in the settings file): the icon alone.
+  property bool compact: false
+  readonly property string layoutText: (root.compact ? "" : strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " ")
+    + (root.iconApart ? root.iconRoom : root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -92,7 +95,7 @@ BarWidget {
   // As wide as the widest layout name, so the bar doesn't move when the
   // layout changes; the button itself is as wide as its name and starts at
   // the left, so the room left over is at the end, not before the name.
-  implicitWidth: button.vertical || root.widestLabel <= 0 ? button.implicitWidth
+  implicitWidth: button.vertical || root.compact || root.widestLabel <= 0 ? button.implicitWidth
     : Math.max(button.implicitWidth, Math.ceil(root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2))
   implicitHeight: button.implicitHeight
 
@@ -252,6 +255,21 @@ BarWidget {
   ShellIpc {
     target: "omarchy.workspaces"
     function refresh(): void { root.scheduleRefresh() }
+  }
+
+  FileView {
+    path: Quickshell.env("HOME") + "/.config/omarchy/hamilton-jr.better-layouts.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try {
+        root.compact = (JSON.parse(String(text() || "{}")) || {}).widget_compact === true
+      } catch (error) {
+        root.compact = false
+      }
+    }
+    onLoadFailed: root.compact = false
   }
 
   FileView {
