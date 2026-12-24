@@ -265,8 +265,12 @@ Item {
         // opens a new window, at its size.
         // Floating already: back into the layout, as the title bar's tile
         // button does.
+        // Tiled where it floats, as if dropped there (float.tile); without
+        // Better Layouts' Lua, Omarchy's own tile.
         else if (action === "tile")
-            Quickshell.execDetached(["omarchy-hyprland-window-tile", address]);
+            Quickshell.execDetached(["hyprctl", "eval",
+                "if better_layouts and better_layouts.float and better_layouts.float.tile then better_layouts.float.tile(\"" + selector(toplevel) + "\") "
+                + "else hl.dispatch(hl.dsp.window.float({ action = \"off\", window = \"" + selector(toplevel) + "\" })) end"]);
         else if (action === "float")
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "

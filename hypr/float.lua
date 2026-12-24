@@ -135,6 +135,69 @@ function M.on(selector)
   float_open(window)
 end
 
+-- Where a floating window was when it got tiled again: the middle of its box,
+-- kept by M.tile for the tile-again handler below, which puts the window
+-- there in the layout.
+local drop_points = {}
+
+local function inside(w, point)
+  return w.at and w.size and point.x >= w.at.x and point.x < w.at.x + w.size.x
+    and point.y >= w.at.y and point.y < w.at.y + w.size.y
+end
+
+-- A workspace's tiled windows in reading order: by column, then from the top
+-- (in Master, the master first, then the stack).
+local function tiled_in_order(ws, except)
+  local list = {}
+  for _, w in ipairs(ws and hl.get_workspace_windows(tostring(ws.id)) or {}) do
+    if w.address ~= except and w.mapped and not w.floating and not w.hidden and w.at then
+      list[#list + 1] = w
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.at.x ~= b.at.x then
+      return a.at.x < b.at.x
+    end
+    return a.at.y < b.at.y
+  end)
+  return list
+end
+
+-- Tile a floating window again (SUPER + T, the window buttons' right click on
+-- a floating window), noting where it floated first.
+function M.tile(selector)
+  local window = find(selector)
+  if not window or not window.floating then
+    return
+  end
+  local target = "address:" .. window.address
+  if window.at and window.size and (window.fullscreen or 0) == 0 then
+    local point = {
+      x = window.at.x + window.size.x / 2,
+      y = window.at.y + window.size.y / 2,
+    }
+    -- The tiled windows as they are, and the one under the middle: in Master
+    -- the window takes that one's place in the order.
+    local order, under = {}, nil
+    for _, w in ipairs(tiled_in_order(window.workspace, window.address)) do
+      order[#order + 1] = w.address
+      if not under and inside(w, point) then
+        under = w.address
+      end
+    end
+    drop_points[window.address] = { x = point.x, y = point.y, order = order, under = under }
+    -- Tile splits the window that has the focus: the one under the middle,
+    -- as a drop splits the window it lands on. The handler below then gives
+    -- the window the half its middle was over.
+    local ws = window.workspace
+    if under and ws and ws.tiled_layout == "dwindle" then
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. under }))
+    end
+  end
+  set_floated(target, false)
+  hl.dispatch(hl.dsp.window.float({ action = "off", window = target }))
+end
+
 -- SUPER + T: a floating window tiles again, a tiled one floats as above.
 function M.toggle(selector)
   local window = find(selector)
@@ -142,8 +205,7 @@ function M.toggle(selector)
     return
   end
   if window.floating then
-    set_floated("address:" .. window.address, false)
-    hl.dispatch(hl.dsp.window.float({ action = "off", window = "address:" .. window.address }))
+    M.tile("address:" .. window.address)
   else
     M.on(selector or ("address:" .. window.address))
   end
@@ -188,14 +250,99 @@ end
 -- Omarchy's tile button works as before. Hyprland's "window.update_state"
 -- says float = false once the window is tiled; the rest waits a tick, as
 -- dispatching from inside an event isn't safe.
+--
+-- A window that wasn't maximized lands where it floated, as if dragged there
+-- and dropped: once tiled, it swaps places with the window now under the
+-- point where its middle was (M.tile notes it). Tiled by Omarchy's title bar,
+-- which this can't see beforehand, the point is the pointer, on the title
+-- bar, when that one window is all that was tiled (a layout change tiles many
+-- at once, and those stay where the layout puts them). Not in Stage, whose
+-- middle and thumbnails work their own way, nor on a Float workspace.
+local tiled_batch = {}
+
+-- Master: the window goes into the order where the one under it was, which
+-- moves one down, and the rest keep theirs (the master stays the master
+-- unless the window was dropped on it), by swapping windows into place.
+local function land_in_master(w, drop)
+  local wanted = {}
+  for _, address in ipairs(drop.order) do
+    if address == drop.under then
+      wanted[#wanted + 1] = w.address
+    end
+    wanted[#wanted + 1] = address
+  end
+  local now = {}
+  for _, x in ipairs(tiled_in_order(w.workspace)) do
+    now[#now + 1] = x.address
+  end
+  if #now ~= #wanted then
+    return false
+  end
+  for i = 1, #now do
+    if now[i] ~= wanted[i] then
+      local j
+      for k = i + 1, #now do
+        if now[k] == wanted[i] then
+          j = k
+        end
+      end
+      if not j then
+        return false
+      end
+      hl.dispatch(hl.dsp.window.swap({ window = "address:" .. now[j], target = "address:" .. now[i] }))
+      now[i], now[j] = now[j], now[i]
+    end
+  end
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+  return true
+end
+
+local function land_at(w, point)
+  local ws = w.workspace
+  if not ws or ws.special or ws.tiled_layout == "lua:stage" then
+    return
+  end
+  if ws.tiled_layout == "master" and point.order and point.under and land_in_master(w, point) then
+    return
+  end
+  if inside(w, point) then
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+    return
+  end
+  for _, other in ipairs(hl.get_workspace_windows(tostring(ws.id))) do
+    if other.address ~= w.address and other.mapped and not other.floating and not other.hidden and inside(other, point) then
+      local target = "address:" .. w.address
+      hl.dispatch(hl.dsp.window.swap({ window = target, target = "address:" .. other.address }))
+      hl.dispatch(hl.dsp.focus({ window = target }))
+      return
+    end
+  end
+end
+
 hl.on("window.update_state", function(window, state)
   if not window or type(state) ~= "table" or state.float ~= false then
     return
   end
   local target = "address:" .. window.address
+  local point = drop_points[window.address]
+  drop_points[window.address] = nil
+  local cursor = hl.get_cursor_pos()
+  local active = hl.get_active_window()
+  tiled_batch[#tiled_batch + 1] = window.address
   hl.timer(function()
+    local alone = #tiled_batch == 1
+    tiled_batch = {}
     local w = find(target)
-    if not w or w.floating or w.fullscreen ~= 1 or has_tag(w, FLOAT_WORKSPACE_TAG) then
+    if not w or w.floating or has_tag(w, FLOAT_WORKSPACE_TAG) then
+      return
+    end
+    if w.fullscreen ~= 1 then
+      if not point and alone and cursor and active and active.address == w.address then
+        point = { x = cursor.x, y = cursor.y }
+      end
+      if point and (w.fullscreen or 0) == 0 then
+        land_at(w, point)
+      end
       return
     end
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = target }))
