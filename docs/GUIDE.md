@@ -70,6 +70,11 @@ middle one included: its spot stays empty, and a new window takes the first
 empty spot (the middle first). A thumbnail brought to an empty middle leaves
 its own spot empty.
 
+A new window opens straight in the middle, and the middle window becomes a
+thumbnail: the windows already there take their places at once, without
+sliding across the screen, so only the new window animates as it opens. With
+[open behind](#open-behind) on, it opens as the first thumbnail instead.
+
 | Any window can take the middle | Narrow the middle and the thumbnails get more room |
 |---|---|
 | ![An image viewer in the middle](stage-image.png) | ![A narrow editor in the middle with two thumbnail columns per side](stage-narrow.png) |

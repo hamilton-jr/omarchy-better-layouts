@@ -258,6 +258,12 @@ local function sync(list, windows, focused_id, ws_id)
   -- to the end, so no other window changes place.
   local behind = ws_id and _G.better_layouts and _G.better_layouts.open_behind
     and _G.better_layouts.open_behind.is_on(ws_id)
+  -- Changed from Stage: a new window on the workspace in view goes straight
+  -- to the middle, where its focus would bring it anyway, and the middle
+  -- window takes the first empty slot: one move, not a thumbnail first and
+  -- then a swap.
+  local active_ws = hl.get_active_workspace()
+  local in_view = ws_id and active_ws and active_ws.id == ws_id
   for _, w in ipairs(windows) do
     if not index_of(list, w.stable_id) then
       if behind and #list >= 2 and w.stable_id ~= focused_id then
@@ -265,6 +271,12 @@ local function sync(list, windows, focused_id, ws_id)
           list[free_slot(list)] = list[2]
         end
         list[2] = w.stable_id
+      elseif not behind and in_view and #list >= 1 then
+        local k = free_slot(list)
+        if k ~= 1 then
+          list[k] = list[1]
+        end
+        list[1] = w.stable_id
       else
         list[free_slot(list)] = w.stable_id
       end
@@ -805,6 +817,32 @@ hl.on("window.close", guarded(relayout_soon))
 hl.on("window.open", guarded(function(window)
   if window and is_stage(window.workspace) then
     relayout_soon()
+  end
+end))
+
+-- Changed from Stage: as a new window takes the middle, the windows already
+-- there go to their places at once (the middle one to its thumbnail slot, a
+-- column making room), without sliding and shrinking across the screen; only
+-- the new window animates, as it opens.
+hl.on("window.open_early", guarded(function(window)
+  local ws = window and window.workspace
+  if not ws or window.floating or not is_stage(ws) then
+    return
+  end
+  local active_ws = hl.get_active_workspace()
+  local behind = _G.better_layouts and _G.better_layouts.open_behind
+    and _G.better_layouts.open_behind.is_on(ws.id)
+  if behind or not active_ws or active_ws.id ~= ws.id then
+    return
+  end
+  for _, w in ipairs(tiled_windows(ws)) do
+    if w.address ~= window.address then
+      local target = "address:" .. w.address
+      hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = target }))
+      hl.timer(guarded(function()
+        hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = target }))
+      end), { type = "oneshot", timeout = 600 })
+    end
   end
 end))
 
