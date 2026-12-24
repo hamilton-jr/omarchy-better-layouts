@@ -125,9 +125,9 @@ Item {
         }
     }
 
-    // The title bar's colours, the way Omarchy picks them: the theme's raised
-    // surface (or its selection colour when that is the background too), and
-    // its text colour for the icons.
+    // The theme's background, the one terminals and Omarchy's apps draw their
+    // windows in, so the button sits quietly on the window; its text colour
+    // for the logo.
     property color barColor: Commons.Color.background
     property color iconColor: Commons.Color.foreground
     readonly property color hoverColor: Qt.tint(barColor, Qt.rgba(iconColor.r, iconColor.g, iconColor.b, 0.14))
@@ -144,11 +144,7 @@ Item {
                 if (match)
                     colors[match[1]] = match[2];
             });
-            var background = colors.background || String(Commons.Color.background);
-            var bar = colors.lighter_background;
-            if (!bar || bar.toLowerCase() === background.toLowerCase())
-                bar = colors.selection || background;
-            buttons.barColor = bar;
+            buttons.barColor = colors.background || Commons.Color.background;
             buttons.iconColor = colors.foreground || Commons.Color.foreground;
         }
     }
