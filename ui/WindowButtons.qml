@@ -75,6 +75,9 @@ Item {
     // Hyprland's window border, drawn outside the window: the button's top
     // and right edges sit on the border's, so its lines are the window's.
     property int borderSize: 2
+    // The focused window's border colour (the first of its gradient): the
+    // focused window's button is framed in it all round, its logo too.
+    property color activeBorder: Commons.Color.accent
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -273,18 +276,26 @@ Item {
                 "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end"]);
     }
 
-    // The border's width, read at start and after each config reload.
+    // The border's width and the focused border's colour, read at start and
+    // after each config reload: a line of JSON for each.
     Process {
         id: borderReader
-        command: ["hyprctl", "getoption", "general:border_size", "-j"]
+        command: ["sh", "-c", "hyprctl -j getoption general:border_size; echo; hyprctl -j getoption general:col.active_border"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    var value = JSON.parse(text).int;
-                    if (typeof value === "number" && value >= 0 && value <= 20)
-                        buttons.borderSize = value;
-                } catch (error) {}
+                var lines = String(text).split("\n");
+                for (var i = 0; i < lines.length; i++) {
+                    try {
+                        var value = JSON.parse(lines[i]);
+                        if (value.option === "general:border_size" && typeof value.int === "number" && value.int >= 0 && value.int <= 20)
+                            buttons.borderSize = value.int;
+                        // "ff7f680b 0deg": AARRGGBB, then more colours and the angle.
+                        var first = value.option === "general:col.active_border" ? String(value.gradient || "").split(" ")[0] : "";
+                        if (/^[0-9a-fA-F]{8}$/.test(first))
+                            buttons.activeBorder = "#" + first;
+                    } catch (error) {}
+                }
             }
         }
     }
@@ -350,6 +361,9 @@ Item {
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
+            // The focused window: its button takes the border's colour.
+            readonly property bool focused: !!(Hyprland.activeToplevel && modelData
+                && String(Hyprland.activeToplevel.address) === String(modelData.address))
             readonly property bool loose: !!(info && (info.floating || buttons.hasTag(info, buttons.floatTag)))
 
             property bool open: false
@@ -468,8 +482,8 @@ Item {
                 height: buttons.buttonSize
                 radius: Style.cornerRadius > 0 ? 6 : 0
                 color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
-                border.width: 1
-                border.color: Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
+                border.width: bar.focused ? Math.max(1, buttons.borderSize) : 1
+                border.color: bar.focused ? buttons.activeBorder : Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
                 opacity: bar.shown ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation {
@@ -483,7 +497,7 @@ Item {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: "\ue900"
-                    color: buttons.iconColor
+                    color: bar.focused ? buttons.activeBorder : buttons.iconColor
                     font.family: "omarchy"
                     font.pixelSize: 20
                 }
