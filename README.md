@@ -122,9 +122,9 @@ through mouse actions:
 | **Left click** | Closes the window |
 | **Left click and hold** | Moves the window |
 | **Wheel up** | Tiled windows go to the main spot, then maximize |
-| **Wheel down** | Minimizes it to a small tab in the bottom-right corner; a click on the tab brings it back |
+| **Wheel down** | Minimizes it to a tab |
 | **Right click** | Toggles tiled or floating |
-| **Right double click** | Hides the button, to reach the app under it |
+| **Right double click** | Hides the button |
 
 Floating windows can wear it too, in place of Omarchy's title bar, and they
 get the focus by a click, not by the mouse passing over them.
