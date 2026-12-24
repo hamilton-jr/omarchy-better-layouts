@@ -18,8 +18,15 @@ other windows on screen.
 omarchy plugin add https://github.com/hamilton-jr/omarchy-better-layouts --enable
 ```
 
-Omarchy asks you to confirm and where the bar button goes. Then a welcome
-card opens with the recommended settings already picked: press **Let's Go**.
+To update it later:
+
+```bash
+omarchy plugin update hamilton-jr.better-layouts
+```
+
+When you install, Omarchy asks you to confirm and where the bar button goes.
+Then a welcome card opens with the recommended settings already picked: press
+**Let's Go**.
 
 For real live miniatures in Stage, have the build tools installed
 (`omarchy pkg add base-devel`); without them Stage still works, with plain
@@ -167,10 +174,20 @@ look, the Smart Window Button, floating windows and the default layouts. The res
 is in `~/.config/omarchy/hamilton-jr.better-layouts.json`
 ([configuration](docs/GUIDE.md#configuration)).
 
-**Update** with `omarchy plugin update hamilton-jr.better-layouts`.
-**Uninstall** with
-`~/.config/omarchy/plugins/hamilton-jr.better-layouts/uninstall.sh`
-([what it does](docs/GUIDE.md#uninstall)).
+<div align="center">
+
+## Uninstall
+
+</div>
+
+```bash
+~/.config/omarchy/plugins/hamilton-jr.better-layouts/uninstall.sh
+```
+
+It asks you to confirm, then takes Better Layouts out of Hyprland, the bar and
+the AI agents' settings, and gives you back Omarchy's own layouts and keys.
+Your settings are kept, in case you come back: add `--purge` to delete them
+too. [What it does, step by step](docs/GUIDE.md#uninstall).
 
 <div align="center">
 
