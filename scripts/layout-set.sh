@@ -59,7 +59,7 @@ wait_for_stage() {
 # The Stage layout lives in Lua; call it once it is there.
 stage_call() {
   wait_for_stage && hyprctl eval "_G.omarchy_stage.$1" >/dev/null 2>&1 || {
-    omarchy-notification-send "Better Layouts" "The Stage layout is not loaded" || true
+    omarchy-notification-send --app-name "Better Layouts" -g $'\U000f0574' "Better Layouts" "The Stage layout is not loaded" || true
     exit 1
   }
 }

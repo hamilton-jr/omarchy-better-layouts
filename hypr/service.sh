@@ -34,8 +34,12 @@ SHELL_JSON="$HOME/.config/omarchy/shell.json"
 MARKER="-- better-layouts:preload"
 PRELOAD_LINE="pcall(dofile, os.getenv(\"HOME\") .. \"/.config/omarchy/plugins/$ID/hypr/preload.lua\") $MARKER"
 
+# Notifications carry a layout icon (md-view_quilt); without one, Omarchy
+# shows the app name's first letter.
+GLYPH=$'\U000f0574'
+
 notify() {
-  notify-send -a "Better Layouts" "Better Layouts" "$1" 2>/dev/null || true
+  notify-send -a "Better Layouts" -h "string:omarchy-glyph:$GLYPH" "Better Layouts" "$1" 2>/dev/null || true
   echo "better-layouts: $1"
 }
 
@@ -96,7 +100,7 @@ notify_turned_off() {
   sleep 2
   [[ -d $HOME/.config/omarchy/plugins/$ID ]] || return 0
   enabled && return 0
-  omarchy-notification-send --sticky --app-name "Better Layouts" \
+  omarchy-notification-send --sticky --app-name "Better Layouts" -g "$GLYPH" \
     "Better Layouts turned off" \
     "Its button was taken off the bar. To hide it, keep it in the tray." \
     --action "Turn on again" bash "$DIR/service.sh" enable >/dev/null 2>&1 || true

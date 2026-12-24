@@ -29,5 +29,5 @@ _G.stage_runtime = true
 local here = debug.getinfo(1, "S").source:match("^@(.*/)")
 local ok, err = pcall(dofile, here .. "better-layouts.lua")
 if not ok then
-  hl.exec_cmd("notify-send 'Better Layouts' " .. o.shell_quote("Could not load: " .. tostring(err)))
+  hl.exec_cmd("notify-send -a 'Better Layouts' -h 'string:omarchy-glyph:\u{F0574}' 'Better Layouts' " .. o.shell_quote("Could not load: " .. tostring(err)))
 end

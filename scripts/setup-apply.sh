@@ -68,7 +68,7 @@ if [[ $layouts == yes ]]; then
     sed -n 's/^Workspace \([0-9]*\) has windows.*/\1/p' | paste -sd ' ')
   message="Empty workspaces 1 to 5: Float, Master, Scroll, Stage, Tile."
   [[ -n $kept ]] && message+=" With windows, left as they were: ${kept// /, }."
-  notify-send -a "Better Layouts" "Better Layouts" "$message" 2>/dev/null || true
+  notify-send -a "Better Layouts" -h "string:omarchy-glyph:$(printf '\U000f0574')" "Better Layouts" "$message" 2>/dev/null || true
 fi
 
 # Where the widget is now: its bar section and place in it, the tray, or
