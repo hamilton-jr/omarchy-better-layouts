@@ -467,7 +467,8 @@ These are our recommended configs:"),
 the first two answered YES to start with. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
-Each question is explained while the mouse rests on it.
+Each question has a small **?** box at its end: a click on it (or the `?` key)
+explains the question; another click, or `Esc`, hides it.
 
 - **Set Default Layouts?** Workspaces
   1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty

@@ -7,15 +7,17 @@ import qs.Ui
 // Toggle (qs.Ui), a one-line question centred in the room left of the
 // answer, and the answer on the right, three ways at once: the switch
 // filled with the accent colour (or only outlined), YES or NO beside it, and
-// the question bright or dimmed. labelSize lets the card give every row the
+// the question bright or dimmed. A small ? box at the end shows the hint
+// while it's open (a click on it, or the ? key, opens and closes it). labelSize lets the card give every row the
 // size its longest question needs; textRoom is the room a question has.
 BorderSurface {
   id: root
 
   property string label: ""
   property real labelSize: Style.font.subtitle
-  // More about the question, shown while the mouse rests on the row.
+  // More about the question, shown under the row while hintOpen.
   property string hint: ""
+  property bool hintOpen: false
   // The scale the card draws the row at, so the hint matches it.
   property real hintScale: 1
   property bool checked: false
@@ -25,10 +27,12 @@ BorderSurface {
   property color accent: Commons.Color.accent
 
   signal clicked()
+  signal hintClicked()
   signal hovered(bool isHovered)
 
   readonly property bool _hot: hasCursor || mouse.containsMouse
-  readonly property real _side: stateLabel.width + track.width + Style.space(10) + Style.spacing.rowPaddingX * 2
+  readonly property real _helpRoom: hint !== "" ? help.width + Style.space(12) : 0
+  readonly property real _side: stateLabel.width + track.width + _helpRoom + Style.space(10) + Style.spacing.rowPaddingX * 2
   readonly property color _dim: Qt.darker(foreground, 1.5)
   readonly property color _dimmer: Qt.darker(foreground, 2.2)
   readonly property real textRoom: width - borderLeft - borderRight - Style.spacing.rowPaddingX - _side
@@ -87,7 +91,7 @@ BorderSurface {
   Rectangle {
     id: track
     anchors.right: parent.right
-    anchors.rightMargin: root.borderRight + Style.spacing.rowPaddingX
+    anchors.rightMargin: root.borderRight + Style.spacing.rowPaddingX + root._helpRoom
     anchors.verticalCenter: parent.verticalCenter
     width: Style.space(40)
     height: Style.space(20)
@@ -120,8 +124,45 @@ BorderSurface {
     onClicked: root.clicked()
   }
 
+  // The ? box, square like the switch is tall: outlined, in the accent
+  // colour on hover, filled with it while its hint is open. Above the row's
+  // own MouseArea, so a click here doesn't flip the answer.
+  Rectangle {
+    id: help
+    visible: root.hint !== ""
+    anchors.right: parent.right
+    anchors.rightMargin: root.borderRight + Style.spacing.rowPaddingX
+    anchors.verticalCenter: parent.verticalCenter
+    width: track.height
+    height: width
+    radius: root.rounded ? Style.space(4) : 0
+    color: root.hintOpen ? root.accent : "transparent"
+    border.width: Math.max(1, Style.normalBorderWidth)
+    border.color: root.hintOpen || helpMouse.containsMouse ? root.accent : root._dimmer
+
+    Text {
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: "?"
+      color: root.hintOpen ? Commons.Color.popups.background : (helpMouse.containsMouse ? root.accent : root._dim)
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      font.bold: true
+    }
+
+    MouseArea {
+      id: helpMouse
+      // A little more than the box, easier to hit.
+      anchors.fill: parent
+      anchors.margins: -Style.space(4)
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: root.hintClicked()
+    }
+  }
+
   PanelToolTip {
-    visible: root.hint !== "" && mouse.containsMouse
+    visible: root.hint !== "" && root.hintOpen
     text: root.hint
     fontSize: Style.font.bodySmall * root.hintScale
     // The tooltip is drawn unscaled, its place in the row's (scaled) units.

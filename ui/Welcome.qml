@@ -20,8 +20,8 @@ import qs.Ui
 // and to see the welcome card again: ... hamilton-jr.better-layouts welcome
 //
 // Keys: Up/Down (or Tab, j/k) move between the rows and Apply Changes, Space flips the
-// row under the cursor, Enter is Apply Changes, Esc (or a click beside the card)
-// closes.
+// row under the cursor, ? shows or hides its hint, Enter is Apply Changes, Esc
+// closes an open hint, else (like a click beside the card) the card.
 Item {
     id: welcome
 
@@ -39,6 +39,7 @@ Item {
     property bool widgetWasOn: true
     readonly property string pluginId: "hamilton-jr.better-layouts"
     property int cursor: 0 // 0-2 the rows, 3 Apply Changes
+    property int hintRow: -1 // the row whose hint is open, -1 none
     readonly property int doneRow: 3
 
     property var keys: ({})
@@ -75,6 +76,7 @@ Item {
         welcome.widgetWasOn = welcome.widgetShown();
         welcome.widgetOn = welcome.widgetWasOn;
         welcome.cursor = 0;
+        welcome.hintRow = -1;
         keysFile.reload();
         welcome.targetScreen = welcome.focusedScreen();
         // Show once the gaps and the bar's room are known (a few ms).
@@ -147,7 +149,13 @@ Item {
         };
     }
 
+    function toggleHint(row) {
+        welcome.cursor = row;
+        welcome.hintRow = welcome.hintRow === row ? -1 : row;
+    }
+
     function flip(row) {
+        welcome.hintRow = -1;
         if (row === 0)
             welcome.layouts = !welcome.layouts;
         else if (row === 1)
@@ -354,7 +362,13 @@ Item {
                 Keys.onPressed: function (event) {
                     var key = event.key;
                     if (key === Qt.Key_Escape) {
-                        welcome.dismiss();
+                        if (welcome.hintRow >= 0)
+                            welcome.hintRow = -1;
+                        else
+                            welcome.dismiss();
+                    } else if (event.text === "?") {
+                        if (welcome.cursor < welcome.doneRow)
+                            welcome.toggleHint(welcome.cursor);
                     } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
                         welcome.done();
                     } else if (key === Qt.Key_Space) {
@@ -364,8 +378,10 @@ Item {
                             welcome.flip(welcome.cursor);
                     } else if (key === Qt.Key_Down || key === Qt.Key_Tab || event.text === "j") {
                         welcome.cursor = (welcome.cursor + 1) % (welcome.doneRow + 1);
+                        welcome.hintRow = -1;
                     } else if (key === Qt.Key_Up || key === Qt.Key_Backtab || event.text === "k") {
                         welcome.cursor = (welcome.cursor + welcome.doneRow) % (welcome.doneRow + 1);
+                        welcome.hintRow = -1;
                     } else {
                         return;
                     }
@@ -452,6 +468,8 @@ Item {
                         hint: "Workspaces 1 \u2192 Float, 2 \u2192 Master, 3 \u2192 Scroll, 4 \u2192 Stage and 5 \u2192 Tile. Only empty workspaces change: one with windows keeps its layout."
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
+                        hintOpen: welcome.hintRow === 0
+                        onHintClicked: welcome.toggleHint(0)
                         onClicked: {
                             welcome.cursor = 0;
                             welcome.flip(0);
@@ -469,6 +487,8 @@ Item {
                         hint: "Buttons in the top-right corner of tiled windows, shown while the mouse is over the window: minimize, maximize, float, close and move."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
+                        hintOpen: welcome.hintRow === 1
+                        onHintClicked: welcome.toggleHint(1)
                         onClicked: {
                             welcome.cursor = 1;
                             welcome.flip(1);
@@ -486,6 +506,8 @@ Item {
                         hint: "A layout button on the bar: it shows the workspace's layout and opens the layout menu. NO tucks it into the tray, and Better Layouts keeps working; taking it off the bar turns Better Layouts off."
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
+                        hintOpen: welcome.hintRow === 2
+                        onHintClicked: welcome.toggleHint(2)
                         onClicked: {
                             welcome.cursor = 2;
                             welcome.flip(2);
@@ -598,7 +620,7 @@ Item {
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Space switches, Enter applies, Esc or a click outside closes."
+                        text: "Space switches, ? explains, Enter applies, Esc or a click outside closes."
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
