@@ -147,6 +147,10 @@ thumbnails and the screenshots in the guide; Stage was inspired by Scott Jenson'
 [*Are we really going to use the same Desktop UX forever?*](https://www.youtube.com/watch?v=V7AfAcQwLW0).
 [What changed since](docs/GUIDE.md#changes-from-stage).
 
+The AI agent badges took their idea from [Spaces](https://github.com/tornikegomareli/omarchy-spaces)
+by Tornike Gomareli, which shows on the bar when an agent works, needs you or
+is done.
+
 [MIT license](LICENSE).
 
 *Vibe coded with love.*
