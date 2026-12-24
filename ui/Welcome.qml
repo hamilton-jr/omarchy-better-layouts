@@ -491,23 +491,20 @@ Item {
                 Row {
                     id: choices
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Style.space(36)
+                    spacing: Style.space(28)
 
                 Column {
                     id: questions
                     spacing: Style.space(4)
 
-                    // The longest question's width, for every row.
-                    // The widest answer (the window button's three choices), for every row.
-                    readonly property real answerWidth: Math.ceil(Math.max(layoutsQuestion.naturalAnswerWidth, buttonQuestion.naturalAnswerWidth, floatingQuestion.naturalAnswerWidth, barQuestion.naturalAnswerWidth))
-                    readonly property real labelWidth: Math.ceil(Math.max(layoutsQuestion.naturalLabelWidth, buttonQuestion.naturalLabelWidth, floatingQuestion.naturalLabelWidth, barQuestion.naturalLabelWidth)) + Style.space(2)
+                    // The widest row's width, for every row, so their fills match.
+                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth))
 
                     // The bar button pictured as on a Stage workspace, so it's
                     // plain which button this is.
                     WelcomeToggle {
                         id: barQuestion
-                        labelWidth: questions.labelWidth
-                        answerWidth: questions.answerWidth
+                        rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
                         label: "Show"
                         chipText: "Stage"
@@ -532,8 +529,7 @@ Item {
                     }
                     WelcomeToggle {
                         id: floatingQuestion
-                        labelWidth: questions.labelWidth
-                        answerWidth: questions.answerWidth
+                        rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
                         label: "Floating Windows:"
                         hintScale: body.zoom
@@ -556,8 +552,7 @@ Item {
                     }
                     WelcomeToggle {
                         id: buttonQuestion
-                        labelWidth: questions.labelWidth
-                        answerWidth: questions.answerWidth
+                        rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
                         label: "Window Button:"
                         hintScale: body.zoom
@@ -586,8 +581,7 @@ Item {
                     }
                     WelcomeToggle {
                         id: layoutsQuestion
-                        labelWidth: questions.labelWidth
-                        answerWidth: questions.answerWidth
+                        rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
                         label: "Set Default Layouts?"
                         hintScale: body.zoom

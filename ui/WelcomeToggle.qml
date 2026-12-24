@@ -3,13 +3,14 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// A question row for the welcome card (Welcome.qml), without a frame: the
-// question on the left, then the answer three ways at once (YES or NO, the
-// switch filled with the accent colour or only outlined, the question bright
-// or dimmed), then a small ? box that shows the hint while it's open (a click
-// on it, or the ? key, opens and closes it). The card gives every row the
-// same labelWidth, so the answers line up one under the other. Under the
-// mouse or the keyboard's cursor, a faint fill marks the row.
+// A question row for the welcome card (Welcome.qml), without a frame, all
+// of it from the left and close together: a small ? box that shows the hint
+// while it's open (a click on it, or the ? key, opens and closes it), the
+// question, then the answer, three ways at once (the switch filled with the
+// accent colour or only outlined, YES or NO after it, the question bright or
+// dimmed), or radio boxes for a choice of three. The card gives every row
+// the same rowWidth, so their fills match. Under the mouse or the keyboard's
+// cursor, a faint fill marks the row.
 //
 // With chipText, the question shows a small picture of the bar button in
 // it: label, then the button as the bar draws it (its text and its icon
@@ -19,8 +20,6 @@ Item {
 
   property string label: ""
   property real labelSize: Style.font.subtitle
-  // The room for the question: the card's longest one.
-  property real labelWidth: naturalLabelWidth
   readonly property real naturalLabelWidth: chipText !== "" ? withChip.implicitWidth : question.implicitWidth
   // The bar button's picture in the question (see above).
   property string chipText: ""
@@ -45,11 +44,12 @@ Item {
   // clicked.
   property var options: []
   property int selected: 0
-  // The room for the answer: the card gives every row the widest, so the ?
-  // boxes line up.
-  property real answerWidth: naturalAnswerWidth
+  // The answer's room (the widest word, so a flip doesn't change it).
   readonly property real naturalAnswerWidth: options.length > 0 ? radio.implicitWidth
-    : Math.ceil(stateMetrics.widest) + Style.space(10) + track.width
+    : track.width + Style.space(10) + Math.ceil(stateMetrics.widest)
+  // The row's own width, and the one the card gives it (the widest row's).
+  readonly property real naturalRowWidth: _answerX + naturalAnswerWidth + _pad
+  property real rowWidth: naturalRowWidth
   property bool hasCursor: false
   property bool rounded: Style.cornerRadius > 0
   property color foreground: Commons.Color.foreground
@@ -66,7 +66,9 @@ Item {
   readonly property color _dimmer: Qt.darker(foreground, 2.2)
 
   readonly property real _helpRoom: hint !== "" ? Style.space(12) + help.width : 0
-  implicitWidth: _pad + labelWidth + Style.space(28) + answerWidth + _helpRoom + _pad
+  // Where the answer starts: a little after the question.
+  readonly property real _answerX: _pad + _helpRoom + naturalLabelWidth + Style.space(20)
+  implicitWidth: rowWidth
   implicitHeight: Math.max(Style.space(38), question.implicitHeight + Style.space(14))
 
   // The faint fill under the mouse or the cursor, the row's only outline.
@@ -84,21 +86,18 @@ Item {
     anchors.left: parent.left
     anchors.leftMargin: root._pad + root._helpRoom
     anchors.verticalCenter: parent.verticalCenter
-    width: root.labelWidth
-    horizontalAlignment: Text.AlignHCenter
     textFormat: Text.PlainText
     text: root.label
     color: root.checked ? root.foreground : root._dim
     font.family: Style.font.family
     font.pixelSize: root.labelSize
-    elide: Text.ElideRight
   }
 
   // The question with the bar button's picture in it.
   Row {
     id: withChip
     visible: root.chipText !== ""
-    x: root._pad + root._helpRoom + Math.round((root.labelWidth - implicitWidth) / 2)
+    x: root._pad + root._helpRoom
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(8)
 
@@ -156,15 +155,13 @@ Item {
     }
   }
 
-  // YES or NO, in the accent colour for YES.
+  // YES or NO after the switch, in the accent colour for YES.
   Text {
     id: stateLabel
     visible: root.options.length === 0
-    anchors.right: track.left
-    anchors.rightMargin: Style.space(10)
+    anchors.left: track.right
+    anchors.leftMargin: Style.space(10)
     anchors.verticalCenter: parent.verticalCenter
-    width: Math.ceil(stateMetrics.widest)
-    horizontalAlignment: Text.AlignRight
     textFormat: Text.PlainText
     text: root.stateText !== "" ? root.stateText : (root.checked ? "YES" : "NO")
     color: root.checked ? root.accent : root._dimmer
@@ -202,8 +199,7 @@ Item {
   Rectangle {
     id: track
     visible: root.options.length === 0
-    anchors.right: parent.right
-    anchors.rightMargin: root._pad
+    x: root._answerX
     anchors.verticalCenter: parent.verticalCenter
     width: Style.space(40)
     height: Style.space(20)
@@ -241,8 +237,7 @@ Item {
   Row {
     id: radio
     visible: root.options.length > 0
-    anchors.right: parent.right
-    anchors.rightMargin: root._pad
+    x: root._answerX
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(16)
 
