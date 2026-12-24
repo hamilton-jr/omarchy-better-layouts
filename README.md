@@ -1,10 +1,8 @@
 # Better Layouts for Omarchy
 
-More ways to lay out your windows on [Omarchy](https://omarchy.org/): a
-layout for every workspace, a Stage with live thumbnails, and one smart button
-on every window.
-
-![Stage: a browser in the middle, other windows as thumbnails on both sides](preview.png)
+More ways to lay out your windows on [Omarchy](https://omarchy.org/): two new
+layouts, one smart button on every window, and hotkeys for the windows you're
+not using.
 
 ## Install
 
@@ -20,9 +18,18 @@ For real live miniatures in Stage, have the build tools installed
 small windows. Needs Hyprland 0.57 or newer.
 [More on installing](docs/GUIDE.md#install).
 
-## What you get
+## New layouts
 
-### Five layouts, one key away
+![Stage: a browser in the middle, other windows as thumbnails on both sides](preview.png)
+
+**Stage**: the window you're working in sits alone in the middle; every other
+window is a live miniature at the sides. Hover or click a thumbnail to use it
+right there, `SUPER` + drag to swap it into the middle, `SUPER` + right-drag
+to resize the middle. [All about Stage](docs/GUIDE.md#stage).
+
+**Master**: one big window on the left, the others stacked beside it.
+
+They join Omarchy's own, five in all:
 
 | Layout | What it is |
 |---|---|
@@ -32,52 +39,51 @@ small windows. Needs Hyprland 0.57 or newer.
 | **Stage** | The window you're in alone in the middle, the others as live thumbnails at the sides |
 | **Tile** | The screen split between all the windows |
 
-`SUPER + L` steps through them, and the window you're working in takes the
-new layout's main spot. The welcome card can give workspaces 1 to 5 one
-layout each.
-
-### Stage
-
-The window you're working in sits alone in the middle; every other window is
-a live miniature at the sides. Hover or click a thumbnail to use it right
-there, `SUPER` + drag to swap it into the middle, `SUPER` + right-drag to
-resize the middle. [All about Stage](docs/GUIDE.md#stage).
-
-### The window button
-
-One button with Omarchy's logo in the top-right corner of every window,
-shown when the mouse gets there (or always, or never):
-
-```
-       ┌─▸ left button: click to close or drag to move
-Mouse ─┼─▸ wheel: roll up to maximize or down to minimize
-       └─▸ right button: click to float/tile or double click to hide
-```
-
-Floating windows can wear it too, in place of Omarchy's title bar.
-[All about the window button](docs/GUIDE.md#window-buttons).
-
-### The bar button
-
-It names the workspace's layout. Left click opens the layout menu (arrows or
-`j` `k`, `Enter` to pick), right click turns [open behind](docs/GUIDE.md#open-behind)
-on or off, middle click opens the settings. It can show just its icon, for a
-shorter bar.
-
-### And a few more
-
-- **Semi**: let a window float over a tiled workspace (`SUPER + T` or a right
-  click on the window button); floating windows get the focus by click, not
-  by hover.
-- **Minimized loose windows** wait as small tabs in the bottom-right corner.
-- **Open behind**: on a workspace of your choice, new windows open behind the
-  one you're in.
+- **Switch** with `SUPER + L`, or with the **bar button**: it names the
+  workspace's layout, and a click opens the layout menu (arrows or `j` `k`,
+  `Enter` to pick). It can show just its icon, for a shorter bar.
+- **Every layout has a main spot** (Stage's middle, Master's left, Scroll's
+  right column, Tile's biggest window): the window you're working in takes it
+  when you change layout.
+- **One layout per workspace**: the welcome card can give workspaces 1 to 5
+  one each.
 - **AI agent badges**: a window off the main spot shows when its agent
   (Claude Code, Codex, Pi) is done or needs you.
-- **Drag without the shuffle**: while you drag a tiled window, its place
-  stays empty and nothing else moves.
 
-## Keys
+## Window button
+
+<!-- GIF: the window button in action, with captions (wheel up, wheel down, right click, drag) -->
+
+One button with Omarchy's logo in the top-right corner of every window. It
+shows when the mouse gets there (or always, or never: your choice), and does
+everything with the mouse:
+
+| Mouse | Does |
+|---|---|
+| **Left click** | Closes the window |
+| **Left drag** | Moves the window; its place stays empty and nothing else moves until you drop it |
+| **Wheel up** | Brings the window to the layout's main spot; already there, maximizes it |
+| **Wheel down** | Minimizes it to a small tab in the bottom-right corner; a click on the tab brings it back |
+| **Right click** | Lets the window float in the middle (**Semi**: loose windows over a tiled workspace); on a floating window, tiles it back |
+| **Right double click** | Hides the button, to reach the app under it |
+
+Floating windows can wear it too, in place of Omarchy's title bar, and they
+get the focus by a click, not by the mouse passing over them.
+[All about the window button](docs/GUIDE.md#window-buttons).
+
+## Hotkeys
+
+**The other windows on this workspace**, to clear the view around the one
+you're working in:
+
+| Key | Does |
+|---|---|
+| `SUPER + DELETE` | Close all the other windows |
+| `SUPER + PAGE_DOWN` | Minimize all the other windows |
+| `SUPER + PAGE_UP` | Bring back the minimized windows |
+| `SUPER + INSERT` | Turn the minimized tiled windows into tabs |
+
+**Layouts and windows:**
 
 | Key | Does |
 |---|---|
@@ -85,9 +91,7 @@ shorter bar.
 | `SUPER + SHIFT + L` | The layout menu |
 | `SUPER + T` | Float the window in the middle, or tile it back |
 | `SUPER + ALT + F` | Move the window to the layout's main spot (again: maximize it) |
-| `SUPER + DELETE` | Close the workspace's other windows |
-| `SUPER + PAGE_DOWN` / `SUPER + PAGE_UP` | Minimize / bring back the workspace's other windows |
-| `SUPER + END` | Open behind on or off |
+| `SUPER + END` | [Open behind](docs/GUIDE.md#open-behind): new windows open behind the one you're in |
 
 Every key can be changed: see [the keys](docs/GUIDE.md#the-keys).
 
