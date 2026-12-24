@@ -83,15 +83,12 @@ when you change layout.
 
 ![AI Badges: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
 
-Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
-tells you which one needs you.
+The plugin also provides AI indicators that call your attention:
 
-- **On the window**: a window off the main spot gets a badge at its top centre
-  when its agent is done or needs you. It goes away when you focus the window.
-- **On the bar**: when that window is on another workspace, the badge takes
-  the place of that workspace's number on the bar, until you've seen it.
+- **On the window**: a badge on top, until you focus it.
+- **On the bar**: on another workspace, the badge replaces its number.
 
-The agents report through hooks you add once:
+Claude Code, Codex and Pi report through hooks you add once:
 
 ```bash
 ~/.config/omarchy/plugins/hamilton-jr.better-layouts/hooks/install-agent-hooks.py
