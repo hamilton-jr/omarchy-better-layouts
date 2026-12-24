@@ -78,6 +78,11 @@ Item {
     // The focused window's border colour (the first of its gradient): the
     // focused window's button is framed in it all round, its logo too.
     property color activeBorder: Commons.Color.accent
+    // Hyprland's window rounding: with rounded windows the button's top-right
+    // corner follows the window's (its border's outer curve) and its
+    // bottom-left is rounded alike; the two corners on the border lines stay
+    // square.
+    property int rounding: 0
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -280,7 +285,7 @@ Item {
     // after each config reload: a line of JSON for each.
     Process {
         id: borderReader
-        command: ["sh", "-c", "hyprctl -j getoption general:border_size; echo; hyprctl -j getoption general:col.active_border"]
+        command: ["sh", "-c", "hyprctl -j getoption general:border_size; echo; hyprctl -j getoption general:col.active_border; echo; hyprctl -j getoption decoration:rounding"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -290,6 +295,8 @@ Item {
                         var value = JSON.parse(lines[i]);
                         if (value.option === "general:border_size" && typeof value.int === "number" && value.int >= 0 && value.int <= 20)
                             buttons.borderSize = value.int;
+                        if (value.option === "decoration:rounding" && typeof value.int === "number" && value.int >= 0 && value.int <= 40)
+                            buttons.rounding = value.int;
                         // "ff7f680b 0deg": AARRGGBB, then more colours and the angle.
                         var first = value.option === "general:col.active_border" ? String(value.gradient || "").split(" ")[0] : "";
                         if (/^[0-9a-fA-F]{8}$/.test(first))
@@ -480,7 +487,9 @@ Item {
                 anchors.top: parent.top
                 width: buttons.buttonSize
                 height: buttons.buttonSize
-                radius: Style.cornerRadius > 0 ? 6 : 0
+                readonly property real curve: buttons.rounding > 0 ? Math.min(width / 2, buttons.rounding + buttons.borderSize) : 0
+                topRightRadius: curve
+                bottomLeftRadius: curve
                 color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
                 border.width: bar.focused ? Math.max(1, buttons.borderSize) : 1
                 border.color: bar.focused ? buttons.activeBorder : Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
