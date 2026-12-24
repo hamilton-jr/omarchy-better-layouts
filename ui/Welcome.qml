@@ -597,7 +597,7 @@ Item {
                         stateTexts: welcome.answerWords
                         label: "Floating Windows:"
                         hintScale: body.zoom
-                        hint: "What floating windows wear at the top, Layout Float's included:\n\n  TITLE BAR   Omarchy's own title bar: the window's name, and its\n              minimize, maximize, tile and close buttons\n  BUTTON      the window button instead, as on tiled windows: no bar,\n              so the app gets that room. The same gestures, with\n              a right click tiling the window back\n\nWith the window button on NEVER, floating windows keep the title bar."
+                        hint: "What floating windows wear at the top, Layout Float's included:\n\n  TITLE BAR   Omarchy's own title bar: the window's name, and its\n              minimize, maximize, tile and close buttons\n  BUTTON      the Smart Window Button instead, as on tiled windows: no\n              bar, so the app gets that room. The same gestures,\n              with a right click tiling the window back\n\nWith the Smart Window Button on NEVER, floating windows keep the title\nbar."
                         checked: welcome.floatingButton
                         stateText: welcome.floatingButton ? "BUTTON" : "TITLE BAR"
                         hasCursor: welcome.cursor === 2
@@ -618,9 +618,9 @@ Item {
                         id: buttonQuestion
                         rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
-                        label: "Window Button:"
+                        label: "Smart Window Button:"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag)\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, back to its normal size\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
+                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag)\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, back to its normal size\n  wheel down     minimize it to a small tab in the bottom-right corner;\n                 maximized and floating, back to the middle at Float's size\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
                         checked: welcome.buttonsMode !== "off"
                         options: ["HOVER", "ALWAYS ON", "NEVER"]
                         selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))

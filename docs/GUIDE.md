@@ -272,7 +272,7 @@ when the pointer leaves it. Everything is done on it with the mouse:
 | right double click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
 
 - The button shows no tooltip; the settings card lists what it does (the
-  **?** by Window Button).
+  **?** by Smart Window Button).
 - Kept from accidents: a click in the first moment after the button shows
   (about a third of a second: the pointer was on its way to the app's own
   corner) does nothing, and so does a long press let go without moving. The
@@ -297,7 +297,7 @@ the app has that room. Same gestures; a drag moves the window as `SUPER` +
 drag does, and a right click tiles it back, as the title bar's `◫` does.
 With the Smart Window Button on NEVER, floating windows keep the title bar.
 
-The settings card's **Window Button:** chooses HOVER, ALWAYS ON (shown all
+The settings card's **Smart Window Button:** chooses HOVER, ALWAYS ON (shown all
 the time; a right double click still puts it away from a window) or NEVER.
 By hand, `"window_buttons"` in
 `~/.config/omarchy/hamilton-jr.better-layouts.json` takes `true`, `"always"`
@@ -475,7 +475,7 @@ explains the question; another click, or `Esc`, hides it.
 - **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the Smart Window Button
   instead, Layout Float's windows too; `floating_button`). The welcome card
   starts on BUTTON.
-- **Window Button:** the Smart Window Button on tiled windows (`window_buttons`):
+- **Smart Window Button:** the Smart Window Button on tiled windows (`window_buttons`):
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
   Three radio boxes, one per answer: a click picks one; `Space` steps
   through the three.
