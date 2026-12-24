@@ -477,24 +477,25 @@ These are our recommended configs:"),
 the first two answered YES to start with. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
-Each question has a small **?** box at its end: a click on it (or the `?` key)
+The questions, top to bottom (the ones that matter most first). Each has a
+small **?** box at its end: a click on it (or the `?` key)
 explains the question; another click, or `Esc`, hides it.
 
-- **Set Default Layouts?** Workspaces
-  1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
-  ones change: a workspace with windows keeps its layout, and a notification
-  says which ones.
-- **Window Button:** the window button on tiled windows (`window_buttons`):
-  HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
-  Three radio boxes, one per answer: a click picks one; `Space` steps
-  through the three.
-- **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
-  instead, Layout Float's windows too; `floating_button`). The welcome card
-  starts on BUTTON.
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
   was (the bar's left section the first time).
+- **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
+  instead, Layout Float's windows too; `floating_button`). The welcome card
+  starts on BUTTON.
+- **Window Button:** the window button on tiled windows (`window_buttons`):
+  HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
+  Three radio boxes, one per answer: a click picks one; `Space` steps
+  through the three.
+- **Set Default Layouts?** Workspaces
+  1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
+  ones change: a workspace with windows keeps its layout, and a notification
+  says which ones.
 
 A window alone in Stage, Master or Scroll always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
