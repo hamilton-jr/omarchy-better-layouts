@@ -290,18 +290,18 @@ Item {
     }
 
     // [setting key, or a fixed key in "fixed"], what it does. A key left
-    // unbound ("") is not listed.
+    // unbound ("") is not listed. Better Layouts' own keys first; then
+    // Omarchy's, which people know already, as Better Layouts changes them.
     readonly property var keyRows: [
-        { name: "next", text: "Next layout" },
-        { name: "previous", text: "Previous layout" },
         { name: "menu", text: "Layout menu" },
-        { fixed: "SUPER + drag", text: "Move a window; its place waits for it" },
-        { name: "float", text: "Float a window in the middle" },
-        { name: "maximize", text: "Window to the layout's main spot" },
         { name: "open_behind", text: "New windows open behind (this workspace)" },
         { name: "close_others", text: "Close the other windows" },
         { name: "minimize_others", text: "Minimize the other windows" },
-        { name: "restore_minimized", text: "Bring the minimized ones back" }
+        { name: "restore_minimized", text: "Bring the minimized ones back" },
+        { name: "next", text: "Next layout" },
+        { name: "previous", text: "Previous layout" },
+        { name: "float", text: "Float a window in the middle" },
+        { name: "maximize", text: "Window to the layout's main spot" }
     ]
     readonly property var shownKeys: {
         var rows = [];
@@ -718,7 +718,7 @@ Item {
 
                     Text {
                         textFormat: Text.PlainText
-                        text: "Main keys"
+                        text: "Hotkeys"
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.subtitle
