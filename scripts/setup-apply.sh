@@ -2,7 +2,7 @@
 # Save what the welcome card (Welcome.qml) was left with when Done was
 # pressed, and note that it has been shown.
 #
-#   setup-apply.sh <layouts yes|no> <window_buttons true|false|always> <widget show|hide|keep>
+#   setup-apply.sh <layouts yes|no> <window_buttons true|false|always> <widget show|hide|keep> [floating_button true|false]
 #
 # layouts yes gives the empty workspaces 1 to 5 Float, Master, Scroll, Stage
 # and Tile (layout-defaults.sh --empty-only alphabetical). window_buttons
@@ -12,7 +12,9 @@
 # puts Better Layouts' bar widget back where it was before it was hidden (or
 # in the bar's left section), hide tucks it into the tray (`omarchy bar
 # move`, or `put` when it isn't on the bar); it is never taken off the bar,
-# which would turn Better Layouts off.
+# which would turn Better Layouts off. floating_button (true: floating windows
+# get the window button instead of Omarchy's title bar) goes into the same
+# file, and the title bars follow at once (better-layouts.lua).
 set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -20,9 +22,9 @@ settings="$HOME/.config/omarchy/hamilton-jr.better-layouts.json"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
 id="hamilton-jr.better-layouts"
 
-layouts=${1:-} buttons=${2:-} widget=${3:-}
-if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false|always)$ || ! $widget =~ ^(show|hide|keep)$ ]]; then
-  echo "Usage: setup-apply.sh <yes|no> <true|false|always> <show|hide|keep>" >&2
+layouts=${1:-} buttons=${2:-} widget=${3:-} floating=${4:-}
+if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false|always)$ || ! $widget =~ ^(show|hide|keep)$ || ! $floating =~ ^(true|false|)$ ]]; then
+  echo "Usage: setup-apply.sh <yes|no> <true|false|always> <show|hide|keep> [true|false]" >&2
   exit 1
 fi
 
@@ -41,11 +43,21 @@ fi
 if [[ -n $current ]]; then
   tmp=$(mktemp "$settings.XXXXXX")
   [[ $buttons == always ]] && buttons='"always"'
-  if jq --argjson buttons "$buttons" '.window_buttons = $buttons' <<<"$current" >"$tmp"; then
+  if jq --argjson buttons "$buttons" --arg floating "$floating" '
+    .window_buttons = $buttons
+    | if $floating == "" then . else .floating_button = ($floating == "true") end
+  ' <<<"$current" >"$tmp"; then
     mv "$tmp" "$settings"
   else
     rm -f "$tmp"
   fi
+fi
+
+# Floating windows' title bars follow at once (none while the button is off).
+if [[ -n $floating ]]; then
+  on=false
+  [[ $floating == true && $buttons != false ]] && on=true
+  hyprctl eval "if _G.better_layouts and _G.better_layouts.set_floating_button then _G.better_layouts.set_floating_button($on) end" >/dev/null 2>&1 || true
 fi
 
 if [[ $layouts == yes ]]; then

@@ -101,7 +101,24 @@ M.settings = {
   -- spot (Stage's middle, Master's left, Scroll's right column), not across
   -- the whole screen (hypr/scroll.lua for Scroll).
   alone_on_main_spot = read_flag("alone_on_main_spot", true),
+  -- Floating windows get the window button instead of Omarchy's title bar
+  -- (ui/WindowButtons.qml); not while the button is turned off.
+  floating_button = read_flag("floating_button", false) and read_flag("window_buttons", true),
 }
+
+-- Omarchy's title bar off every floating window, Float's included, while
+-- floating windows have the window button. setup-apply.sh calls this when the
+-- settings card changes it; rules can be turned off, not removed.
+function M.set_floating_button(on)
+  M.settings.floating_button = on and true or false
+  hl.window_rule({
+    name = "better-layouts-floating-button",
+    match = { float = true },
+    ["hyprbars:no_bar"] = true,
+    enabled = M.settings.floating_button,
+  })
+end
+M.set_floating_button(M.settings.floating_button)
 
 -- Master: Hyprland's own option keeps a lone master at its width, on its side.
 -- Turned off, the plugin leaves Hyprland's setting as it was.

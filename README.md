@@ -303,11 +303,19 @@ when the pointer leaves it. Everything is done on it with the mouse:
   loose (a right click on the button, or `SUPER + T`), a thumbnail floats in
   the middle as a plain window, full size; tiled again, it is a thumbnail
   anew.
-- Floating windows keep Omarchy's title bar and get no button. There is
-  none on a fullscreen window (a video or a game), behind one, or on a
-  window too small for it.
+- Floating windows keep Omarchy's title bar and get no button, unless the
+  settings card's **Floating Windows:** says BUTTON (below). There is none
+  on a fullscreen window (a video or a game), behind one, on a window whose
+  corner another window covers, or on a window too small for it.
 - While hidden, the button takes only a small square (30 × 30) of the
   corner: a click there goes to the button, not to the app.
+
+**Floating windows too.** The settings card's **Floating Windows:** chooses
+TITLE BAR (Omarchy's, as before) or BUTTON: every floating window, Layout
+Float's included, then gets the window button in place of the title bar, so
+the app has that room. Same gestures; a drag moves the window as `SUPER` +
+drag does, and a right click tiles it back, as the title bar's `◫` does.
+With the window button on NEVER, floating windows keep the title bar.
 
 The settings card's **Window Button:** chooses HOVER, ALWAYS ON (shown all
 the time; a right double click still puts it away from a window) or NEVER.
@@ -479,6 +487,8 @@ explains the question; another click, or `Esc`, hides it.
 - **Window Button:** the window button on tiled windows (`window_buttons`):
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
   `Space` (or a click) steps through the three.
+- **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
+  instead, Layout Float's windows too; `floating_button`).
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
@@ -538,6 +548,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | Setting | Default | What it does |
 |---|---|---|
 | `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
+| `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the window button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
 | `window_buttons` | `true` | The [window button](#window-buttons) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 
 ```json

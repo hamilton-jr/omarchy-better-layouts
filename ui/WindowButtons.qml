@@ -27,7 +27,9 @@ import qs.Commons as Commons
 //   wheel down       minimize: comes loose, then to the dock (Omarchy's
 //                    minimize), so it waits as a tab on the shelf of
 //                    minimized loose windows
-//   right click      let it float (SUPER + T): it comes loose where Float
+//   right click      let it float (SUPER + T); on a floating window, tile
+//                    it back, as the title bar's tile button does. Floating,
+//                    it comes loose where Float
 //                    opens a new window, at its size; floating, it has
 //                    Omarchy's title bar, whose tile button brings it back.
 //                    A Stage thumbnail too: loose, it is a plain window
@@ -47,6 +49,11 @@ import qs.Commons as Commons
 //
 // The button leaves the corner to the app until the focus moves to another
 // window once put away.
+//
+// With "floating_button" on, floating windows (Float's too) get the button in
+// place of Omarchy's title bar (better-layouts.lua hides it): the same
+// gestures, drag moving the window as SUPER + drag does. A window whose
+// corner another window covers shows no button.
 //
 // Windows on a Float workspace carry Omarchy's "omarchy-floating-workspace"
 // tag (and its title bar); they are left alone. "window_buttons" in
@@ -78,6 +85,9 @@ Item {
     // and always shown with "always".
     property bool turnedOn: true
     property bool always: false
+    // "floating_button": true: floating windows (Float's too) get the button
+    // instead of Omarchy's title bar, which better-layouts.lua turns off.
+    property bool floatingOn: false
 
     FileView {
         id: settingsFile
@@ -90,14 +100,17 @@ Item {
                 var value = JSON.parse(String(text() || "{}"));
                 buttons.turnedOn = !(value && value.window_buttons === false);
                 buttons.always = !!(value && value.window_buttons === "always");
+                buttons.floatingOn = !!(value && value.floating_button === true);
             } catch (error) {
                 buttons.turnedOn = true;
                 buttons.always = false;
+                buttons.floatingOn = false;
             }
         }
         onLoadFailed: {
             buttons.turnedOn = true;
             buttons.always = false;
+            buttons.floatingOn = false;
         }
     }
 
@@ -174,10 +187,44 @@ Item {
         var all = Hyprland.toplevels.values;
         for (var i = 0; i < all.length; i++) {
             var info = all[i] ? all[i].lastIpcObject : null;
-            if (info && info.mapped !== false && !info.floating && !hasTag(info, floatTag) && inView(all[i].workspace))
+            var loose = info && (info.floating || hasTag(info, floatTag));
+            if (info && info.mapped !== false && (!loose || floatingOn) && inView(all[i].workspace))
                 list.push(all[i]);
         }
         return list;
+    }
+
+    // Floating windows in view, to tell whether one covers a window's corner.
+    readonly property var floaters: {
+        var list = [];
+        var all = Hyprland.toplevels.values;
+        for (var i = 0; i < all.length; i++) {
+            var info = all[i] ? all[i].lastIpcObject : null;
+            if (info && info.mapped !== false && info.floating && info.at && info.size && inView(all[i].workspace))
+                list.push(info);
+        }
+        return list;
+    }
+
+    // Is this window's corner under another window? Floating windows sit over
+    // tiled ones, and among floating ones the one focused last is on top.
+    // Its button then stays away, so it neither shows over the other window
+    // nor takes its clicks.
+    function covered(info) {
+        if (!info || !info.at || !info.size)
+            return false;
+        var x = info.at[0] + info.size[0] - corner / 2;
+        var y = info.at[1] + corner / 2;
+        for (var i = 0; i < floaters.length; i++) {
+            var other = floaters[i];
+            if (other.address === info.address)
+                continue;
+            var over = !info.floating || (other.focusHistoryID !== undefined && info.focusHistoryID !== undefined
+                && other.focusHistoryID < info.focusHistoryID);
+            if (over && x >= other.at[0] && x < other.at[0] + other.size[0] && y >= other.at[1] && y < other.at[1] + other.size[1])
+                return true;
+        }
+        return false;
     }
 
     function selector(toplevel) {
@@ -204,6 +251,10 @@ Item {
                 + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Like SUPER + T (hypr/float.lua): the window comes loose where Float
         // opens a new window, at its size.
+        // Floating already: back into the layout, as the title bar's tile
+        // button does.
+        else if (action === "tile")
+            Quickshell.execDetached(["omarchy-hyprland-window-tile", address]);
         else if (action === "float")
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
@@ -279,6 +330,7 @@ Item {
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
+            readonly property bool loose: !!(info && (info.floating || buttons.hasTag(info, buttons.floatTag)))
 
             property bool open: false
             // On view: hovered, or always (the setting), unless put away.
@@ -300,7 +352,8 @@ Item {
                 && !(info.fullscreen >= 2)
                 && info.size[0] >= buttons.boxSize * 3 && info.size[1] >= buttons.boxSize * 2
                 && rightEdge - buttons.boxSize >= 0 && rightEdge <= targetScreen.width
-                && topEdge >= 0 && topEdge + buttons.boxSize <= targetScreen.height)
+                && topEdge >= 0 && topEdge + buttons.boxSize <= targetScreen.height
+                && !buttons.covered(info))
 
             screen: targetScreen
             visible: showable
@@ -369,7 +422,7 @@ Item {
                     if (!counts)
                         return;
                     bar.open = false;
-                    buttons.run("float", bar.modelData);
+                    buttons.run(bar.loose ? "tile" : "float", bar.modelData);
                 }
             }
             // One wheel action, then the wheel rests.

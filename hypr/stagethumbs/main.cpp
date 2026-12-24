@@ -888,8 +888,10 @@ static void onMouseButton(const IPointer::SButtonEvent& e) {
         endButtonDrag();
 }
 
-// move(address): drag this tiled window as SUPER + drag does, until the left
-// button is let go. True when the drag began.
+// move(address): drag this window as SUPER + drag does, until the left
+// button is let go: a tiled one with all of the above, a floating one (when
+// floating windows have the window button) as Hyprland moves it. True when
+// the drag began.
 static int luaMove(lua_State* L) {
     const auto addr = addressArg(L, 1);
     PHLWINDOW  window;
@@ -900,7 +902,7 @@ static int luaMove(lua_State* L) {
         }
     }
     bool began = false;
-    if (window && Desktop::View::validMapped(window) && !window->isFloating() && !Fullscreen::controller()->isFullscreen(window) && window->layoutTarget() && g_leftDown &&
+    if (window && Desktop::View::validMapped(window) && !Fullscreen::controller()->isFullscreen(window) && window->layoutTarget() && g_leftDown &&
         !g_buttonDrag && !g_layoutManager->dragController()->target()) {
         g_layoutManager->beginDragTarget(window->layoutTarget(), MBIND_MOVE);
         // Hyprland refuses some (a window that isn't mapped, no workspace)
