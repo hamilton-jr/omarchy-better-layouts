@@ -511,7 +511,7 @@ Item {
                         chipIcon: "\u{F003D}" // md-arrange_bring_forward, as on the bar
                         labelAfter: "on the bar?"
                         hintScale: body.zoom
-                        hint: "The Better Layouts button on the bar names the workspace's layout\n(Float, Master, Scroll, Stage, Tile) and opens the layout menu:\n\n  left click     the layout menu\n  middle click   these settings\n  right click    new windows open behind the one you're in, on or off\n\nNO tucks the button into the bar's tray: it's out of sight, and Better\nLayouts keeps working.\n\nCareful: taking the button off the bar turns Better Layouts off. A notice\nthen offers to turn it on again."
+                        hint: "The Better Layouts button on the bar names the workspace's layout\n(Float, Master, Scroll, Stage, Tile) and opens the layout menu:\n\n  left click     the layout menu\n  middle click   these settings\n  right click    new windows open behind the one you're in, on or off"
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 0
                         hintOpen: welcome.hintRow === 0
@@ -556,7 +556,7 @@ Item {
                         stateTexts: welcome.answerWords
                         label: "Window Button:"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. HOVER shows it only while the mouse is in that corner, so\nit never covers the app; ALWAYS ON keeps it shown; NEVER turns it off.\nOn it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    let it float in the middle (as SUPER + T)\n  right double   hide the button, to reach the app under it\n\nFloating windows: the question above."
+                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag)\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, back to its normal size\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
                         checked: welcome.buttonsMode !== "off"
                         options: ["HOVER", "ALWAYS ON", "NEVER"]
                         selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))
