@@ -72,6 +72,9 @@ Item {
     readonly property int boxSize: 40
     readonly property int buttonSize: 34
     readonly property int corner: 30
+    // Hyprland's window border, drawn outside the window: the button's top
+    // and right edges sit on the border's, so its lines are the window's.
+    property int borderSize: 2
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -270,6 +273,21 @@ Item {
                 "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end"]);
     }
 
+    // The border's width, read at start and after each config reload.
+    Process {
+        id: borderReader
+        command: ["hyprctl", "getoption", "general:border_size", "-j"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var value = JSON.parse(text).int;
+                    if (typeof value === "number" && value >= 0 && value <= 20)
+                        buttons.borderSize = value;
+                } catch (error) {}
+            }
+        }
+    }
     Timer {
         id: refreshNow
         interval: 30
@@ -312,6 +330,8 @@ Item {
         target: Hyprland
         function onRawEvent(event) {
             var name = event ? String(event.name) : "";
+            if (name === "configreloaded")
+                borderReader.running = true;
             if (name === "custom" ? String(event.data) === "better-layouts:layout" : buttons.movingEvents[name] === true)
                 buttons.refreshSoon();
         }
@@ -380,8 +400,8 @@ Item {
                 left: true
                 top: true
             }
-            margins.left: showable ? rightEdge - buttons.boxSize : 0
-            margins.top: showable ? topEdge : 0
+            margins.left: showable ? Math.min(targetScreen.width, rightEdge + buttons.borderSize) - buttons.boxSize : 0
+            margins.top: showable ? Math.max(0, topEdge - buttons.borderSize) : 0
 
             function dismiss() {
                 dismissed = true;
@@ -441,9 +461,9 @@ Item {
 
             Rectangle {
                 id: button
+                // In the surface's top-right corner, on the window border's.
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: (buttons.boxSize - buttons.buttonSize) / 2
                 width: buttons.buttonSize
                 height: buttons.buttonSize
                 radius: Style.cornerRadius > 0 ? 6 : 0
