@@ -60,14 +60,9 @@ They join Omarchy's own, five in all:
 | **Stage** | The window you're in alone in the middle, the others as live thumbnails at the sides |
 | **Tile** | The screen split between all the windows |
 
-- **Switch** with `SUPER + L`, or with the **bar button**: it names the
-  workspace's layout, and a click opens the layout menu (arrows or `j` `k`,
-  `Enter` to pick). It can show just its icon, for a shorter bar.
-- **Every layout has a main spot** (Stage's middle, Master's left, Scroll's
-  right column, Tile's biggest window): the window you're working in takes it
-  when you change layout.
-- **One layout per workspace**: the welcome card can give workspaces 1 to 5
-  one each.
+**Every layout has a main spot** (Stage's middle, Master's left, Scroll's
+right column, Tile's biggest window): the window you're working in takes it
+when you change layout.
 
 <div align="center">
 
