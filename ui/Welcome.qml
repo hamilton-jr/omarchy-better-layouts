@@ -298,7 +298,7 @@ Item {
     // is a key or a click and what it does: [setting key] or "fixed", or a
     // "note" across the column. A key left unbound ("") is not listed.
     readonly property var keyGroups: [
-        { title: "Bar button", rows: [
+        { title: "Bar Widget Button", rows: [
             { fixed: "Left click", text: "Layout menu" },
             { fixed: "Middle click", text: "These settings" },
             { fixed: "Right click", text: "New windows open behind" },
@@ -727,6 +727,49 @@ Item {
                 // The tips: a column per group, each of the same width, in a
                 // smaller font: the key or click in the accent colour, what it
                 // does close beside it (wrapped when long), a note across.
+                // The plugin's page goes in the room left under the second
+                // and third columns (the first is the longest), at the
+                // bottom, level with the first column's last line.
+                Item {
+                    id: tips
+                    width: parent.width
+                    readonly property real sideHeight: {
+                        var tallest = 0;
+                        for (var i = 1; i < groupRepeater.count; i++) {
+                            var item = groupRepeater.itemAt(i);
+                            if (item)
+                                tallest = Math.max(tallest, item.implicitHeight);
+                        }
+                        return tallest;
+                    }
+                    implicitHeight: Math.max(keyList.implicitHeight, sideHeight + Style.space(14) + link.implicitHeight)
+
+                // A click opens the page in the browser and leaves the card
+                // as a click outside would.
+                Text {
+                    id: link
+                    anchors.bottom: parent.bottom
+                    x: keyList.columnWidth + keyList.spacing + Math.round((keyList.columnWidth * 2 + keyList.spacing - implicitWidth) / 2)
+                    textFormat: Text.PlainText
+                    text: welcome.homepage
+                    color: linkMouse.containsMouse ? welcome.accent : welcome.dim
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.bodySmall
+                    font.underline: linkMouse.containsMouse
+
+                    MouseArea {
+                        id: linkMouse
+                        anchors.fill: parent
+                        anchors.margins: -Style.space(4)
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Qt.openUrlExternally(welcome.homepage);
+                            welcome.leave();
+                        }
+                    }
+                }
+
                 Row {
                     id: keyList
                     width: parent.width
@@ -734,6 +777,7 @@ Item {
                     readonly property real columnWidth: Math.floor((width - spacing * Math.max(0, welcome.shownGroups.length - 1)) / Math.max(1, welcome.shownGroups.length))
 
                     Repeater {
+                        id: groupRepeater
                         model: welcome.shownGroups
 
                         Column {
@@ -826,45 +870,8 @@ Item {
                     }
                 }
 
-                // How to drive the card, centred like the title.
-                Column {
-                    width: parent.width
-                    spacing: Style.space(2)
-
-                    Text {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                        text: welcome.firstRun ? "Space switches, ? explains, Enter or a click outside: Let's Go." : "Space switches, ? explains, Enter applies, Esc or a click outside: Quit."
-                        color: welcome.dim
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.caption
-                    }
-                    // The plugin's page: a click opens it in the browser and
-                    // leaves the card as a click outside would.
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        textFormat: Text.PlainText
-                        text: welcome.homepage.replace(/^https:\/\//, "")
-                        color: linkMouse.containsMouse ? welcome.accent : welcome.dim
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.caption
-                        font.underline: linkMouse.containsMouse
-
-                        MouseArea {
-                            id: linkMouse
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Qt.openUrlExternally(welcome.homepage);
-                                welcome.leave();
-                            }
-                        }
-                    }
                 }
+
             }
         }
     }
