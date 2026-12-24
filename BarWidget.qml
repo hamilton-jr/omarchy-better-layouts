@@ -89,7 +89,11 @@ BarWidget {
   readonly property int menuWidth: Math.ceil(root.menuWidest + checkSizer.implicitWidth
     + Style.spacing.controlPaddingX * 2 + Style.space(8) * 2 + Style.space(20))
 
-  implicitWidth: button.implicitWidth
+  // As wide as the widest layout name, so the bar doesn't move when the
+  // layout changes; the button itself is as wide as its name and starts at
+  // the left, so the room left over is at the end, not before the name.
+  implicitWidth: button.vertical || root.widestLabel <= 0 ? button.implicitWidth
+    : Math.max(button.implicitWidth, Math.ceil(root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2))
   implicitHeight: button.implicitHeight
 
   Translations {
@@ -335,11 +339,12 @@ BarWidget {
 
   WidgetButton {
     id: button
-    anchors.fill: parent
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    width: button.vertical ? parent.width : implicitWidth
     bar: root.bar
     text: root.layoutText
-    fixedWidth: button.vertical || root.widestLabel <= 0 ? -1
-      : Math.ceil(root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2)
     horizontalMargin: 6
     verticalPadding: 6
     onPressed: function(mouseButton) {
