@@ -312,7 +312,7 @@ Item {
             { name: "open_behind", text: "New windows open behind" },
             { note: "In the menu: j k or the arrows move, l or Enter picks, 1 to 5 pick at once, Space opens behind, Esc closes." }
         ] },
-        { title: "Other windows on this workspace", rows: [
+        { title: "Control Other Windows", rows: [
             { name: "close_others", text: "Close them" },
             { name: "minimize_others", text: "Minimize them" },
             { name: "restore_minimized", text: "Bring the minimized back" },
