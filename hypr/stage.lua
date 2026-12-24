@@ -111,9 +111,10 @@ end
 -- middle; [2], [3], ... are thumbnail slots (alternating left and right,
 -- inner column first). Windows only change slot when swapped.
 --
--- Changed from Stage: a window that closes leaves its slot empty (HOLE), so
--- no other window moves or changes side; a new window takes the first empty
--- slot. Empty slots at the end are dropped.
+-- Changed from Stage: a window that closes leaves its slot empty (HOLE), the
+-- middle one too, so no other window moves or changes side; a new window
+-- takes the first empty slot (the middle first). Empty slots at the end are
+-- dropped.
 --
 -- Changed from Stage: the slots are kept in a state file as well. A layout
 -- change on a workspace whose layout Omarchy has saved reloads Hyprland's
@@ -124,9 +125,10 @@ local slots_file = state_dir .. "/slots"
 local slots = {}
 local HOLE = "-"
 
--- The first empty thumbnail slot, or the end of the list.
+-- The first empty slot (the middle, then the thumbnails), or the end of the
+-- list.
 local function free_slot(list)
-  for k = 2, #list do
+  for k = 1, #list do
     if list[k] == HOLE then
       return k
     end
@@ -224,40 +226,11 @@ local function sync(list, windows, focused_id, ws_id)
     present[w.stable_id] = true
   end
 
-  -- Changed from Stage: a window that left leaves its slot empty, so no
-  -- other window moves. If it was the middle one, the next window in the
-  -- Alt+Tab order takes the middle, and its thumbnail slot is left empty.
-  local i = 1
-  while i <= #list do
-    local id = list[i]
-    if present[id] or (id == HOLE and i > 1) then
-      i = i + 1
-    elseif i == 1 then
-      local rest = {}
-      for k = 2, #list do
-        if present[list[k]] then
-          rest[#rest + 1] = list[k]
-        end
-      end
-      if #rest == 0 then
-        for k = #list, 1, -1 do
-          list[k] = nil
-        end
-      else
-        local successor = sequence(rest)[1]
-        for _, cand in ipairs(sequence(rest)) do
-          if cand > id then
-            successor = cand
-            break
-          end
-        end
-        list[index_of(list, successor)] = HOLE
-        list[1] = successor
-        i = 2
-      end
-    else
+  -- Changed from Stage: a window that left leaves its slot empty, the middle
+  -- one too, so no other window moves.
+  for i = 1, #list do
+    if not present[list[i]] then
       list[i] = HOLE
-      i = i + 1
     end
   end
   trim_holes(list)
@@ -781,7 +754,7 @@ end
 local function swap_and_flash(ws, list, id)
   local old = list[1]
   swap_in(list, id)
-  if old and old ~= id then
+  if old and old ~= id and old ~= HOLE then
     flash(ws, { old, id })
   end
 end
