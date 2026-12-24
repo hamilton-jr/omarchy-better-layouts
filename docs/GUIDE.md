@@ -1,7 +1,7 @@
 # Better Layouts: The Full Guide
 
 Everything about [Better Layouts](../README.md), in detail: each layout, the
-window button, the bar button and its menus, the keys, the settings file, how
+Smart Window Button, the bar button and its menus, the keys, the settings file, how
 it works and what to do when something goes wrong. For a quick look and the
 install command, see the [README](../README.md).
 
@@ -9,8 +9,9 @@ install command, see the [README](../README.md).
   [dragging](#dragging-in-tile-master-and-scroll), [Float](#float-once-every-window-is-tiled),
   [floating a window](#floating-a-window-outside-float), [Semi](#semi),
   [minimized loose windows](#minimized-loose-windows),
-  [AI agent badges](#ai-agent-badges), [window buttons](#window-buttons)
-- [Keys](#keys) and [open behind](#open-behind)
+  [AI agent badges](#ai-agent-badges), [Smart Window Button](#smart-window-button)
+- [Keys](#keys), [control other windows](#control-other-windows) and
+  [open behind](#open-behind)
 - [The bar button](#the-bar-button) and [its menu](#the-bar-buttons-menu)
 - [Welcome card and workspace layouts](#welcome-card-and-workspace-layouts)
 - [Configuration](#configuration)
@@ -35,7 +36,7 @@ The main window works the same way in every layout:
   `ALT + TAB`, the dock or a click, keeps the focus.
 - **Changing the layout** of a workspace moves the focused window (the one
   you're working in) to the new layout's main spot. It keeps the focus.
-- **The maximize** of the [window button](#window-buttons) (the wheel up), and
+- **The maximize** of the [Smart Window Button](#smart-window-button) (the wheel up), and
   Omarchy's maximize key (`SUPER + ALT + F`) on the focused window, move the
   window to the main spot and focus it. In Scroll only that window goes,
   out of its column into a column of its own at the end; in Tile, of two
@@ -75,7 +76,7 @@ On a Stage workspace:
 | Key | Action |
 |---|---|
 | Hover over or click a thumbnail | Focus it (it stays where it is) |
-| Wheel up on a thumbnail's [window button](#window-buttons), or `SUPER + ALT + F` | Swap it into the middle |
+| Wheel up on a thumbnail's [Smart Window Button](#smart-window-button), or `SUPER + ALT + F` | Swap it into the middle |
 | `SUPER` + drag a window | Move it by mouse. Stage has three drop areas: the middle, the thumbnails on the left, and the thumbnails on the right. Dropped in the middle, the window takes the middle; dropped on a side, it swaps places with the thumbnail under the pointer, or with the nearest thumbnail on that side. Dropped back where it was, nothing changes. While you drag, its place stays empty and nothing else moves |
 | `SUPER` + right-drag a window | Resize the middle column, which stays centred, as Omarchy's resize keys do. Drag a thumbnail towards the middle to narrow it; drag the middle window towards a side to widen it (the side of the window you grabbed). The column's edge follows the pointer; dragging up or down does nothing |
 | `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
@@ -98,7 +99,7 @@ middle window's width, are kept across logins too.
 ### Dragging in Tile, Master and Scroll
 
 While you `SUPER` + drag a tiled window (or drag it by the
-[window button](#window-buttons), without the key), its place
+[Smart Window Button](#smart-window-button), without the key), its place
 stays empty and nothing else moves. Hyprland lets the window float for the drag, at another size,
 but it looks just as it did: its app keeps the size it had and is drawn to
 fit the drag's box, as Stage's thumbnails are, so it doesn't lay itself out
@@ -129,7 +130,7 @@ An empty workspace stays in Float.
 ### Floating a Window Outside Float
 
 In Tile, Scroll, Master or Stage, `SUPER + T` (or a right click on the
-window button) lets the focused window float where a new window opens in Float, at
+Smart Window Button) lets the focused window float where a new window opens in Float, at
 the same size: 64% of the screen's width (1100 px at most) by 68% of its
 height (760 px at most), in the middle of the monitor. Hyprland on its own
 would put it back where it last floated, or leave it where it was tiled.
@@ -140,7 +141,7 @@ other exactly; up to four steps, then the middle again. `SUPER + T` on a
 floating window tiles it again. On a Float workspace the key works as in
 Omarchy.
 
-The window button's maximize (the wheel up), on the window in the layout's main spot,
+The Smart Window Button's maximize (the wheel up), on the window in the layout's main spot,
 goes through the same step first: the window comes loose in the middle, then
 is maximized, so it covers the workspace in front of the others and keeps a
 title bar to put it back with.
@@ -148,7 +149,7 @@ title bar to put it back with.
 ### Semi
 
 A workspace is **Semi** while some of its windows are tiled and some float
-because you let them: with `SUPER + T` or the window button in Tile, Scroll,
+because you let them: with `SUPER + T` or the Smart Window Button in Tile, Scroll,
 Master or Stage, or by tiling some windows of a Float workspace. Dialogs and
 apps that float on their own account (a file picker, a popup) don't count,
 nor do minimized windows: a loose window minimized into its
@@ -187,7 +188,7 @@ is taken), in front of the others and focused.
   (`omarchy toggle animations`) the tabs just appear and the windows come
   straight back.
 - The dock still lists the window too, and brings it back the dock's way.
-- The window button's minimize (the wheel down) lets a tiled window float first, so it gets a
+- The Smart Window Button's minimize (the wheel down) lets a tiled window float first, so it gets a
   tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
   get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before.
   `SUPER + INSERT` turns the workspace's minimized tiled windows into loose
@@ -198,7 +199,7 @@ is taken), in front of the others and focused.
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
 its layout's main spot needs you or is done, a badge appears at the top centre
 of the window (where a floating window's title would be, clear of corner
-buttons such as the window buttons):
+buttons such as the Smart Window Buttons):
 
 | Badge | When |
 |---|---|
@@ -253,7 +254,7 @@ The hooks write each agent's state to `~/.local/state/omarchy/ai-agents.json`
 well. Nothing polls: the file is watched, and window positions are only asked
 of Hyprland while a badge is due.
 
-### Window Buttons
+### Smart Window Button
 
 Omarchy gives every floating window a title bar with four buttons; tiled
 windows get none. So Better Layouts gives tiled windows one button, on
@@ -291,10 +292,10 @@ when the pointer leaves it. Everything is done on it with the mouse:
 
 **Floating windows too.** The settings card's **Floating Windows:** chooses
 TITLE BAR (Omarchy's, as before) or BUTTON: every floating window, Layout
-Float's included, then gets the window button in place of the title bar, so
+Float's included, then gets the Smart Window Button in place of the title bar, so
 the app has that room. Same gestures; a drag moves the window as `SUPER` +
 drag does, and a right click tiles it back, as the title bar's `◫` does.
-With the window button on NEVER, floating windows keep the title bar.
+With the Smart Window Button on NEVER, floating windows keep the title bar.
 
 The settings card's **Window Button:** chooses HOVER, ALWAYS ON (shown all
 the time; a right double click still puts it away from a window) or NEVER.
@@ -317,22 +318,28 @@ close-button plugin, keep one of the two.
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
 | `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as tabs](#minimized-loose-windows) |
-| `SUPER + ALT + F` | Maximize the focused window as the window button's [maximize](#window-buttons) (the wheel up) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
+| `SUPER + ALT + F` | Maximize the focused window as the Smart Window Button's [maximize](#smart-window-button) (the wheel up) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
 
 The menu key opens the [bar button's menu](#the-bar-buttons-menu), or Omarchy's
 own when the button is out of view (see [Which menu opens](#which-menu-opens)).
 
-`SUPER + DELETE`, `SUPER + PAGE_DOWN` and `SUPER + PAGE_UP` work in every
-layout. They do nothing when the focus is not on the workspace (for example on
-the scratchpad), so a whole workspace is never emptied by accident. Minimizing
-uses Omarchy's own minimize, so each window can also come back one at a time
-from the dock; with the dock turned off, Omarchy doesn't minimize.
-`SUPER + PAGE_UP` brings back every window minimized from that workspace, however it
-was minimized, and leaves the focus where it is; in Stage they come back as
-thumbnails.
-
 The keys for Stage's thumbnails are under [Stage](#stage). To change the
 layout keys, see [Configuration](#configuration).
+
+### Control Other Windows
+
+Control the other windows on screen, to clear the view around the one you're
+working in: `SUPER + DELETE` closes them, `SUPER + PAGE_DOWN` minimizes them,
+`SUPER + PAGE_UP` brings them back and `SUPER + INSERT` turns the minimized
+tiled ones into [tabs](#minimized-loose-windows).
+
+They work in every layout. They do nothing when the focus is not on the
+workspace (for example on the scratchpad), so a whole workspace is never
+emptied by accident. Minimizing uses Omarchy's own minimize, so each window
+can also come back one at a time from the dock; with the dock turned off,
+Omarchy doesn't minimize. `SUPER + PAGE_UP` brings back every window minimized
+from that workspace, however it was minimized, and leaves the focus where it
+is; in Stage they come back as thumbnails.
 
 ### Open Behind
 
@@ -465,10 +472,10 @@ explains the question; another click, or `Esc`, hides it.
 - **Bar Widget:** NAME AND ICON (the default: the layout's name and the
   icon) or ICON ONLY (the widget condensed to its icon, for a shorter bar;
   `widget_compact`).
-- **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
+- **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the Smart Window Button
   instead, Layout Float's windows too; `floating_button`). The welcome card
   starts on BUTTON.
-- **Window Button:** the window button on tiled windows (`window_buttons`):
+- **Window Button:** the Smart Window Button on tiled windows (`window_buttons`):
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
   Three radio boxes, one per answer: a click picks one; `Space` steps
   through the three.
@@ -526,7 +533,7 @@ Stage stays in Stage. Run the script again afterwards to put them all back.
 
 Better Layouts reads its settings from
 `~/.config/omarchy/hamilton-jr.better-layouts.json`. The file is optional:
-without it, the keys are the defaults below, the window buttons are on and
+without it, the keys are the defaults below, the Smart Window Buttons are on and
 a window alone in Stage or Master sits on the main spot.
 After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 `"window_buttons"` (`true`, `"always"` or `false`) applies at once.
@@ -536,8 +543,8 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
 | `float_click_to_focus` | `true` | A floating window (every window in Layout Float, and one let loose in Semi or any layout) gets the focus only when you click it, as on Windows, not when the mouse passes over it; tiled windows keep focus following the mouse. `false`: as Omarchy has it; run `hyprctl reload` after |
 | `widget_compact` | `false` | `true`: the bar widget shows only its icon, not the layout's name. Set from the settings card; the widget follows the file at once |
-| `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the window button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
-| `window_buttons` | `true` | The [window button](#window-buttons) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
+| `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the Smart Window Button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
+| `window_buttons` | `true` | The [Smart Window Button](#smart-window-button) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 
 ```json
 {
@@ -746,7 +753,7 @@ a script that is gone, so run
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `BarWidget.qml`, `i18n/en.json` | The [bar button](#the-bar-button) and its menu, and their words |
 | `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/KeyButton.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, its key-like buttons, and its title in the Omarchy logo's letters |
-| `ui/WindowButtons.qml` | The window button (Omarchy's logo) in the corner of tiled windows outside Float |
+| `ui/WindowButtons.qml` | The Smart Window Button (Omarchy's logo) in the corner of tiled windows outside Float |
 | `ui/MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
 | `ui/AgentBadges.qml`, `ui/AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
@@ -758,8 +765,8 @@ a script that is gone, so run
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |
-| `hypr/float.lua` | `SUPER + T`, the window button's maximize (wheel up) and the maximize key, and a maximized window tiled again (to the main spot): a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, tells the window button when a window is being dragged (so it hides until the drop), keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window button's drag, and passes resize drags to Stage |
+| `hypr/float.lua` | `SUPER + T`, the Smart Window Button's maximize (wheel up) and the maximize key, and a maximized window tiled again (to the main spot): a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, tells the Smart Window Button when a window is being dragged (so it hides until the drop), keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the Smart Window Button's drag, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the bar button's menu, or Omarchy's menu when the button is not in view |
@@ -791,7 +798,7 @@ Better Layouts started from Stage v1.1.0 and adds:
   move. Stage to Float keeps the arrangement.
 - `SUPER + L` on a workspace that was floated from Scroll goes to the next
   layout instead of jumping to Stage.
-- Hovering over or clicking a thumbnail focuses it; the window button's
+- Hovering over or clicking a thumbnail focuses it; the Smart Window Button's
   wheel up (or `SUPER + ALT + F`) swaps it into the middle. Right clicks and
   `SUPER + RETURN` work as everywhere else (Stage took them for this).
 - A window alone on a Stage workspace stays in the middle column instead of
@@ -833,17 +840,17 @@ And these, which Stage has nothing like:
 
 - A Float workspace whose windows are all tiled becomes the tiled layout
   they are in ([Float, once every window is tiled](#float-once-every-window-is-tiled)).
-- Keys to close, minimize or bring back the workspace's other windows
+- Keys to [control the other windows](#control-other-windows) on screen: close, minimize or bring them back
   (`SUPER + DELETE`, `SUPER + PAGE_DOWN`, `SUPER + PAGE_UP`).
 - [Open behind](#open-behind) (`SUPER + END`), per workspace.
-- A [window button](#window-buttons) on tiled windows, on hover, with
+- A [Smart Window Button](#smart-window-button) on tiled windows, on hover, with
   Omarchy's logo: click closes, drag moves (as `SUPER` + drag does), the
   wheel maximizes (up) and minimizes (down), a right click floats.
-- `SUPER + T` (or a right click on the window button) lets a window loose in the middle, at
+- `SUPER + T` (or a right click on the Smart Window Button) lets a window loose in the middle, at
   Float's size ([Floating a window outside Float](#floating-a-window-outside-float));
-  minimize from the window buttons lets it loose first, and so does
+  minimize from the Smart Window Buttons lets it loose first, and so does
   maximize on the window in the layout's main spot.
-- The window button's maximize (the wheel up) moves any other tiled window to its layout's
+- The Smart Window Button's maximize (the wheel up) moves any other tiled window to its layout's
   main spot and focuses it, a Stage thumbnail too (it gets the button now);
   the cursor waits hidden over it, as after a layout change. Omarchy's
   maximize key (`SUPER + ALT + F`, "Full width") does the same. A maximized

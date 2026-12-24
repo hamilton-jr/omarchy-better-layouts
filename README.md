@@ -127,7 +127,7 @@ actions:
 | **Right click** | Toggles tiled or floating |
 | **Right double click** | Hides the button |
 
-[All about the Smart Window Button](docs/GUIDE.md#window-buttons).
+[All about the Smart Window Button](docs/GUIDE.md#smart-window-button).
 
 <div align="center">
 
