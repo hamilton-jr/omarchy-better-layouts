@@ -120,15 +120,15 @@ function M.set_floating_button(on)
 end
 M.set_floating_button(M.settings.floating_button)
 
--- Layout Float focuses by click, as on Windows: a window there gets the focus
--- (and the keyboard) only when clicked, not when the mouse passes over it.
--- Omarchy tags every window on a Float workspace; the rule follows the tag,
--- so the other layouts keep focus following the mouse. Setting
+-- Floating windows focus by click, as on Windows: one gets the focus (and
+-- the keyboard) only when clicked, not when the mouse passes over it. That's
+-- every window in Layout Float, and the windows let loose in Semi (or any
+-- other layout); tiled windows keep focus following the mouse. Setting
 -- "float_click_to_focus": false turns it off.
 M.settings.float_click_to_focus = read_flag("float_click_to_focus", true)
 hl.window_rule({
   name = "better-layouts-float-click-to-focus",
-  match = { tag = "omarchy-floating-workspace" },
+  match = { float = true },
   no_follow_mouse = true,
   enabled = M.settings.float_click_to_focus,
 })
