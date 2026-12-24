@@ -59,9 +59,8 @@ tells you which one needs you.
 
 - **On the window**: a window off the main spot gets a badge at its top centre
   when its agent is done or needs you. It goes away when you focus the window.
-- **On the bar**: when that window is on another workspace, the bar button
-  shows it after its icon, with the workspace's number. A click takes you
-  there.
+- **On the bar**: when that window is on another workspace, the badge takes
+  the place of that workspace's number on the bar, until you've seen it.
 
 | Badge | The agent |
 |---|---|

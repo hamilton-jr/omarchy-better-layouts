@@ -129,9 +129,11 @@ BarWidget {
 
   // --- AI agents on other workspaces ----------------------------------------
   // The windows' own badges (ui/AgentBadges.qml) show on the workspace in
-  // view; for the others, the button shows the most urgent one after its
-  // icon, with the workspace's number: ! (a permission), ? (a question),
-  // ✓ (done), then a cog (at work). A click on it goes to that window. Done,
+  // view; for the others, each workspace's most urgent agent takes the place
+  // of its number on Omarchy's workspace widget (or, without that widget, the
+  // most urgent of all shows after this button's icon, with its workspace's
+  // number, and a click on it goes to that window): ! (a permission),
+  // ? (a question), ✓ (done), then a cog (at work). Done,
   // a question or a permission counts as seen once the window had focus, as
   // for the windows' badges (the same seen file); the cog shows while the
   // agent works. Read from the hooks' states file, watched, never polled.
@@ -208,7 +210,124 @@ BarWidget {
     }
     return best
   }
-  readonly property bool alertShown: !!root.agentAlert && !button.vertical
+  // Each other workspace's most urgent agent: { workspace id: kind }.
+  readonly property var agentByWorkspace: {
+    var states = root.agentStates
+    var seen = root.agentSeen
+    var result = {}
+    var list = Hyprland.toplevels.values
+    for (var i = 0; i < list.length; i++) {
+      var toplevel = list[i]
+      var ws = toplevel ? toplevel.workspace : null
+      if (!ws || ws.id <= 0 || ws.id === root.workspaceId) continue
+      var address = String(toplevel.address || "")
+      if (address.indexOf("0x") !== 0) address = "0x" + address
+      var kind = root.agentKind(address)
+      if (kind && (!result[ws.id] || root.agentRank[kind] > root.agentRank[result[ws.id]]))
+        result[ws.id] = kind
+    }
+    return result
+  }
+
+  // With Omarchy's own workspace numbers on the same bar, each badge sits on
+  // its workspace's number (below it with the bar at the top, above it
+  // otherwise), as a workspace widget of its own would draw it; without them,
+  // the most urgent one shows after this button's icon. The numbers are found
+  // in the bar when the agents' states change, never polled.
+  property var workspaceNumbers: null
+  function findWorkspaceNumbers() {
+    var top = root
+    while (top.parent) top = top.parent
+    var queue = [top]
+    while (queue.length) {
+      var item = queue.shift()
+      if (item.moduleName === "omarchy.workspaces") return item
+      var kids = item.children || []
+      for (var i = 0; i < kids.length; i++) queue.push(kids[i])
+    }
+    return null
+  }
+  function numberButton(id) {
+    var widget = root.workspaceNumbers
+    if (!widget) return null
+    var queue = [widget]
+    while (queue.length) {
+      var item = queue.shift()
+      if (item !== widget && item.modelData === id && item.slot !== undefined) return item
+      var kids = item.children || []
+      for (var i = 0; i < kids.length; i++) queue.push(kids[i])
+    }
+    return null
+  }
+  onAgentByWorkspaceChanged: {
+    if (!root.workspaceNumbers || !root.workspaceNumbers.parent)
+      root.workspaceNumbers = root.findWorkspaceNumbers()
+  }
+
+  Item {
+    parent: root.workspaceNumbers || root
+    visible: !!root.workspaceNumbers
+    anchors.fill: parent
+    z: 10
+
+    Repeater {
+      // One per workspace, kept while its badge comes and goes, so the
+      // Binding below always gives the digit back.
+      model: root.workspaceNumbers ? Hyprland.workspaces.values.filter(function(ws) { return ws && ws.id > 0 }) : []
+
+      // The badge takes the number's place: the same size, where the digit
+      // was, and the digit is hidden while it shows (the Binding gives the
+      // digit back as it was when the badge goes).
+      Item {
+        id: slotBadge
+        required property var modelData
+        readonly property string kind: root.agentByWorkspace[modelData.id] || ""
+        // Found again whenever the workspaces change (new buttons).
+        readonly property var target: Hyprland.workspaces.values.length >= 0 ? root.numberButton(modelData.id) : null
+        readonly property var label: target ? root.numberLabel(target) : null
+        // mapToItem isn't followed by itself: reading the places makes the
+        // badge move with the number.
+        readonly property real moved: label ? label.x + label.y + label.width + label.height + target.x + target.y + target.parent.x + target.parent.y : 0
+        readonly property point centre: label ? (moved, label.mapToItem(parent, label.width / 2, label.height / 2)) : Qt.point(0, 0)
+        visible: !!label && kind !== ""
+
+        AgentBadge {
+          kind: slotBadge.kind
+          size: slotBadge.label ? Math.round(slotBadge.label.font.pixelSize * (slotBadge.kind === "working" ? 1.0 : 1.15)) : 14
+          x: slotBadge.centre.x - width / 2
+          y: slotBadge.centre.y - height / 2
+        }
+
+        Binding {
+          target: slotBadge.label
+          property: "opacity"
+          value: 0
+          when: !!slotBadge.label && slotBadge.kind !== ""
+          restoreMode: Binding.RestoreBindingOrValue
+        }
+
+        // Going away with its badge showing (the workspace closed, the
+        // shell reloading): give the digit back all the same.
+        Component.onDestruction: {
+          if (label && kind !== "") label.opacity = 1
+        }
+      }
+    }
+  }
+
+  // The digit inside a workspace number button: its text item.
+  function numberLabel(button) {
+    var queue = [button]
+    while (queue.length) {
+      var item = queue.shift()
+      if (item !== button && item.font !== undefined && item.text !== undefined && String(item.text) === String(button.text)) return item
+      var kids = item.children || []
+      for (var i = 0; i < kids.length; i++) queue.push(kids[i])
+    }
+    return null
+  }
+
+  readonly property bool alertShown: !!root.agentAlert && !button.vertical && !root.workspaceNumbers
   readonly property real alertGap: Style.spaceReal(6)
   readonly property real alertRoom: root.alertShown ? alertRow.implicitWidth + root.alertGap : 0
 
@@ -329,7 +448,11 @@ BarWidget {
     refreshDebounce.restart()
   }
 
-  Component.onCompleted: root.refresh()
+  Component.onCompleted: {
+    root.refresh()
+    // The workspace numbers may come after this button on the bar.
+    Qt.callLater(function() { root.workspaceNumbers = root.findWorkspaceNumbers() })
+  }
 
   Timer {
     id: refreshDebounce

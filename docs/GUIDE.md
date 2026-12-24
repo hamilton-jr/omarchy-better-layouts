@@ -209,11 +209,15 @@ buttons such as the window buttons):
 The badge goes away once that window gets focus, and stays away after a shell
 restart.
 
-The bar button tells you about the other workspaces: after its icon it shows the
-most urgent agent there (`!`, then `?`, then ✓, then a cog while an agent is
-at work) with its workspace's number, and a click on it takes you to that
-window. A `!`, `?` or ✓ leaves the bar when its window has had focus, as the
-window's badge does; the cog stays while the agent works.
+The bar tells you about the other workspaces: on Omarchy's workspace numbers,
+the most urgent agent of a workspace (`!`, then `?`, then ✓, then a cog while
+an agent is at work) takes the place of its number, at the same size, and the
+number comes back when the badge goes. A `!`, `?` or ✓ leaves the bar when
+its window has had focus, as the window's badge does; the cog stays while the
+agent works. Without Omarchy's workspace numbers on the bar (another
+workspace widget instead), the most urgent one shows after the Better Layouts
+button's icon, with its workspace's number, and a click on it takes you to
+that window.
 
 The badges are Nerd Font icons in the theme's colours, outlined in its
 background colour so they read on any window: `!` in its warning colour (its
