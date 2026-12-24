@@ -40,6 +40,16 @@ Item {
   // the row can show, so the column is as wide as the widest.
   property string stateText: ""
   property var stateTexts: ["YES", "NO"]
+  // A choice of more than two (radio buttons) in place of the switch: the
+  // options' words, and which one is chosen. optionClicked says which was
+  // clicked.
+  property var options: []
+  property int selected: 0
+  // The room for the answer: the card gives every row the widest, so the ?
+  // boxes line up.
+  property real answerWidth: naturalAnswerWidth
+  readonly property real naturalAnswerWidth: options.length > 0 ? radio.implicitWidth
+    : Math.ceil(stateMetrics.widest) + Style.space(10) + track.width
   property bool hasCursor: false
   property bool rounded: Style.cornerRadius > 0
   property color foreground: Commons.Color.foreground
@@ -47,6 +57,7 @@ Item {
 
   signal clicked()
   signal hintClicked()
+  signal optionClicked(int index)
   signal hovered(bool isHovered)
 
   readonly property bool _hot: hasCursor || mouse.containsMouse
@@ -54,7 +65,8 @@ Item {
   readonly property color _dim: Qt.darker(foreground, 1.5)
   readonly property color _dimmer: Qt.darker(foreground, 2.2)
 
-  implicitWidth: _pad + labelWidth + Style.space(28) + stateLabel.width + Style.space(10) + track.width + (hint !== "" ? Style.space(12) + help.width : 0) + _pad
+  readonly property real _helpRoom: hint !== "" ? Style.space(12) + help.width : 0
+  implicitWidth: _pad + labelWidth + Style.space(28) + answerWidth + _helpRoom + _pad
   implicitHeight: Math.max(Style.space(38), question.implicitHeight + Style.space(14))
 
   // The faint fill under the mouse or the cursor, the row's only outline.
@@ -147,8 +159,9 @@ Item {
   // YES or NO, in the accent colour for YES.
   Text {
     id: stateLabel
-    anchors.left: parent.left
-    anchors.leftMargin: root._pad + root.labelWidth + Style.space(28)
+    visible: root.options.length === 0
+    anchors.right: track.left
+    anchors.rightMargin: Style.space(10)
     anchors.verticalCenter: parent.verticalCenter
     width: Math.ceil(stateMetrics.widest)
     horizontalAlignment: Text.AlignRight
@@ -188,8 +201,9 @@ Item {
   // the click, so this only shows the state.
   Rectangle {
     id: track
-    anchors.left: stateLabel.right
-    anchors.leftMargin: Style.space(10)
+    visible: root.options.length === 0
+    anchors.right: parent.right
+    anchors.rightMargin: root._pad + root._helpRoom
     anchors.verticalCenter: parent.verticalCenter
     width: Style.space(40)
     height: Style.space(20)
@@ -221,14 +235,72 @@ Item {
     onClicked: root.clicked()
   }
 
+  // The options, each a small square and its word: the chosen one filled
+  // with the accent colour and its word in it, the others outlined and dim.
+  // Above the row's own MouseArea, so a click picks that option.
+  Row {
+    id: radio
+    visible: root.options.length > 0
+    anchors.right: parent.right
+    anchors.rightMargin: root._pad + root._helpRoom
+    anchors.verticalCenter: parent.verticalCenter
+    spacing: Style.space(16)
+
+    Repeater {
+      model: root.options
+
+      Item {
+        id: option
+        required property var modelData
+        required property int index
+        readonly property bool chosen: index === root.selected
+        implicitWidth: box.width + Style.space(7) + word.implicitWidth
+        implicitHeight: Math.max(box.height, word.implicitHeight)
+
+        Rectangle {
+          id: box
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          width: Style.space(14)
+          height: width
+          radius: root.rounded ? Style.space(3) : 0
+          color: option.chosen ? root.accent : "transparent"
+          border.width: Math.max(1, Style.normalBorderWidth)
+          border.color: option.chosen ? root.accent : (optionMouse.containsMouse ? root._dim : root._dimmer)
+          Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+        }
+        Text {
+          id: word
+          anchors.left: box.right
+          anchors.leftMargin: Style.space(7)
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: option.modelData
+          color: option.chosen ? root.accent : (optionMouse.containsMouse ? root._dim : root._dimmer)
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          font.bold: true
+        }
+        MouseArea {
+          id: optionMouse
+          anchors.fill: parent
+          anchors.margins: -Style.space(4)
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.optionClicked(option.index)
+        }
+      }
+    }
+  }
+
   // The ? box, square like the switch is tall: outlined, in the accent
   // colour on hover, filled with it while its hint is open. Above the row's
   // own MouseArea, so a click here doesn't flip the answer.
   Rectangle {
     id: help
     visible: root.hint !== ""
-    anchors.left: track.right
-    anchors.leftMargin: Style.space(12)
+    anchors.right: parent.right
+    anchors.rightMargin: root._pad
     anchors.verticalCenter: parent.verticalCenter
     width: track.height
     height: width

@@ -48,7 +48,9 @@ Item {
     property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
     // Every answer a row can show, so all the switches line up.
-    readonly property var answerWords: ["YES", "NO", "HOVER", "ALWAYS ON", "NEVER", "TITLE BAR", "BUTTON"]
+    readonly property var answerWords: ["YES", "NO", "TITLE BAR", "BUTTON"]
+    // The window button's choices, in the order Space steps through them.
+    readonly property var buttonModes: ["hover", "always", "off"]
     readonly property int doneRow: 4 // Let's Go, Apply Changes
     readonly property int quitRow: 5 // Quit, on the settings card only
     readonly property int stops: firstRun ? 5 : 6 // where the cursor can be
@@ -494,11 +496,14 @@ Item {
                     spacing: Style.space(4)
 
                     // The longest question's width, for every row.
+                    // The widest answer (the window button's three choices), for every row.
+                    readonly property real answerWidth: Math.ceil(Math.max(firstQuestion.naturalAnswerWidth, secondQuestion.naturalAnswerWidth, floatingQuestion.naturalAnswerWidth, thirdQuestion.naturalAnswerWidth))
                     readonly property real labelWidth: Math.ceil(Math.max(firstQuestion.naturalLabelWidth, secondQuestion.naturalLabelWidth, floatingQuestion.naturalLabelWidth, thirdQuestion.naturalLabelWidth)) + Style.space(2)
 
                     WelcomeToggle {
                         id: firstQuestion
                         labelWidth: questions.labelWidth
+                        answerWidth: questions.answerWidth
                         stateTexts: welcome.answerWords
                         label: "Set Default Layouts?"
                         hintScale: body.zoom
@@ -521,12 +526,19 @@ Item {
                     WelcomeToggle {
                         id: secondQuestion
                         labelWidth: questions.labelWidth
+                        answerWidth: questions.answerWidth
                         stateTexts: welcome.answerWords
                         label: "Window Button:"
                         hintScale: body.zoom
                         hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. HOVER shows it only while the mouse is in that corner, so\nit never covers the app; ALWAYS ON keeps it shown; NEVER turns it off.\nOn it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    let it float in the middle (as SUPER + T)\n  right double   hide the button, to reach the app under it\n\nFloating windows: the next question."
                         checked: welcome.buttonsMode !== "off"
-                        stateText: welcome.buttonsMode === "always" ? "ALWAYS ON" : welcome.buttonsMode === "off" ? "NEVER" : "HOVER"
+                        options: ["HOVER", "ALWAYS ON", "NEVER"]
+                        selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))
+                        onOptionClicked: function (index) {
+                            welcome.cursor = 1;
+                            welcome.hintRow = -1;
+                            welcome.buttonsMode = welcome.buttonModes[index];
+                        }
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
                         hintRoom: body.width
@@ -544,6 +556,7 @@ Item {
                     WelcomeToggle {
                         id: floatingQuestion
                         labelWidth: questions.labelWidth
+                        answerWidth: questions.answerWidth
                         stateTexts: welcome.answerWords
                         label: "Floating Windows:"
                         hintScale: body.zoom
@@ -569,6 +582,7 @@ Item {
                     WelcomeToggle {
                         id: thirdQuestion
                         labelWidth: questions.labelWidth
+                        answerWidth: questions.answerWidth
                         stateTexts: welcome.answerWords
                         label: "Show"
                         chipText: "Stage"

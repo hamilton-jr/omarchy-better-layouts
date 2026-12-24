@@ -486,7 +486,8 @@ explains the question; another click, or `Esc`, hides it.
   says which ones.
 - **Window Button:** the window button on tiled windows (`window_buttons`):
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
-  `Space` (or a click) steps through the three.
+  Three radio boxes, one per answer: a click picks one; `Space` steps
+  through the three.
 - **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
   instead, Layout Float's windows too; `floating_button`). The welcome card
   starts on BUTTON.
