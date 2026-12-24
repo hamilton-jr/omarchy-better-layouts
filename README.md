@@ -20,7 +20,7 @@ small windows. Needs Hyprland 0.57 or newer.
 
 ## New layouts
 
-![Stage: a browser in the middle, other windows as thumbnails on both sides](preview.png)
+![Stage: one window in the middle, the others as live thumbnails; thumbnails swap into the middle, and the middle narrows and widens](docs/stage.gif)
 
 **Stage**: the window you're working in sits alone in the middle; every other
 window is a live miniature at the sides. Hover or click a thumbnail to use it
@@ -115,7 +115,7 @@ Every detail, every key and how it all works: **[docs/GUIDE.md](docs/GUIDE.md)**
 
 Better Layouts began as a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija, which brought the Stage layout, its miniature
-thumbnails and the screenshots here; Stage was inspired by Scott Jenson's talk
+thumbnails and the screenshots in the guide; Stage was inspired by Scott Jenson's talk
 [*Are we really going to use the same Desktop UX forever?*](https://www.youtube.com/watch?v=V7AfAcQwLW0).
 [What changed since](docs/GUIDE.md#changes-from-stage).
 
