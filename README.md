@@ -8,9 +8,9 @@ floating and scrolling).
 - **Stage**: the window you're working in sits alone in the middle of the
   screen. Every other window becomes a live thumbnail at the sides.
 - **Master**: one big window on the left, the others stacked beside it.
-- A window alone on a Stage or Master workspace sits on the **main spot**
-  (Stage's middle, Master's left side) instead of filling the screen, so
-  it doesn't move when the next window opens.
+- A window alone on a Stage, Master or Scroll workspace sits on the **main
+  spot** (Stage's middle, Master's left side, Scroll's right column) instead
+  of filling the screen.
 - Every layout has a **main window**, and the window you're working in takes
   that spot when you change layout.
 - A **layout button on the bar** names the workspace's layout and opens a
@@ -480,7 +480,7 @@ explains the question; another click, or `Esc`, hides it.
   into the tray, and Better Layouts keeps working; YES puts it back where it
   was (the bar's left section the first time).
 
-A window alone in Stage or Master always takes the main spot; to change
+A window alone in Stage, Master or Scroll always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
@@ -533,7 +533,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 
 | Setting | Default | What it does |
 |---|---|---|
-| `alone_on_main_spot` | `true` | A window alone on a Stage or Master workspace sits on the main spot: Stage's middle column, or Master's left side at the master's width (Hyprland's `master:always_keep_position`). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
+| `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
 | `window_buttons` | `true` | The [window buttons](#window-buttons) on tiled windows | For example:
 
 ```json
@@ -716,6 +716,7 @@ a script that is gone, so run
 | `hypr/cursor.lua` | The hidden cursor after a layout change, and after the maximize button moves a window to the main spot |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
+| `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |
 | `hypr/float.lua` | `SUPER + T`, the float button, the maximize button and key, and a maximized window tiled again (to the main spot): a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
 | `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window buttons' move button, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |

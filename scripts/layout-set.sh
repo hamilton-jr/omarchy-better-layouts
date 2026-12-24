@@ -38,6 +38,10 @@ workspace_id=$(hyprctl activeworkspace -j | jq -r '.id // empty')
 
 [[ $(current) == "$target" ]] && exit 0
 
+# A lone window on Scroll keeps to the right through a wide left gap
+# (hypr/scroll.lua); the gap goes first, so the next layout never sees it.
+hyprctl eval '_G.better_layouts.scroll.release()' >/dev/null 2>&1 || true
+
 # A layout change rewrites the workspace's saved file under
 # ~/.local/state/omarchy/workspace-layouts, which Hyprland watches: it reloads
 # its config. Without the plugin's preload line that drops Stage until the
@@ -100,6 +104,8 @@ case "$target" in
 esac
 
 omarchy-shell -q omarchy.workspaces refresh || true
+# Into Scroll with one window: the wide left gap again (hypr/scroll.lua).
+hyprctl eval '_G.better_layouts.scroll.refresh()' >/dev/null 2>&1 || true
 # The windows moved: Better Layouts' agent badges look again (AgentBadges.qml).
 hyprctl dispatch 'hl.dsp.event("better-layouts:layout")' >/dev/null 2>&1 || true
 # The cursor hides in the middle of the screen until the mouse moves

@@ -97,9 +97,9 @@ local function read_flag(name, default)
 end
 
 M.settings = {
-  -- A window alone on a Stage or Master workspace sits on the main spot
-  -- (Stage's middle, Master's left), not across the whole screen, so the
-  -- next window doesn't make it jump.
+  -- A window alone on a Stage, Master or Scroll workspace sits on the main
+  -- spot (Stage's middle, Master's left, Scroll's right column), not across
+  -- the whole screen (hypr/scroll.lua for Scroll).
   alone_on_main_spot = read_flag("alone_on_main_spot", true),
 }
 
@@ -115,6 +115,7 @@ dofile(here .. "stage.lua")
 M.other_windows = dofile(here .. "other-windows.lua")
 M.open_behind = dofile(here .. "open-behind.lua")
 M.float = dofile(here .. "float.lua")
+M.scroll = dofile(here .. "scroll.lua")
 
 -- Hyprland floats a tiled window while it is dragged, and Omarchy's title bar
 -- goes on floating windows. The thumbnails plugin tags the dragged window
