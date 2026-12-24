@@ -70,12 +70,12 @@ They join Omarchy's own, five in all:
 
 <div align="center">
 
-| Badge | The agent |
+| Badge | Meaning |
 |:---:|:---:|
-| `!` | waits for a permission |
-| `?` | asked you a question |
-| ✓ | is done |
-| ⚙ (bar only) | is at work |
+| `!` | Permission |
+| `?` | Question |
+| ✓ | Done |
+| ⚙ (bar only) | At work |
 
 </div>
 
