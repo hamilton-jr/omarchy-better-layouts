@@ -49,8 +49,10 @@ import qs.Commons as Commons
 // window once put away.
 //
 // Windows on a Float workspace carry Omarchy's "omarchy-floating-workspace"
-// tag (and its title bar); they are left alone. "window_buttons": false in
-// ~/.config/omarchy/hamilton-jr.better-layouts.json turns the buttons off.
+// tag (and its title bar); they are left alone. "window_buttons" in
+// ~/.config/omarchy/hamilton-jr.better-layouts.json: true (the default) shows
+// the button on hover, "always" all the time (a right double click still puts
+// it away), false turns it off.
 //
 // Nothing polls: window positions are asked of Hyprland after a window event,
 // after Stage lays out again (the "better-layouts:layout" event) and when the
@@ -72,8 +74,10 @@ Item {
     readonly property int dragStart: 6 // pixels moved before a press is a drag
     readonly property int doubleClick: 300 // a second right click this soon: a double click
 
-    // Settings: the buttons are on unless the file says "window_buttons": false.
+    // Settings: the button is on unless the file says "window_buttons": false,
+    // and always shown with "always".
     property bool turnedOn: true
+    property bool always: false
 
     FileView {
         id: settingsFile
@@ -85,11 +89,16 @@ Item {
             try {
                 var value = JSON.parse(String(text() || "{}"));
                 buttons.turnedOn = !(value && value.window_buttons === false);
+                buttons.always = !!(value && value.window_buttons === "always");
             } catch (error) {
                 buttons.turnedOn = true;
+                buttons.always = false;
             }
         }
-        onLoadFailed: buttons.turnedOn = true
+        onLoadFailed: {
+            buttons.turnedOn = true;
+            buttons.always = false;
+        }
     }
 
     // The title bar's colours, the way Omarchy picks them: the theme's raised
@@ -272,6 +281,8 @@ Item {
             readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
 
             property bool open: false
+            // On view: hovered, or always (the setting), unless put away.
+            readonly property bool shown: (open || buttons.always) && !dismissed
             property double openedAt: 0
             // Put away (right click, an early wheel) until the focus moves on.
             property bool dismissed: false
@@ -303,7 +314,7 @@ Item {
             // pointer is where Qt thinks it is the moment it shows. Shown,
             // the button takes the pointer; hidden, only the corner does; put
             // away, nothing does, and clicks go through to the app.
-            mask: dismissed ? noInput : open ? buttonInput : cornerInput
+            mask: dismissed ? noInput : shown ? buttonInput : cornerInput
 
             Region { id: noInput }
             Region { id: buttonInput; item: button }
@@ -386,7 +397,7 @@ Item {
                 color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
                 border.width: 1
                 border.color: Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
-                opacity: bar.open && !bar.dismissed ? 1 : 0
+                opacity: bar.shown ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Style.duration(bar.open ? 120 : 80)

@@ -309,9 +309,11 @@ when the pointer leaves it. Everything is done on it with the mouse:
 - While hidden, the button takes only a small square (30 × 30) of the
   corner: a click there goes to the button, not to the app.
 
-To turn the buttons off, add `"window_buttons": false` to
-`~/.config/omarchy/hamilton-jr.better-layouts.json` (see
-[Configuration](#configuration)); they go at once. If you also use a
+The settings card's **Hover Button?** chooses YES (on hover), ALWAYS (shown
+all the time; a right double click still puts it away from a window) or NO.
+By hand, `"window_buttons"` in
+`~/.config/omarchy/hamilton-jr.better-layouts.json` takes `true`, `"always"`
+or `false` (see [Configuration](#configuration)); it applies at once. If you also use a
 close-button plugin, keep one of the two.
 
 ## Keys
@@ -474,7 +476,9 @@ explains the question; another click, or `Esc`, hides it.
   1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
-- **Hover Button?** The window button on tiled windows (`window_buttons`).
+- **Hover Button?** The window button on tiled windows (`window_buttons`):
+  YES on hover, ALWAYS shown all the time, NO none. `Space` (or a click)
+  steps through the three.
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
@@ -529,12 +533,12 @@ Better Layouts reads its settings from
 without it, the keys are the defaults below, the window buttons are on and
 a window alone in Stage or Master sits on the main spot.
 After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
-`"window_buttons": false` (or `true`) applies at once.
+`"window_buttons"` (`true`, `"always"` or `false`) applies at once.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
-| `window_buttons` | `true` | The [window buttons](#window-buttons) on tiled windows | For example:
+| `window_buttons` | `true` | The [window button](#window-buttons) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 
 ```json
 {

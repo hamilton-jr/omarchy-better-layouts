@@ -2,10 +2,11 @@
 # Save what the welcome card (Welcome.qml) was left with when Done was
 # pressed, and note that it has been shown.
 #
-#   setup-apply.sh <layouts yes|no> <window_buttons true|false> <widget show|hide|keep>
+#   setup-apply.sh <layouts yes|no> <window_buttons true|false|always> <widget show|hide|keep>
 #
 # layouts yes gives the empty workspaces 1 to 5 Float, Master, Scroll, Stage
 # and Tile (layout-defaults.sh --empty-only alphabetical). window_buttons
+# (true: the window button on hover, "always": always shown, false: none)
 # goes into ~/.config/omarchy/hamilton-jr.better-layouts.json, keeping
 # everything else in it; the buttons follow the file at once. widget show
 # puts Better Layouts' bar widget back where it was before it was hidden (or
@@ -20,8 +21,8 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
 id="hamilton-jr.better-layouts"
 
 layouts=${1:-} buttons=${2:-} widget=${3:-}
-if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false)$ || ! $widget =~ ^(show|hide|keep)$ ]]; then
-  echo "Usage: setup-apply.sh <yes|no> <true|false> <show|hide|keep>" >&2
+if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false|always)$ || ! $widget =~ ^(show|hide|keep)$ ]]; then
+  echo "Usage: setup-apply.sh <yes|no> <true|false|always> <show|hide|keep>" >&2
   exit 1
 fi
 
@@ -39,6 +40,7 @@ fi
 
 if [[ -n $current ]]; then
   tmp=$(mktemp "$settings.XXXXXX")
+  [[ $buttons == always ]] && buttons='"always"'
   if jq --argjson buttons "$buttons" '.window_buttons = $buttons' <<<"$current" >"$tmp"; then
     mv "$tmp" "$settings"
   else

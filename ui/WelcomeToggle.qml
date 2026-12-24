@@ -36,6 +36,10 @@ Item {
   // The scale the card draws the row at, so the hint matches it.
   property real hintScale: 1
   property bool checked: false
+  // The answer's word, when not YES or NO (a third answer), and every word
+  // the row can show, so the column is as wide as the widest.
+  property string stateText: ""
+  property var stateTexts: ["YES", "NO"]
   property bool hasCursor: false
   property bool rounded: Style.cornerRadius > 0
   property color foreground: Commons.Color.foreground
@@ -146,17 +150,38 @@ Item {
     anchors.left: parent.left
     anchors.leftMargin: root._pad + root.labelWidth + Style.space(28)
     anchors.verticalCenter: parent.verticalCenter
-    width: Math.ceil(Math.max(offMetrics.advanceWidth, onMetrics.advanceWidth))
+    width: Math.ceil(stateMetrics.widest)
     horizontalAlignment: Text.AlignRight
     textFormat: Text.PlainText
-    text: root.checked ? "YES" : "NO"
+    text: root.stateText !== "" ? root.stateText : (root.checked ? "YES" : "NO")
     color: root.checked ? root.accent : root._dimmer
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     font.bold: true
   }
-  TextMetrics { id: onMetrics; font: stateLabel.font; text: "YES" }
-  TextMetrics { id: offMetrics; font: stateLabel.font; text: "NO" }
+  Item {
+    id: stateMetrics
+    readonly property real widest: {
+      var w = 0;
+      for (var i = 0; i < stateMeasure.count; i++) {
+        var item = stateMeasure.itemAt(i);
+        if (item)
+          w = Math.max(w, item.implicitWidth);
+      }
+      return w;
+    }
+    Repeater {
+      id: stateMeasure
+      model: root.stateTexts
+      delegate: Text {
+        required property var modelData
+        visible: false
+        textFormat: Text.PlainText
+        text: modelData
+        font: stateLabel.font
+      }
+    }
+  }
 
   // The switch, drawn here: filled with the accent and the knob on the
   // right when on; only outlined, knob on the left, when off. The row owns
