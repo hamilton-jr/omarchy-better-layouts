@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
-  "description": "Stage and Master layouts for Omarchy, and more for its own: a layout button on the bar with a keyboard-driven menu, a layout cycle on keys, each layout's main window kept for the one you work in, window buttons outside Float, new windows that can open behind, an empty place while dragging, AI agent badges, and keys for the workspace's other windows. To hide the button, keep it in the tray: taking it off the bar turns Better Layouts off.",
+  "description": "Two new layouts for Omarchy, Stage and Master, with a layout button on the bar, a button on every window, AI agent badges, and hotkeys for the windows you're not using.",
   "kinds": [
     "service",
     "bar-widget"
