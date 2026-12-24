@@ -452,21 +452,20 @@ Item {
                     }
                 }
 
-                // One question a row, answered YES or NO. All three share the
-                // size the longest one needs to fit on its line, with 5% to
-                // spare: drawn text runs a little wider than measured. The
-                // button that applies them stands beside them.
+                // One question a row, answered YES or NO, the answers lined up
+                // one under the other; the button that applies them beside
+                // them, the two centred together.
                 Row {
                     id: choices
-                    width: parent.width
-                    spacing: Style.space(12)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Style.space(36)
 
                 Column {
                     id: questions
-                    width: parent.width - goButton.width - choices.spacing
-                    spacing: Style.space(6)
+                    spacing: Style.space(4)
 
-                    readonly property real labelSize: Math.min(Style.font.subtitle, Math.floor(Style.font.subtitle * 0.95 * firstQuestion.textRoom / Math.max(1, longestQuestion.advanceWidth) * 2) / 2)
+                    // The longest question's width, for every row.
+                    readonly property real labelWidth: Math.ceil(longestQuestion.advanceWidth) + Style.space(2)
 
                     TextMetrics {
                         id: longestQuestion
@@ -477,15 +476,15 @@ Item {
 
                     WelcomeToggle {
                         id: firstQuestion
-                        width: parent.width
-                        labelSize: questions.labelSize
+                        labelWidth: questions.labelWidth
                         label: "Set Default Layouts?"
                         hintScale: body.zoom
                         hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         hintOpen: welcome.hintRow === 0
-                        hintRoom: choices.width
+                        hintRoom: body.width
+                        hintLeft: choices.x
                         onHintClicked: welcome.toggleHint(0)
                         onClicked: {
                             welcome.cursor = 0;
@@ -497,15 +496,15 @@ Item {
                         }
                     }
                     WelcomeToggle {
-                        width: parent.width
-                        labelSize: questions.labelSize
+                        labelWidth: questions.labelWidth
                         label: "Hover Buttons?"
                         hintScale: body.zoom
                         hint: "Small buttons on tiled windows, outside Float. They show only while the\nmouse is in the window's top-right corner, so they never cover the app:\n\n  minimize   send it to a small tab in the bottom-right corner\n  maximize   give it the layout's main spot, or fill the screen\n  float      let it float in the middle (SUPER + T does the same)\n  close      close the window\n  move       press and drag it to another place (like SUPER + drag)\n\nFloating windows keep Omarchy's own title bar buttons either way."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
-                        hintRoom: choices.width
+                        hintRoom: body.width
+                        hintLeft: choices.x
                         onHintClicked: welcome.toggleHint(1)
                         onClicked: {
                             welcome.cursor = 1;
@@ -517,15 +516,15 @@ Item {
                         }
                     }
                     WelcomeToggle {
-                        width: parent.width
-                        labelSize: questions.labelSize
+                        labelWidth: questions.labelWidth
                         label: "Show Better Layouts Widget on the bar?"
                         hintScale: body.zoom
                         hint: "The Better Layouts button on the bar names the workspace's layout\n(Float, Master, Scroll, Stage, Tile) and opens the layout menu:\n\n  left click     the layout menu\n  middle click   these settings\n  right click    new windows open behind the one you're in, on or off\n\nNO tucks the button into the bar's tray: it's out of sight, and Better\nLayouts keeps working.\n\nCareful: taking the button off the bar turns Better Layouts off. A notice\nthen offers to turn it on again."
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         hintOpen: welcome.hintRow === 2
-                        hintRoom: choices.width
+                        hintRoom: body.width
+                        hintLeft: choices.x
                         onHintClicked: welcome.toggleHint(2)
                         onClicked: {
                             welcome.cursor = 2;
@@ -538,34 +537,65 @@ Item {
                     }
                 }
 
-                // The card's one button, as tall as the three questions
-                // beside it, filled with the accent: Let's Go on the welcome
+                // The card's one button, beside the questions, looking like a
+                // key you press: filled with the accent, a darker edge under
+                // it that it sinks into when pressed, lighter under the mouse
+                // or the cursor. Let's Go with Omarchy's logo on the welcome
                 // card, Apply Changes on the settings card.
-                Rectangle {
+                Item {
                     id: goButton
                     readonly property bool hot: welcome.cursor === welcome.doneRow || goMouse.containsMouse
-                    width: Style.space(170)
-                    height: questions.height
-                    radius: Style.cornerRadius
-                    color: goMouse.pressed ? Qt.darker(welcome.accent, 1.15) : (hot ? Qt.lighter(welcome.accent, 1.12) : welcome.accent)
-                    border.width: hot ? Math.max(2, Style.normalBorderWidth * 2) : 0
-                    border.color: welcome.foreground
-                    scale: goMouse.pressed ? 0.98 : 1
+                    readonly property real depth: Style.space(4)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: goLabel.implicitWidth + Style.space(44)
+                    height: goLabel.implicitHeight + Style.space(26) + depth
 
-                    Behavior on color { ColorAnimation { duration: Style.duration(100) } }
-                    Behavior on scale { NumberAnimation { duration: Style.duration(80); easing.type: Easing.OutCubic } }
+                    // The edge under the key.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: goButton.depth
+                        radius: Style.cornerRadius > 0 ? Style.space(10) : 0
+                        color: Qt.darker(welcome.accent, 1.8)
+                    }
 
-                    Text {
-                        anchors.centerIn: parent
-                        width: parent.width - Style.space(16)
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
-                        text: welcome.firstRun ? "Let's Go" : "Apply\nChanges"
-                        color: Commons.Color.popups.background
-                        font.family: Style.font.family
-                        font.pixelSize: welcome.firstRun ? Style.font.title * 1.3 : Style.font.title
-                        font.bold: true
+                    Rectangle {
+                        id: goFace
+                        width: parent.width
+                        height: parent.height - goButton.depth
+                        y: goMouse.pressed ? goButton.depth : 0
+                        radius: Style.cornerRadius > 0 ? Style.space(10) : 0
+                        color: goButton.hot ? Qt.lighter(welcome.accent, 1.12) : welcome.accent
+                        border.width: welcome.cursor === welcome.doneRow ? Math.max(2, Style.normalBorderWidth * 2) : 0
+                        border.color: welcome.foreground
+
+                        Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+                        Behavior on y { NumberAnimation { duration: Style.duration(60) } }
+
+                        Row {
+                            id: goLabel
+                            anchors.centerIn: parent
+                            spacing: Style.space(12)
+
+                            // Omarchy's logo, as on its menu button.
+                            Text {
+                                visible: welcome.firstRun
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: "\ue900"
+                                color: Commons.Color.popups.background
+                                font.family: "omarchy"
+                                font.pixelSize: Style.font.title * 1.3
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: welcome.firstRun ? "Let's Go" : "Apply Changes"
+                                color: Commons.Color.popups.background
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.title
+                                font.bold: true
+                            }
+                        }
                     }
 
                     MouseArea {
