@@ -12,9 +12,6 @@
 -- it with the current middle window; nothing else moves.
 --   hover / click a        focus it (it stays where it is)
 --   thumbnail
---   ALT + TAB              hold ALT, tap TAB to move the highlight across the
---   ALT + SHIFT + TAB      thumbnails (left side, then right); release ALT
---                          to open it
 --   SUPER + arrows         move focus without moving anything (you can type
 --                          into a focused thumbnail)
 --   SUPER + - / =          widen / narrow the middle window (ALT: a little,
@@ -1233,102 +1230,6 @@ function M.swap(dir)
   end
 end
 
--- Alt+Tab on a stage workspace is a switcher: while ALT is held, each TAB
--- moves the highlight (keyboard focus, which gives the thumbnail its border)
--- to the next thumbnail in screen order: the whole left side first (inner
--- column top to bottom, then the outer ones), then the right side the same
--- way. SHIFT goes backwards.
--- Releasing ALT opens the highlighted window into the middle (one swap).
--- A release bind can't see that (the TAB presses in between cancel it), so
--- the stagethumbs plugin watches for the ALT release and calls tab_commit.
--- Without the plugin, the window opens shortly after the last TAB instead.
--- Elsewhere, Omarchy's own Alt+Tab.
-local switching = nil -- { ws = workspace id, p = position in the order } while ALT is held
-local switch_gen = 0 -- for the no-plugin fallback timer
-
--- Slot indices in switcher order. Slots alternate sides (2 left, 3 right,
--- 4 left, ...) and each side fills its inner column first.
-local function switch_order(n)
-  local order = {}
-  for start = 2, 3 do
-    for k = start, n, 2 do
-      order[#order + 1] = k
-    end
-  end
-  return order
-end
-
-function M.tab(step)
-  return function()
-    local ws = stage_focused()
-    if not ws then
-      hl.dispatch(hl.dsp.window.cycle_next({ next = step > 0 }))
-      hl.dispatch(hl.dsp.window.bring_to_top())
-      return
-    end
-
-    local list = slots_for(ws.id)
-    local windows = tiled_windows(ws)
-    local active = hl.get_active_window()
-    sync(list, windows, active and active.stable_id)
-    local n = #list
-    if n < 2 then
-      return
-    end
-
-    local order = switch_order(n)
-    if not switching or switching.ws ~= ws.id then
-      switching = { ws = ws.id, p = step > 0 and 0 or #order + 1 }
-    end
-    local p = switching.p + step
-    if p > #order then
-      p = 1
-    elseif p < 1 then
-      p = #order
-    end
-    switching.p = p
-    local k = order[p]
-
-    for _, w in ipairs(windows) do
-      if w.stable_id == list[k] then
-        navigating = true
-        hl.dispatch(hl.dsp.focus({ window = w }))
-        navigating = false
-        break
-      end
-    end
-
-    local plugin = thumbs()
-    if plugin and plugin.watch_alt then
-      plugin.watch_alt()
-    else
-      switch_gen = switch_gen + 1
-      local gen = switch_gen
-      hl.timer(guarded(function()
-        if gen == switch_gen then
-          M.tab_commit()
-        end
-      end), { timeout = 800, type = "oneshot" })
-    end
-  end
-end
-
--- ALT released: open the highlighted thumbnail.
-function M.tab_commit()
-  local sw = switching
-  switching = nil
-  local ws = sw and stage_focused()
-  if not ws or ws.id ~= sw.ws then
-    return
-  end
-  local w = hl.get_active_window()
-  local list = slots_for(ws.id)
-  if w and w.stable_id and list[1] ~= w.stable_id then
-    swap_and_flash(ws, list, w.stable_id)
-    relayout_soon()
-  end
-end
-
 -- Omarchy's horizontal resize keys. On a stage workspace they widen or narrow
 -- the middle window (kept centred); elsewhere they resize as usual.
 function M.resize(dx)
@@ -1522,11 +1423,6 @@ for _, k in ipairs({
   o.bind(k[1] .. " + code:20", "Expand window left" .. k[4], guarded(M.resize(k[2])))
   o.bind(k[1] .. " + code:21", "Shrink window left" .. k[4], guarded(M.resize(k[3])))
 end
-
-hl.unbind("ALT + TAB")
-hl.unbind("ALT + SHIFT + TAB")
-o.bind("ALT + TAB", "Focus on next window", guarded(M.tab(1)))
-o.bind("ALT + SHIFT + TAB", "Focus on previous window", guarded(M.tab(-1)))
 
 for key, dir in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
   local name = ({ l = "left", r = "right", u = "above", d = "below" })[dir]
