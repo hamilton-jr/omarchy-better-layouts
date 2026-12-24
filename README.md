@@ -484,9 +484,11 @@ A window alone in Stage or Master always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
-it), `Enter` or the button beside the questions (**Let's Go** with Omarchy's logo, or **Apply Changes**) applies them, `Esc` or a click beside the card closes it and
-changes nothing. The card
-comes once, whatever you do with it. To open it again later, as a settings
+it), and `Enter` or the button beside the questions applies them. The
+welcome card has one way out, **Let's Go** (with Omarchy's logo): a click
+beside the card, or `Esc`, applies the answers too. The settings card's
+button is **Apply Changes**, and there a click beside the card or `Esc`
+closes it without changing anything. The welcome card comes once. To open it again later, as a settings
 card, headed Settings, with **Apply Changes** where the welcome card has
 **Let's Go** (the layouts switch is on there too, so Apply Changes sets the empty workspaces
 1 to 5 again; switch it off to keep them as they are):

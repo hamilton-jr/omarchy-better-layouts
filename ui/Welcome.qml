@@ -22,7 +22,9 @@ import qs.Ui
 // Keys: Up/Down (or Tab, j/k) move between the rows and the button (Right and
 // Left, or l/h, too: the button stands beside the rows), Space flips the
 // row under the cursor, ? shows or hides its hint, Enter is the button, Esc
-// closes an open hint, else (like a click beside the card) the card.
+// closes an open hint, else it leaves the card as a click beside it does:
+// the welcome card then applies its answers (Let's Go is its one way out),
+// the settings card closes without changing anything.
 Item {
     id: welcome
 
@@ -181,6 +183,16 @@ Item {
         welcome.shown = false;
     }
 
+    // A click beside the card, or Esc: the welcome card has one way out,
+    // Let's Go, so leaving it applies the answers as Let's Go does; the
+    // settings card closes without changing anything.
+    function leave() {
+        if (welcome.firstRun)
+            welcome.done();
+        else
+            welcome.dismiss();
+    }
+
     IpcHandler {
         target: "hamilton-jr.better-layouts"
         function setup(): void {
@@ -191,6 +203,7 @@ Item {
         function welcome(): void {
             welcome.open(true);
         }
+        // Closes either card without applying anything.
         function close(): void {
             if (welcome.shown)
                 welcome.dismiss();
@@ -317,7 +330,7 @@ Item {
         // A click beside the card closes it, as Esc does: nothing is saved.
         MouseArea {
             anchors.fill: parent
-            onClicked: welcome.dismiss()
+            onClicked: welcome.leave()
         }
 
         BorderSurface {
@@ -369,7 +382,7 @@ Item {
                         if (welcome.hintRow >= 0)
                             welcome.hintRow = -1;
                         else
-                            welcome.dismiss();
+                            welcome.leave();
                     } else if (event.text === "?") {
                         if (welcome.cursor < welcome.doneRow)
                             welcome.toggleHint(welcome.cursor);
@@ -692,7 +705,7 @@ Item {
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Space switches, ? explains, Enter applies, Esc or a click outside closes."
+                        text: welcome.firstRun ? "Space switches, ? explains, Enter or a click outside: Let's Go." : "Space switches, ? explains, Enter applies, Esc or a click outside closes."
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
