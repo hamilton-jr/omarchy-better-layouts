@@ -465,7 +465,7 @@ Item {
                         labelSize: questions.labelSize
                         label: "Set Default Layouts?"
                         hintScale: body.zoom
-                        hint: "Workspaces 1 \u2192 Float, 2 \u2192 Master, 3 \u2192 Scroll, 4 \u2192 Stage and 5 \u2192 Tile. Only empty workspaces change: one with windows keeps its layout."
+                        hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         hintOpen: welcome.hintRow === 0
@@ -484,7 +484,7 @@ Item {
                         labelSize: questions.labelSize
                         label: "Hover Buttons?"
                         hintScale: body.zoom
-                        hint: "Buttons in the top-right corner of tiled windows, shown while the mouse is over the window: minimize, maximize, float, close and move."
+                        hint: "Small buttons on tiled windows, outside Float. They show only while the\nmouse is in the window's top-right corner, so they never cover the app:\n\n  minimize   send it to a small tab in the bottom-right corner\n  maximize   give it the layout's main spot, or fill the screen\n  float      let it float in the middle (SUPER + T does the same)\n  close      close the window\n  move       press and drag it to another place (like SUPER + drag)\n\nFloating windows keep Omarchy's own title bar buttons either way."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
@@ -503,7 +503,7 @@ Item {
                         labelSize: questions.labelSize
                         label: "Show Better Layouts Widget on the bar?"
                         hintScale: body.zoom
-                        hint: "A layout button on the bar: it shows the workspace's layout and opens the layout menu. NO tucks it into the tray, and Better Layouts keeps working; taking it off the bar turns Better Layouts off."
+                        hint: "The Better Layouts button on the bar names the workspace's layout\n(Float, Master, Scroll, Stage, Tile) and opens the layout menu:\n\n  left click     the layout menu\n  middle click   these settings\n  right click    new windows open behind the one you're in, on or off\n\nNO tucks the button into the bar's tray: it's out of sight, and Better\nLayouts keeps working.\n\nCareful: taking the button off the bar turns Better Layouts off. A notice\nthen offers to turn it on again."
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         hintOpen: welcome.hintRow === 2

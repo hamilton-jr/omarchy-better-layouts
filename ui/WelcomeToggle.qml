@@ -166,7 +166,9 @@ BorderSurface {
     text: root.hint
     fontSize: Style.font.bodySmall * root.hintScale
     // The tooltip is drawn unscaled, its place in the row's (scaled) units.
-    width: Math.min(implicitWidth, root.width * 0.8 * root.hintScale)
+    width: Math.min(implicitWidth, root.width * 0.9 * root.hintScale)
+    // Opened by a click, so at once.
+    delay: 0
     // Solid, so the row under it doesn't show through.
     panelBackground: Commons.Color.popups.background
     panelBorder: root.accent
