@@ -34,12 +34,24 @@ omarchy plugin update hamilton-jr.better-layouts
 
 </div>
 
+<div align="center">
+
+### Layout Stage
+
+</div>
+
 ![Stage: a browser in the middle, numbered terminals as live thumbnails at the sides; thumbnails swap into the middle and back, and the middle narrows and widens](docs/stage.gif)
 
 **Stage**: the window you're working in sits alone in the middle; every other
 window is a live miniature at the sides. Hover or click a thumbnail to use it
 right there, `SUPER` + drag to swap it into the middle, `SUPER` + right-drag
 to resize the middle. [All about Stage](docs/GUIDE.md#stage).
+
+<div align="center">
+
+### Layout Master
+
+</div>
 
 ![Master: a browser as the big window on the left, numbered terminals stacked beside it; a terminal swaps in and back, the big window changes width, and a new window opens](docs/master.gif)
 
