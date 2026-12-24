@@ -185,11 +185,43 @@ function M.tile(selector)
         under = w.address
       end
     end
+    -- Stage: a floating window is wider than the thumbnails, so its middle
+    -- is nearly always over the middle column. It goes by the thumbnail it
+    -- covers most (a tenth of it at least), dropped on that thumbnail's
+    -- middle; covering none, it takes the middle.
+    local ws = window.workspace
+    if ws and ws.tiled_layout == "lua:stage" then
+      local tiled = tiled_in_order(ws, window.address)
+      -- The middle window is the biggest (its thumbnail tag can lag behind
+      -- when it just took the middle).
+      local middle
+      for _, w in ipairs(tiled) do
+        if w.size and (not middle or w.size.x * w.size.y > middle.size.x * middle.size.y) then
+          middle = w
+        end
+      end
+      local best, best_area
+      for _, w in ipairs(tiled) do
+        if w ~= middle and w.size then
+          local ox = math.min(window.at.x + window.size.x, w.at.x + w.size.x) - math.max(window.at.x, w.at.x)
+          local oy = math.min(window.at.y + window.size.y, w.at.y + w.size.y) - math.max(window.at.y, w.at.y)
+          local area = (ox > 0 and oy > 0) and ox * oy or 0
+          if area >= 0.1 * w.size.x * w.size.y and (not best_area or area > best_area) then
+            best, best_area = w, area
+          end
+        end
+      end
+      if best then
+        point = { x = best.at.x + best.size.x / 2, y = best.at.y + best.size.y / 2 }
+      else
+        local m = window.monitor and monitor_box(window.monitor)
+        point = m and { x = m.x + m.width / 2, y = m.y + m.height / 2 } or point
+      end
+    end
     drop_points[window.address] = { x = point.x, y = point.y, order = order, under = under }
     -- Tile splits the window that has the focus: the one under the middle,
     -- as a drop splits the window it lands on. The handler below then gives
     -- the window the half its middle was over.
-    local ws = window.workspace
     if under and ws and ws.tiled_layout == "dwindle" then
       hl.dispatch(hl.dsp.focus({ window = "address:" .. under }))
     end
@@ -256,8 +288,8 @@ end
 -- point where its middle was (M.tile notes it). Tiled by Omarchy's title bar,
 -- which this can't see beforehand, the point is the pointer, on the title
 -- bar, when that one window is all that was tiled (a layout change tiles many
--- at once, and those stay where the layout puts them). Not in Stage, whose
--- middle and thumbnails work their own way, nor on a Float workspace.
+-- at once, and those stay where the layout puts them). Not on a Float
+-- workspace.
 local tiled_batch = {}
 
 -- Master: the window goes into the order where the one under it was, which
@@ -299,7 +331,20 @@ end
 
 local function land_at(w, point)
   local ws = w.workspace
-  if not ws or ws.special or ws.tiled_layout == "lua:stage" then
+  if not ws or ws.special then
+    return
+  end
+  -- Stage: its own drop (stage.lua's M.drop, as for a SUPER + drag) decides,
+  -- once Stage has given the window a slot: in the middle column it takes
+  -- the middle, on a side it swaps with the thumbnail under it or nearest.
+  if ws.tiled_layout == "lua:stage" then
+    local address = w.address
+    hl.timer(function()
+      local stage = _G.omarchy_stage
+      if stage and stage.drop then
+        stage.drop(address, point.x, point.y)
+      end
+    end, { type = "oneshot", timeout = 150 })
     return
   end
   if ws.tiled_layout == "master" and point.order and point.under and land_in_master(w, point) then

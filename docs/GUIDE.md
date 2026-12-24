@@ -149,9 +149,9 @@ there and let go: it goes by where the window's middle is.
 | Tile | It splits the window under its middle and takes the half its middle is over |
 | Master | It takes that window's place in the order, which moves one down; the others keep theirs, so the master stays the master unless the window was over it |
 | Scroll | It takes that window's place on screen |
+| Stage | It takes the place of the thumbnail it covers most (a tenth of it at least), which takes its place at the end of the thumbnails; covering none, it takes the middle, and the middle window becomes a thumbnail |
 
-Over no window (or on a Stage workspace, where the middle and the thumbnails
-work their own way), it goes where Hyprland puts it. Omarchy's title bar `◫`
+Over no window, it goes where the layout puts it. Omarchy's title bar `◫`
 does the same, going by the pointer on the title bar; a layout change that
 tiles many windows at once leaves them where the layout puts them.
 
