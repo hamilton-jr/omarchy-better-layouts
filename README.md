@@ -50,9 +50,14 @@ They join Omarchy's own, five in all:
 - **One layout per workspace**: the welcome card can give workspaces 1 to 5
   one each.
 
-## AI agents at work
+## AI Badges
 
-![AI agents at work: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
+| Badge | The agent |
+|:---:|:---:|
+| `!` | waits for a permission |
+| `?` | asked you a question |
+| ✓ | is done |
+| ⚙ (bar only) | is at work |
 
 Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
 tells you which one needs you.
@@ -62,12 +67,7 @@ tells you which one needs you.
 - **On the bar**: when that window is on another workspace, the badge takes
   the place of that workspace's number on the bar, until you've seen it.
 
-| Badge | The agent |
-|---|---|
-| `!` | waits for a permission |
-| `?` | asked you a question |
-| ✓ | is done |
-| ⚙ (bar only) | is at work |
+![AI Badges: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
 
 The agents report through hooks you add once:
 
