@@ -475,7 +475,7 @@ explains the question; another click, or `Esc`, hides it.
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
 - **Hover Buttons?** The buttons on tiled windows (`window_buttons`).
-- **Show Better Layouts Widget on the bar?** Answered as the button is now
+- **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
   was (the bar's left section the first time).

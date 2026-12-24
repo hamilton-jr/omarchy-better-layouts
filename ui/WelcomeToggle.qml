@@ -10,13 +10,22 @@ import qs.Ui
 // on it, or the ? key, opens and closes it). The card gives every row the
 // same labelWidth, so the answers line up one under the other. Under the
 // mouse or the keyboard's cursor, a faint fill marks the row.
+//
+// With chipText, the question shows a small picture of the bar button in
+// it: label, then the button as the bar draws it (its text and its icon
+// turned half round), then labelAfter.
 Item {
   id: root
 
   property string label: ""
   property real labelSize: Style.font.subtitle
   // The room for the question: the card's longest one.
-  property real labelWidth: question.implicitWidth
+  property real labelWidth: naturalLabelWidth
+  readonly property real naturalLabelWidth: chipText !== "" ? withChip.implicitWidth : question.implicitWidth
+  // The bar button's picture in the question (see above).
+  property string chipText: ""
+  property string chipIcon: ""
+  property string labelAfter: ""
   // More about the question, shown under the row while hintOpen.
   property string hint: ""
   property bool hintOpen: false
@@ -55,6 +64,7 @@ Item {
 
   Text {
     id: question
+    visible: root.chipText === ""
     anchors.left: parent.left
     anchors.leftMargin: root._pad
     anchors.verticalCenter: parent.verticalCenter
@@ -67,11 +77,74 @@ Item {
     elide: Text.ElideRight
   }
 
+  // The question with the bar button's picture in it.
+  Row {
+    id: withChip
+    visible: root.chipText !== ""
+    anchors.left: parent.left
+    anchors.leftMargin: root._pad
+    anchors.verticalCenter: parent.verticalCenter
+    spacing: Style.space(8)
+
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: root.label
+      color: question.color
+      font.family: Style.font.family
+      font.pixelSize: root.labelSize
+    }
+
+    // The button, framed like a key cap so it reads as a picture of one.
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      width: chipRow.implicitWidth + Style.space(16)
+      height: chipRow.implicitHeight + Style.space(8)
+      radius: Style.cornerRadius > 0 ? Style.space(4) : 0
+      color: Commons.Color.popups.background
+      border.width: Math.max(1, Style.normalBorderWidth)
+      border.color: root.checked ? root._dim : root._dimmer
+
+      Row {
+        id: chipRow
+        anchors.centerIn: parent
+        spacing: Style.space(6)
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: root.chipText
+          color: question.color
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+        }
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: root.chipIcon
+          rotation: 180
+          color: question.color
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+        }
+      }
+    }
+
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: root.labelAfter
+      color: question.color
+      font.family: Style.font.family
+      font.pixelSize: root.labelSize
+    }
+  }
+
   // YES or NO, in the accent colour for YES.
   Text {
     id: stateLabel
-    anchors.left: question.right
-    anchors.leftMargin: Style.space(28)
+    anchors.left: parent.left
+    anchors.leftMargin: root._pad + root.labelWidth + Style.space(28)
     anchors.verticalCenter: parent.verticalCenter
     width: Math.ceil(Math.max(offMetrics.advanceWidth, onMetrics.advanceWidth))
     horizontalAlignment: Text.AlignRight

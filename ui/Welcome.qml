@@ -302,8 +302,6 @@ Item {
     readonly property color foreground: Commons.Color.popups.text
     readonly property color dim: Qt.darker(Commons.Color.popups.text, 1.5)
     readonly property color accent: Commons.Color.accent
-    // The question the rows' text size is fitted to.
-    readonly property string longestLabel: "Show Better Layouts Widget on the bar?"
 
     PanelWindow {
         id: panel
@@ -485,14 +483,7 @@ Item {
                     spacing: Style.space(4)
 
                     // The longest question's width, for every row.
-                    readonly property real labelWidth: Math.ceil(longestQuestion.advanceWidth) + Style.space(2)
-
-                    TextMetrics {
-                        id: longestQuestion
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.subtitle
-                        text: welcome.longestLabel
-                    }
+                    readonly property real labelWidth: Math.ceil(Math.max(firstQuestion.naturalLabelWidth, secondQuestion.naturalLabelWidth, thirdQuestion.naturalLabelWidth)) + Style.space(2)
 
                     WelcomeToggle {
                         id: firstQuestion
@@ -516,6 +507,7 @@ Item {
                         }
                     }
                     WelcomeToggle {
+                        id: secondQuestion
                         labelWidth: questions.labelWidth
                         label: "Hover Buttons?"
                         hintScale: body.zoom
@@ -535,9 +527,15 @@ Item {
                                 welcome.cursor = 1;
                         }
                     }
+                    // The bar button pictured as on a Stage workspace, so it's
+                    // plain which button this is.
                     WelcomeToggle {
+                        id: thirdQuestion
                         labelWidth: questions.labelWidth
-                        label: "Show Better Layouts Widget on the bar?"
+                        label: "Show"
+                        chipText: "Stage"
+                        chipIcon: "\u{F003D}" // md-arrange_bring_forward, as on the bar
+                        labelAfter: "on the bar?"
                         hintScale: body.zoom
                         hint: "The Better Layouts button on the bar names the workspace's layout\n(Float, Master, Scroll, Stage, Tile) and opens the layout menu:\n\n  left click     the layout menu\n  middle click   these settings\n  right click    new windows open behind the one you're in, on or off\n\nNO tucks the button into the bar's tray: it's out of sight, and Better\nLayouts keeps working.\n\nCareful: taking the button off the bar turns Better Layouts off. A notice\nthen offers to turn it on again."
                         checked: welcome.widgetOn
