@@ -95,7 +95,13 @@ BarWidget {
   // As wide as the widest layout name, so the bar doesn't move when the
   // layout changes; the button itself is as wide as its name and starts at
   // the left, so the room left over is at the end, not before the name.
-  implicitWidth: button.vertical || root.compact || root.widestLabel <= 0 ? button.implicitWidth
+  // Condensed, the icon gets room after it as wide as a bar widget's own
+  // margin (WidgetButton's 8.5): the widget before it keeps that margin on
+  // its side, the next one's separator doesn't, so the icon would sit close
+  // to the separator.
+  implicitWidth: button.vertical ? button.implicitWidth
+    : root.compact ? Math.ceil(button.implicitWidth + Style.spaceReal(8.5))
+    : root.widestLabel <= 0 ? button.implicitWidth
     : Math.max(button.implicitWidth, Math.ceil(root.widestLabel + openBehindSizer.implicitWidth + button.scaledHorizontalMargin * 2))
   implicitHeight: button.implicitHeight
 
