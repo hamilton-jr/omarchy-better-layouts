@@ -12,15 +12,11 @@
 -- it with the current middle window; nothing else moves.
 --   hover / click a        focus it (it stays where it is)
 --   thumbnail
---   right-click a          swap it into the middle
---   thumbnail
 --   ALT + TAB              hold ALT, tap TAB to move the highlight across the
 --   ALT + SHIFT + TAB      thumbnails (left side, then right); release ALT
 --                          to open it
 --   SUPER + arrows         move focus without moving anything (you can type
 --                          into a focused thumbnail)
---   SUPER + RETURN         swap the focused thumbnail into the middle
---                          (anywhere else: open a terminal, as usual)
 --   SUPER + - / =          widen / narrow the middle window (ALT: a little,
 --                          CTRL: a lot); thumbnails resize to use the
 --                          space that's left
@@ -90,7 +86,8 @@ end
 
 -- Focus changes that mean "put this window in the middle". Keyboard
 -- navigation (SUPER + arrows), hover, workspace switches and windows closing
--- don't count; SUPER + RETURN on a thumbnail promotes explicitly.
+-- don't count; the window button's wheel up (or SUPER + ALT + F) takes a
+-- thumbnail into the middle explicitly.
 --
 -- Changed from Stage: Hyprland 0.57 numbers focus reasons as bit flags (see
 -- eFocusReason in hyprland/src/desktop/state/FocusState.hpp). The old
@@ -103,9 +100,9 @@ local DELIBERATE = {
   [1 << 16] = true, -- new window
 }
 
--- Changed from Stage: a left click on a thumbnail only focuses it; a right click
--- swaps it into the middle (see M.right_click). So a click focus
--- (FOCUS_REASON_CLICK, 1 << 4) is not deliberate here.
+-- Changed from Stage: a click on a thumbnail only focuses it; the window
+-- button's wheel up (or SUPER + ALT + F) swaps it into the middle (M.to_main).
+-- So a click focus (FOCUS_REASON_CLICK, 1 << 4) is not deliberate here.
 local function deliberate(reason)
   return type(reason) == "number" and DELIBERATE[reason] == true
 end
@@ -1407,33 +1404,6 @@ end
 -- (its address) or off all of them (""). Hyprland has no hover event for Lua.
 -- Every window on the workspace is brought in line, so a highlight left over
 -- from before a config reload is cleared too.
--- Changed from Stage: right click a thumbnail to swap it into the middle (and focus
--- it). The right button is taken only while the mouse is over a thumbnail, so
--- everywhere else right clicks reach the apps (context menus) as usual.
-local function thumbnail_at(ws, x, y)
-  local list = slots_for(ws.id)
-  for _, w in ipairs(tiled_windows(ws)) do
-    if w.stable_id ~= list[1] and x >= w.at.x and x < w.at.x + w.size.x
-      and y >= w.at.y and y < w.at.y + w.size.y then
-      return w
-    end
-  end
-end
-
-function M.right_click()
-  local ws = hl.get_active_workspace()
-  local pos = hl.get_cursor_pos()
-  local w = ws and pos and is_stage(ws) and thumbnail_at(ws, pos.x, pos.y)
-  if not w then
-    return
-  end
-  swap_and_flash(ws, slots_for(ws.id), w.stable_id)
-  navigating = true
-  hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
-  navigating = false
-  relayout_soon()
-end
-
 -- The window buttons' maximize (through _G.better_layouts.to_main): a
 -- thumbnail takes the middle, as with a right click, and a window in Master
 -- becomes the master, as promote_master does; either gets the focus. True
@@ -1524,55 +1494,22 @@ function M.drop(address, x, y)
   relayout_soon()
 end
 
-local right_click_bound = false
-local function take_right_click(on)
-  if on == right_click_bound then
-    return
-  end
-  if on then
-    hl.bind("mouse:273", guarded(M.right_click))
-  else
-    hl.unbind("mouse:273")
-  end
-  right_click_bound = on
-end
-
 function M.hover(address)
   local ws = hl.get_active_workspace()
   if not is_stage(ws) then
-    take_right_click(false)
     return
   end
-  local over_thumb = false
   for _, w in ipairs(tiled_windows(ws)) do
     local want = address ~= "" and w.address == address and has_thumb_tag(w)
-    if want then
-      over_thumb = true
-    end
     if has_tag(w, "stage-hover") ~= want then
       tag_window(w, "stage-hover", want)
     end
   end
-  take_right_click(over_thumb)
 end
 
 -- Changed from Stage: SUPER + L and SUPER + ALT + L are Better Layouts' layout
 -- cycle (better-layouts.lua), in its menu's order (Float, Master, Scroll, Stage,
 -- Tile). M.cycle stays for its fallbacks.
--- Changed from Stage: SUPER + RETURN swaps a focused thumbnail into the middle. With
--- anything else focused it opens a terminal, as Omarchy's own SUPER + RETURN
--- does (default/hypr/bindings/applications.lua). Was SUPER + Z, then
--- SUPER + PAGE_UP.
-local launch_terminal = o.launch_terminal()
-function M.enter()
-  local w = hl.get_active_window()
-  if w and stage_focused() and has_thumb_tag(w) then
-    M.promote()
-  else
-    launch_terminal()
-  end
-end
-o.rebind("SUPER + RETURN", "Terminal (Stage: swap focused thumbnail into the middle)", guarded(M.enter))
 
 
 for _, k in ipairs({

@@ -108,10 +108,9 @@ On a Stage workspace:
 | Key | Action |
 |---|---|
 | Hover over or click a thumbnail | Focus it (it stays where it is) |
-| Right-click a thumbnail | Swap it into the middle |
+| Wheel up on a thumbnail's [window button](#window-buttons), or `SUPER + ALT + F` | Swap it into the middle |
 | `SUPER` + drag a window | Move it by mouse. Stage has three drop areas: the middle, the thumbnails on the left, and the thumbnails on the right. Dropped in the middle, the window takes the middle; dropped on a side, it swaps places with the thumbnail under the pointer, or with the nearest thumbnail on that side. Dropped back where it was, nothing changes. While you drag, its place stays empty and nothing else moves |
 | `SUPER` + right-drag a window | Resize the middle column, which stays centred, as Omarchy's resize keys do. Drag a thumbnail towards the middle to narrow it; drag the middle window towards a side to widen it (the side of the window you grabbed). The column's edge follows the pointer; dragging up or down does nothing |
-| `SUPER + RETURN` | Swap the focused thumbnail into the middle (with any other window focused, it opens a terminal as usual) |
 | `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
 | `SUPER + SHIFT + arrows` | Move the focused window: it swaps places with the window next to it that way and keeps the focus. From the middle, `LEFT` / `RIGHT` send it to the nearest thumbnail's spot on that side (that thumbnail takes the middle); from a thumbnail, toward the middle brings it back, and away from it moves it to the next column out. `UP` / `DOWN` move it within its column |
 | `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
@@ -774,8 +773,9 @@ Better Layouts started from Stage v1.1.0 and adds:
   move. Stage to Float keeps the arrangement.
 - `SUPER + L` on a workspace that was floated from Scroll goes to the next
   layout instead of jumping to Stage.
-- Hovering over or clicking a thumbnail focuses it, right-clicking swaps it
-  into the middle, and `SUPER + RETURN` swaps a focused thumbnail in.
+- Hovering over or clicking a thumbnail focuses it; the window button's
+  wheel up (or `SUPER + ALT + F`) swaps it into the middle. Right clicks and
+  `SUPER + RETURN` work as everywhere else (Stage took them for this).
 - A window alone on a Stage workspace stays in the middle column instead of
   filling the screen (setting `alone_on_main_spot`).
 - `SUPER + SHIFT + arrows` move the focused window in Stage, as they swap
