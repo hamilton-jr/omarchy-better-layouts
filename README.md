@@ -27,6 +27,9 @@ floating and scrolling).
   Omarchy's logo, on hover in its top-right corner: a click closes the
   window, a drag moves it, the wheel up maximizes and down minimizes it, a
   right click lets it float.
+- **Click to focus in Float**: on a Layout Float workspace a window gets the
+  focus only when you click it, as on Windows; the mouse passing over it
+  changes nothing (setting `float_click_to_focus`).
 - **Floating comes loose in the middle**: outside Float, `SUPER + T` (or a
   right click on the window button) floats
   a tiled window where Float opens a new one, at its size.
@@ -556,6 +559,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | Setting | Default | What it does |
 |---|---|---|
 | `alone_on_main_spot` | `true` | A window alone on a Stage, Master or Scroll workspace sits on the main spot: Stage's middle column, Master's left side at the master's width (Hyprland's `master:always_keep_position`), or Scroll's right column at a column's width, where the right one of two sits (a wide left gap on that workspace while it has one tiled window, `hypr/scroll.lua`: Hyprland always centres a lone column). `false` lets it fill the screen, as Stage and Hyprland do; Better Layouts then leaves Hyprland's setting as it was |
+| `float_click_to_focus` | `true` | On a Layout Float workspace a window gets the focus only when you click it, as on Windows, not when the mouse passes over it (the other layouts keep focus following the mouse). `false`: as Omarchy has it; run `hyprctl reload` after |
 | `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the window button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
 | `window_buttons` | `true` | The [window button](#window-buttons) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 

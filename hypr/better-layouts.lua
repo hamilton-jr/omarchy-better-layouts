@@ -120,6 +120,19 @@ function M.set_floating_button(on)
 end
 M.set_floating_button(M.settings.floating_button)
 
+-- Layout Float focuses by click, as on Windows: a window there gets the focus
+-- (and the keyboard) only when clicked, not when the mouse passes over it.
+-- Omarchy tags every window on a Float workspace; the rule follows the tag,
+-- so the other layouts keep focus following the mouse. Setting
+-- "float_click_to_focus": false turns it off.
+M.settings.float_click_to_focus = read_flag("float_click_to_focus", true)
+hl.window_rule({
+  name = "better-layouts-float-click-to-focus",
+  match = { tag = "omarchy-floating-workspace" },
+  no_follow_mouse = true,
+  enabled = M.settings.float_click_to_focus,
+})
+
 -- Master: Hyprland's own option keeps a lone master at its width, on its side.
 -- Turned off, the plugin leaves Hyprland's setting as it was.
 if M.settings.alone_on_main_spot then
