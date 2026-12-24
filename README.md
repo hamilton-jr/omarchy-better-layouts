@@ -25,8 +25,10 @@ floating and scrolling).
   one you're in instead of taking its place.
 - **Window button**: outside Float, every tiled window gets one button with
   Omarchy's logo, on hover in its top-right corner: a click closes the
-  window, a drag moves it, the wheel up maximizes and down minimizes it.
-- **Floating comes loose in the middle**: outside Float, `SUPER + T` floats
+  window, a drag moves it, the wheel up maximizes and down minimizes it, a
+  right click lets it float.
+- **Floating comes loose in the middle**: outside Float, `SUPER + T` (or a
+  right click on the window button) floats
   a tiled window where Float opens a new one, at its size.
 - **Semi**: a workspace with tiled windows and windows you let loose; the
   bar button names it so.
@@ -157,7 +159,8 @@ An empty workspace stays in Float.
 
 ### Floating a window outside Float
 
-In Tile, Scroll, Master or Stage, `SUPER + T` lets the focused window float where a new window opens in Float, at
+In Tile, Scroll, Master or Stage, `SUPER + T` (or a right click on the
+window button) lets the focused window float where a new window opens in Float, at
 the same size: 64% of the screen's width (1100 px at most) by 68% of its
 height (760 px at most), in the middle of the monitor. Hyprland on its own
 would put it back where it last floated, or leave it where it was tiled.
@@ -285,7 +288,8 @@ when the pointer leaves it. Everything is done on it with the mouse:
 | press and drag | Moves the window as with `SUPER` + drag ([Dragging in Tile, Master and Scroll](#dragging-in-tile-master-and-scroll), and Stage's three drop areas), so its place stays empty and each layout's drop rules apply, until you let go. It stays tiled |
 | wheel up | Maximize: moves the window to the layout's [main spot](#the-layouts) and focuses it: Tile's biggest window, Scroll's last column (out of its column, alone), Stage's middle (a thumbnail swaps with the middle window), Master's master (it swaps with the master). On the window already there, it lets it float, then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it back into the main spot |
 | wheel down | Minimize: lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then |
-| right click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
+| right click | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back. It waits a moment (a third of a second) to tell it from a double click |
+| right double click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
 
 - Resting the pointer on the button shows this list.
 - Kept from accidents: a click in the first moment after the button shows
@@ -293,9 +297,9 @@ when the pointer leaves it. Everything is done on it with the mouse:
   corner) does nothing, and so does a long press let go without moving. The
   wheel turned in that first moment is taken for scrolling the app and puts
   the button away. One turn of the wheel does one thing, even on a touchpad.
-- To let a window float, use `SUPER + T` ([Floating a window outside Float](#floating-a-window-outside-float)).
 - Only maximize focuses the window. A Stage thumbnail gets the button too:
-  its maximize brings it to the middle, as a right click on it does.
+  its maximize brings it to the middle, as a right click on it does, and a
+  right click on the button does nothing there (a thumbnail doesn't float).
 - Floating windows keep Omarchy's title bar and get no button. There is
   none on a fullscreen window (a video or a game), behind one, or on a
   window too small for it.
@@ -789,8 +793,8 @@ And these, which Stage has nothing like:
 - [Open behind](#open-behind) (`SUPER + END`), per workspace.
 - A [window button](#window-buttons) on tiled windows, on hover, with
   Omarchy's logo: click closes, drag moves (as `SUPER` + drag does), the
-  wheel maximizes (up) and minimizes (down).
-- `SUPER + T` lets a window loose in the middle, at
+  wheel maximizes (up) and minimizes (down), a right click floats.
+- `SUPER + T` (or a right click on the window button) lets a window loose in the middle, at
   Float's size ([Floating a window outside Float](#floating-a-window-outside-float));
   minimize from the window buttons lets it loose first, and so does
   maximize on the window in the layout's main spot.

@@ -511,7 +511,7 @@ Item {
                         labelWidth: questions.labelWidth
                         label: "Hover Button?"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. It shows only while the mouse is in that corner, so it\nnever covers the app. On it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    hide the button, to reach the app under it\n\nFloating windows keep Omarchy's own title bar buttons either way."
+                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. It shows only while the mouse is in that corner, so it\nnever covers the app. On it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    let it float in the middle (as SUPER + T)\n  right double   hide the button, to reach the app under it\n\nFloating windows keep Omarchy's own title bar buttons either way."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1

@@ -27,7 +27,15 @@ import qs.Commons as Commons
 //   wheel down       minimize: comes loose, then to the dock (Omarchy's
 //                    minimize), so it waits as a tab on the shelf of
 //                    minimized loose windows
-//   right click      put the button away, to reach the app under it
+//   right click      let it float (SUPER + T): it comes loose where Float
+//                    opens a new window, at its size; floating, it has
+//                    Omarchy's title bar, whose tile button brings it back.
+//                    Not on a Stage thumbnail
+//   right double     put the button away, to reach the app under it
+//   click
+//
+// A right click waits a moment (the double click's time) before it floats,
+// to tell it from a double click.
 //
 // Kept from accidents: a click in the first moment after the button shows
 // (the pointer was on its way to the app's own corner) does nothing, nor does
@@ -61,6 +69,7 @@ Item {
     readonly property int longPress: 600 // held longer, a press let go does nothing
     readonly property int wheelRest: 700 // one wheel action, then quiet this long
     readonly property int dragStart: 6 // pixels moved before a press is a drag
+    readonly property int doubleClick: 300 // a second right click this soon: a double click
 
     // Settings: the buttons are on unless the file says "window_buttons": false.
     property bool turnedOn: true
@@ -183,6 +192,12 @@ Item {
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float and better_layouts.float.maximize then better_layouts.float.maximize(\"" + selector(toplevel) + "\") "
                 + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end"]);
+        // Like SUPER + T (hypr/float.lua): the window comes loose where Float
+        // opens a new window, at its size.
+        else if (action === "float")
+            Quickshell.execDetached(["hyprctl", "eval",
+                "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
+                + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Comes loose first (hypr/float.lua), then to the dock: it waits as a
         // tab on the shelf of minimized loose windows. Without a dock Omarchy
         // doesn't minimize, so then the window stays as it is.
@@ -253,6 +268,7 @@ Item {
             readonly property var info: modelData ? modelData.lastIpcObject : null
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
+            readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
 
             property bool open: false
             property double openedAt: 0
@@ -332,6 +348,18 @@ Item {
                 interval: 250
                 onTriggered: bar.open = false
             }
+            // A right click floats once no second one follows.
+            Timer {
+                id: rightLater
+                interval: buttons.doubleClick
+                property bool counts: false
+                onTriggered: {
+                    if (!counts || bar.thumb)
+                        return;
+                    bar.open = false;
+                    buttons.run("float", bar.modelData);
+                }
+            }
             // One wheel action, then the wheel rests.
             Timer {
                 id: wheelQuiet
@@ -397,8 +425,16 @@ Item {
                     onPressed: function (mouse) {
                         bar.hintShown = false;
                         hintLater.stop();
+                        // Right: a second click soon after puts the button
+                        // away; one alone floats the window (rightLater).
                         if (mouse.button === Qt.RightButton) {
-                            bar.dismiss();
+                            if (rightLater.running) {
+                                rightLater.stop();
+                                bar.dismiss();
+                            } else {
+                                rightLater.counts = bar.settled();
+                                rightLater.restart();
+                            }
                             return;
                         }
                         dragging = false;
@@ -498,7 +534,8 @@ Item {
                         id: hintText
                         anchors.centerIn: parent
                         textFormat: Text.PlainText
-                        text: "click         close\ndrag          move\nwheel up      maximize\nwheel down    minimize\nright click   hide this button"
+                        text: bar.thumb ? "click          close\ndrag           move\nwheel up       to the middle\nwheel down     minimize\nright double   hide this button"
+                            : "click          close\ndrag           move\nwheel up       maximize\nwheel down     minimize\nright click    float\nright double   hide this button"
                         color: buttons.iconColor
                         font.family: Style.font.family
                         font.pixelSize: Style.font.bodySmall
