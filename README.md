@@ -38,7 +38,7 @@ floating and scrolling).
   bar button names it so.
 - **Minimized loose windows** shrink into small tabs in the bottom-right
   corner; a click grows one back out to the middle.
-- A **welcome card** on the first start: four questions, such as a layout
+- A **welcome card** on the first start: five questions, such as a layout
   for each workspace, and tips in three columns: the bar button (its clicks,
   its keys, the layout menu's keys, vim's j k l too), the other windows on
   the workspace, and Omarchy's own keys, which still work; it opens again as
@@ -54,6 +54,12 @@ To hide the button, keep it in the tray: taking it off the bar turns Better
 Layouts off.
 
 ![Stage: a browser in the middle, other windows as thumbnails on both sides](preview.png)
+
+**Install** (details in [Install](#install)):
+
+```bash
+omarchy plugin add https://github.com/hamilton-jr/omarchy-better-layouts --enable
+```
 
 ## The layouts
 
@@ -478,9 +484,7 @@ don't work in Omarchy's menu: Omarchy draws that menu and keeps its keys.
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
-keys and asks three questions ("Welcome, this improves your layout experience.
-These are our recommended configs:"),
-the first two answered YES to start with. It sits in the middle of the screen, 80% as tall as a
+keys and asks five questions, each already answered as recommended. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
 The questions, top to bottom (the ones that matter most first). Each has a
@@ -628,18 +632,56 @@ are in use with `omarchy menu keybindings --print`.
 
 ## Install
 
+You need Omarchy with Hyprland 0.57 or newer (see [Requirements](#requirements)).
+
+**1. For real miniatures in Stage** (optional, but recommended), install the
+build tools first, if you don't have them:
+
 ```bash
-omarchy plugin add https://github.com/<you>/omarchy-better-layouts --enable
+omarchy pkg add base-devel
 ```
 
-It asks which bar section the [bar button](#the-bar-button) goes in (left by
-default). Pick `tray` to keep it out of sight: Better Layouts works the same.
-Move it later by dragging it on the bar, or with
-`omarchy bar move hamilton-jr.better-layouts --section <section>`.
+Without them Better Layouts works the same; Stage's thumbnails are then
+plain small windows ([Miniature thumbnails](#miniature-thumbnails)).
+
+**2. Add the plugin:**
+
+```bash
+omarchy plugin add https://github.com/hamilton-jr/omarchy-better-layouts --enable
+```
+
+- Omarchy warns that a plugin runs as code inside your shell, and asks you to
+  confirm.
+- It asks which bar section the [bar button](#the-bar-button) goes in (left
+  by default). Pick `tray` to keep it out of sight: Better Layouts works the
+  same. Move it later by dragging it on the bar, or with
+  `omarchy bar move hamilton-jr.better-layouts --section <section>`.
+
+**3. Answer the welcome card.** A few seconds later the
+[welcome card](#welcome-card-and-workspace-layouts) opens in the middle of the
+screen, with its questions already answered as recommended. Change any you
+like and press **Let's Go**. Closing it with `Esc` changes nothing and it
+doesn't come back; open it again any time with a middle click on the bar
+button.
+
+**4. Try it:** the bar button names the layout of the workspace you're on;
+`SUPER + L` steps through the layouts, and `SUPER + CTRL + L` opens the
+layout menu.
 
 On first start, and whenever the `hyprland` package version changes, the
-plugin builds the miniature thumbnails (a few seconds). Update with
-`omarchy plugin update hamilton-jr.better-layouts`.
+plugin builds the miniature thumbnails (a few seconds; you get a notification
+if the build fails).
+
+**Update** to the newest version with:
+
+```bash
+omarchy plugin update hamilton-jr.better-layouts
+```
+
+**Turn it off** for a while with `omarchy plugin disable hamilton-jr.better-layouts`
+(and back on with `omarchy plugin enable hamilton-jr.better-layouts`), or take
+the bar button off the bar: Better Layouts turns off with it. To remove it
+completely, see [Uninstall](#uninstall).
 
 Don't run Better Layouts alongside Stage (`io.github.sulejman.stage`): both
 provide the Stage layout and the `SUPER + L` key. Disable Stage first with
