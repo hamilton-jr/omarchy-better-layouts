@@ -509,9 +509,9 @@ Item {
                     WelcomeToggle {
                         id: secondQuestion
                         labelWidth: questions.labelWidth
-                        label: "Hover Buttons?"
+                        label: "Hover Button?"
                         hintScale: body.zoom
-                        hint: "Small buttons on tiled windows, outside Float. They show only while the\nmouse is in the window's top-right corner, so they never cover the app:\n\n  minimize   send it to a small tab in the bottom-right corner\n  maximize   give it the layout's main spot, or fill the screen\n  float      let it float in the middle (SUPER + T does the same)\n  close      close the window\n  move       press and drag it to another place (like SUPER + drag)\n\nFloating windows keep Omarchy's own title bar buttons either way."
+                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. It shows only while the mouse is in that corner, so it\nnever covers the app. On it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    hide the button, to reach the app under it\n\nFloating windows keep Omarchy's own title bar buttons either way."
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1

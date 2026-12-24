@@ -6,42 +6,38 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 
-// Window buttons: Omarchy gives every floating window a title bar with
+// The window button: Omarchy gives every floating window a title bar with
 // minimize, maximize, tile and close buttons; tiled windows get none. So every
-// tiled window outside Float gets the same buttons, on hover: the
-// pointer reaching the window's top-right corner opens a small bar there,
-// leftwards, with the title bar's buttons at the title bar's size and colours.
-// The pointer leaving it closes it again, so only the 30 x 30 corner is ever
-// in the way of the app while nothing is shown.
+// tiled window outside Float gets one button, on hover: the pointer reaching
+// the window's top-right corner shows a square there with Omarchy's logo, in
+// the title bar's colours, and the mouse does the rest on it:
 //
-// The bar has two rows, both against the window's right edge, so it steps
-// down like a tab: minimize, maximize and close on top, as on Windows; move
-// and float below, under maximize and close. The empty corner under minimize
-// is neither drawn nor takes the pointer.
+//   click            close the window (a plain click: press and let go,
+//                    without moving)
+//   press and drag   move it as SUPER + drag does (its place stays empty,
+//                    each layout's drop rules), through the thumbnails
+//                    plugin (hl.plugin.stagethumbs.move), until the left
+//                    button is let go
+//   wheel up         maximize: takes its layout's main spot (Tile's biggest
+//                    window, Scroll's last column, Stage's middle, Master's
+//                    master) and the focus; a window already there comes
+//                    loose, then fills the workspace in front of the others,
+//                    with Omarchy's title bar (hypr/float.lua, focus.lua,
+//                    stage.lua)
+//   wheel down       minimize: comes loose, then to the dock (Omarchy's
+//                    minimize), so it waits as a tab on the shelf of
+//                    minimized loose windows
+//   right click      put the button away, to reach the app under it
 //
-//   move      press and drag: moves the window as SUPER + drag does (its
-//             place stays empty, each layout's drop rules), through the
-//             thumbnails plugin (hl.plugin.stagethumbs.move), until the
-//             left button is let go
-//   minimize  comes loose, then to the dock (Omarchy's minimize), so it
-//             waits as a tab on the shelf of minimized loose windows
-//   maximize  takes its layout's main spot (Tile's biggest window, Scroll's
-//             last column, Stage's middle, Master's master) and the focus;
-//             a window already there comes loose as with float, then fills
-//             the workspace in front of the others, with Omarchy's title bar
-//             (hypr/float.lua, focus.lua, stage.lua)
-//   float     let it float (SUPER + T); floating, it has Omarchy's title
-//             bar, whose tile button brings it back
-//   close     close it
+// Kept from accidents: a click in the first moment after the button shows
+// (the pointer was on its way to the app's own corner) does nothing, nor does
+// a long press let go without moving; a wheel turned in that first moment is
+// taken for scrolling the app and puts the button away; and one turn of the
+// wheel (a touchpad sends many steps) does one thing. Resting on the button
+// shows what it does.
 //
-// Only maximize focuses the window. A Stage thumbnail gets minimize, maximize
-// (it takes the middle, as with a right click) and close, and move below,
-// but not float.
-//
-// A right click or the wheel turned (either way) on the bar puts it away and
-// leaves the corner to the app until the focus moves to another window. The
-// wheel does too, so scrolling the app with the pointer in its corner isn't
-// stopped by the bar for more than a notch.
+// The button leaves the corner to the app until the focus moves to another
+// window once put away.
 //
 // Windows on a Float workspace carry Omarchy's "omarchy-floating-workspace"
 // tag (and its title bar); they are left alone. "window_buttons": false in
@@ -53,18 +49,18 @@ import qs.Commons as Commons
 Item {
     id: buttons
 
-    // Omarchy's title bar: 30 high, 20 x 20 buttons 8 apart, 10 from the end.
-    readonly property int barHeight: 30
-    readonly property int buttonSize: 20
-    readonly property int buttonGap: 8
-    readonly property int barPadding: 10
-    readonly property int corner: barHeight // the square that opens the bar
+    // The square in the window's corner, a little bigger than a title bar
+    // button; the 30 x 30 corner under it opens it.
+    readonly property int boxSize: 40
+    readonly property int buttonSize: 34
+    readonly property int corner: 30
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
-
-    function barWidth(count) {
-        return barPadding * 2 + count * buttonSize + (count - 1) * buttonGap;
-    }
+    // Kept from accidents (see above), in milliseconds.
+    readonly property int settleTime: 350 // after showing, before a click or the wheel counts
+    readonly property int longPress: 600 // held longer, a press let go does nothing
+    readonly property int wheelRest: 700 // one wheel action, then quiet this long
+    readonly property int dragStart: 6 // pixels moved before a press is a drag
 
     // Settings: the buttons are on unless the file says "window_buttons": false.
     property bool turnedOn: true
@@ -187,12 +183,6 @@ Item {
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float and better_layouts.float.maximize then better_layouts.float.maximize(\"" + selector(toplevel) + "\") "
                 + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end"]);
-        // Like SUPER + T (hypr/float.lua): the window comes loose where Float
-        // opens a new window, at its size.
-        else if (action === "float")
-            Quickshell.execDetached(["hyprctl", "eval",
-                "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
-                + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Comes loose first (hypr/float.lua), then to the dock: it waits as a
         // tab on the shelf of minimized loose windows. Without a dock Omarchy
         // doesn't minimize, so then the window stays as it is.
@@ -263,24 +253,10 @@ Item {
             readonly property var info: modelData ? modelData.lastIpcObject : null
             readonly property var targetScreen: buttons.screenFor(modelData ? modelData.monitor : null)
             readonly property var workspace: modelData ? modelData.workspace : null
-            readonly property bool thumb: buttons.hasTag(info, buttons.thumbTag)
-            // Left to right in each row, both rows against the right edge.
-            readonly property var topActions: ["minimize", "maximize", "close"]
-            readonly property var bottomActions: thumb ? ["move"] : ["move", "float"]
-            readonly property int openWidth: buttons.barWidth(topActions.length)
-            readonly property int bottomWidth: buttons.barWidth(bottomActions.length)
-            readonly property var cells: {
-                var list = [];
-                [topActions, bottomActions].forEach(function (row, r) {
-                    row.forEach(function (kind, i) {
-                        list.push({ kind: kind, row: r, fromRight: row.length - 1 - i });
-                    });
-                });
-                return list;
-            }
 
             property bool open: false
-            // Put away (right click, wheel) until the focus moves on.
+            property double openedAt: 0
+            // Put away (right click, an early wheel) until the focus moves on.
             property bool dismissed: false
             property string dismissedWith: ""
 
@@ -289,14 +265,14 @@ Item {
             readonly property int rightEdge: placed ? Math.round(info.at[0] + info.size[0] - targetScreen.x) : 0
             readonly property int topEdge: placed ? Math.round(info.at[1] - targetScreen.y) : 0
             // Not behind a fullscreen window, not on a fullscreen one (a video
-            // or a game), not on a window too small for the bar, and not off
-            // the screen (a column scrolled away).
+            // or a game), not on a window too small for it, and not off the
+            // screen (a column scrolled away).
             readonly property bool showable: !!(placed && workspace
                 && !(workspace.hasFullscreen && !(info.fullscreen > 0))
                 && !(info.fullscreen >= 2)
-                && info.size[0] >= openWidth + buttons.barHeight && info.size[1] >= buttons.barHeight * 3
-                && rightEdge - openWidth >= 0 && rightEdge <= targetScreen.width
-                && topEdge >= 0 && topEdge + buttons.barHeight * 2 <= targetScreen.height)
+                && info.size[0] >= buttons.boxSize * 3 && info.size[1] >= buttons.boxSize * 2
+                && rightEdge - buttons.boxSize >= 0 && rightEdge <= targetScreen.width
+                && topEdge >= 0 && topEdge + buttons.boxSize <= targetScreen.height)
 
             screen: targetScreen
             visible: showable
@@ -306,35 +282,34 @@ Item {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
-            // The surface always has the open bar's size and place, so the
-            // pointer is where Qt thinks it is the moment the bar opens. Open,
-            // its two rows take the pointer (not the corner under minimize);
-            // closed, only the corner does; put away, nothing does, and clicks
-            // go through to the app.
-            mask: dismissed ? noInput : open ? allInput : cornerInput
+            // The surface always has the button's size and place, so the
+            // pointer is where Qt thinks it is the moment it shows. Shown,
+            // the button takes the pointer; hidden, only the corner does; put
+            // away, nothing does, and clicks go through to the app.
+            mask: dismissed ? noInput : open ? buttonInput : cornerInput
 
             Region { id: noInput }
-            Region {
-                id: allInput
-                item: topRow
-                Region { item: bottomRow }
-            }
+            Region { id: buttonInput; item: button }
             Region { id: cornerInput; item: cornerArea }
 
-            implicitWidth: bar.openWidth
-            implicitHeight: buttons.barHeight * 2
+            implicitWidth: buttons.boxSize
+            implicitHeight: buttons.boxSize
 
             anchors {
                 left: true
                 top: true
             }
-            margins.left: showable ? rightEdge - bar.openWidth : 0
+            margins.left: showable ? rightEdge - buttons.boxSize : 0
             margins.top: showable ? topEdge : 0
 
             function dismiss() {
                 dismissed = true;
                 open = false;
                 dismissedWith = Hyprland.activeToplevel ? String(Hyprland.activeToplevel.address) : "";
+            }
+
+            function settled() {
+                return Date.now() - bar.openedAt >= buttons.settleTime;
             }
 
             Connections {
@@ -350,13 +325,25 @@ Item {
                 function onActiveChanged() { bar.dismissed = false; }
             }
 
-            // Closing waits a moment, so a pointer that slips off for an instant
-            // doesn't make the bar jump.
+            // Hiding waits a moment, so a pointer that slips off for an
+            // instant doesn't make the button blink.
             Timer {
                 id: closeLater
                 interval: 250
                 onTriggered: bar.open = false
             }
+            // One wheel action, then the wheel rests.
+            Timer {
+                id: wheelQuiet
+                interval: buttons.wheelRest
+            }
+            // Resting on the button shows what it does.
+            Timer {
+                id: hintLater
+                interval: 900
+                onTriggered: bar.hintShown = true
+            }
+            property bool hintShown: false
 
             Item {
                 id: cornerArea
@@ -366,9 +353,17 @@ Item {
                 height: buttons.corner
             }
 
-            Item {
-                id: body
-                anchors.fill: parent
+            Rectangle {
+                id: button
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: (buttons.boxSize - buttons.buttonSize) / 2
+                width: buttons.buttonSize
+                height: buttons.buttonSize
+                radius: Style.cornerRadius > 0 ? 6 : 0
+                color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
+                border.width: 1
+                border.color: Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
                 opacity: bar.open && !bar.dismissed ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation {
@@ -377,105 +372,136 @@ Item {
                     }
                 }
 
-                // The rows: the top one the bar's full width, the bottom one
-                // only as wide as its buttons, against the right edge.
-                Rectangle {
-                    id: topRow
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    width: bar.openWidth
-                    height: buttons.barHeight
-                    color: buttons.barColor
-                }
-                Rectangle {
-                    id: bottomRow
-                    anchors.right: parent.right
-                    anchors.top: topRow.bottom
-                    width: bar.bottomWidth
-                    height: buttons.barHeight
-                    color: buttons.barColor
+                // Omarchy's logo, as on its menu button.
+                Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: "\ue900"
+                    color: buttons.iconColor
+                    font.family: "omarchy"
+                    font.pixelSize: 20
                 }
 
-                // Hovered over the bar or any of its buttons (the corner under
-                // minimize takes no pointer, so leaving the rows is leaving it).
-                HoverHandler {
-                    onHoveredChanged: {
-                        if (hovered) {
-                            closeLater.stop();
-                            if (!bar.open)
-                                buttons.refreshSoon(); // the window may have moved without an event
-                            bar.open = true;
-                        } else {
-                            closeLater.restart();
-                        }
-                    }
-                }
-
-                // Between the buttons: a right click or the wheel puts it away.
                 MouseArea {
+                    id: press
                     anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-                    onClicked: bar.dismiss()
-                    onWheel: function (wheel) {
-                        if (wheel.angleDelta.y !== 0)
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+                    property bool dragging: false
+                    property real fromX: 0
+                    property real fromY: 0
+                    property double pressedAt: 0
+
+                    onPressed: function (mouse) {
+                        bar.hintShown = false;
+                        hintLater.stop();
+                        if (mouse.button === Qt.RightButton) {
                             bar.dismiss();
+                            return;
+                        }
+                        dragging = false;
+                        fromX = mouse.x;
+                        fromY = mouse.y;
+                        pressedAt = Date.now();
+                    }
+                    // Moved while held: a drag, which the thumbnails plugin
+                    // carries on until the left button is let go.
+                    onPositionChanged: function (mouse) {
+                        if (!pressed || dragging || !(pressedButtons & Qt.LeftButton))
+                            return;
+                        if (Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) < buttons.dragStart)
+                            return;
+                        dragging = true;
+                        bar.open = false;
+                        buttons.move(bar.modelData);
+                    }
+                    // Let go without moving: a click, which closes the window.
+                    onReleased: function (mouse) {
+                        if (mouse.button !== Qt.LeftButton || dragging)
+                            return;
+                        if (!bar.settled() || Date.now() - pressedAt > buttons.longPress)
+                            return;
+                        bar.open = false;
+                        buttons.run("close", bar.modelData);
+                    }
+                    onWheel: function (wheel) {
+                        var step = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y;
+                        if (step === 0)
+                            return;
+                        if (!bar.settled()) {
+                            bar.dismiss();
+                            return;
+                        }
+                        if (wheelQuiet.running)
+                            return;
+                        wheelQuiet.restart();
+                        bar.open = false;
+                        buttons.run(step > 0 ? "maximize" : "minimize", bar.modelData);
+                    }
+                    onContainsMouseChanged: {
+                        if (containsMouse && !pressed) {
+                            hintLater.restart();
+                        } else {
+                            hintLater.stop();
+                            bar.hintShown = false;
+                        }
                     }
                 }
+            }
 
-                // Each button in its row, counted from the right edge.
-                Repeater {
-                    model: bar.cells
-
-                    Rectangle {
-                        id: button
-                        required property var modelData
-                        readonly property string kind: modelData.kind
-                        readonly property bool mover: kind === "move"
-                        x: bar.openWidth - buttons.barPadding - buttons.buttonSize
-                            - modelData.fromRight * (buttons.buttonSize + buttons.buttonGap)
-                        y: modelData.row * buttons.barHeight + (buttons.barHeight - buttons.buttonSize) / 2
-                        width: buttons.buttonSize
-                        height: buttons.buttonSize
-                        color: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : "transparent"
-
-                        MouseArea {
-                            id: press
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: button.mover ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            // Move acts on the press: the drag goes on while the
-                            // button is held, and the bar steps out of its way.
-                            onPressed: function (mouse) {
-                                if (!button.mover || mouse.button !== Qt.LeftButton)
-                                    return;
-                                bar.open = false;
-                                buttons.move(bar.modelData);
-                            }
-                            // The others act on release over the button, like the
-                            // title bar's; a right click puts the bar away instead.
-                            onClicked: function (mouse) {
-                                if (mouse.button === Qt.RightButton) {
-                                    bar.dismiss();
-                                    return;
-                                }
-                                if (button.mover)
-                                    return;
-                                bar.open = false;
-                                buttons.run(button.kind, bar.modelData);
-                            }
-                            onWheel: function (wheel) {
-                                if (wheel.angleDelta.y !== 0)
-                                    bar.dismiss();
-                            }
+            // Shown, or hidden again: hovered over the corner or the button.
+            HoverHandler {
+                onHoveredChanged: {
+                    if (hovered) {
+                        closeLater.stop();
+                        if (!bar.open) {
+                            buttons.refreshSoon(); // the window may have moved without an event
+                            bar.openedAt = Date.now();
                         }
+                        bar.open = true;
+                    } else {
+                        closeLater.restart();
+                    }
+                }
+            }
 
-                        WindowButtonIcon {
-                            anchors.centerIn: parent
-                            kind: button.kind
-                            color: buttons.iconColor
-                            background: press.pressed ? buttons.pressColor : press.containsMouse ? buttons.hoverColor : buttons.barColor
-                        }
+            // What the button does, under it, after resting on it a moment.
+            PopupWindow {
+                id: hint
+                visible: bar.hintShown && bar.open && !bar.dismissed
+                color: "transparent"
+                implicitWidth: Math.ceil(hintBox.implicitWidth)
+                implicitHeight: Math.ceil(hintBox.implicitHeight)
+                anchor {
+                    window: bar
+                    adjustment: PopupAdjustment.Slide
+                    rect.x: bar.width
+                    rect.y: bar.height
+                    rect.width: 1
+                    rect.height: 1
+                    edges: Edges.Top | Edges.Left
+                    gravity: Edges.Bottom | Edges.Left
+                }
+
+                Rectangle {
+                    id: hintBox
+                    implicitWidth: hintText.implicitWidth + 20
+                    implicitHeight: hintText.implicitHeight + 14
+                    radius: Style.cornerRadius > 0 ? 6 : 0
+                    color: buttons.barColor
+                    border.width: 1
+                    border.color: Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
+
+                    Text {
+                        id: hintText
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: "click         close\ndrag          move\nwheel up      maximize\nwheel down    minimize\nright click   hide this button"
+                        color: buttons.iconColor
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.bodySmall
                     }
                 }
             }
