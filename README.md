@@ -35,9 +35,10 @@ floating and scrolling).
 - **Minimized loose windows** shrink into small tabs in the bottom-right
   corner; a click grows one back out to the middle.
 - A **welcome card** on the first start: four questions, such as a layout
-  for each workspace, and the hotkeys in three columns (the bar button's,
-  the other windows', then Omarchy's that it changes); it opens again as a
-  settings card.
+  for each workspace, and tips in three columns: the bar button (its clicks,
+  its keys, the layout menu's keys, vim's j k l too), the other windows on
+  the workspace, and Omarchy's own keys, which still work; it opens again as
+  a settings card.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature
@@ -499,9 +500,8 @@ explains the question; another click, or `Esc`, hides it.
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
 
-Under the questions, the welcome card (not the settings card) says how to
-open it again: a middle click on the bar button, pictured as in the first
-question.
+Under the questions, both cards say how to open the settings again: a
+middle click on the bar button, pictured as in the first question.
 
 A window alone in Stage, Master or Scroll always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).

@@ -289,26 +289,31 @@ Item {
         }
     }
 
-    // The hotkeys in three groups, a column each: what the bar button's
-    // clicks do, the workspace's other windows, then Omarchy's own keys that
-    // Better Layouts changes. [setting key], what it does; a key left unbound
-    // ("") is not listed.
+    // The tips under the questions, in three columns: the bar button (its
+    // clicks, its keys, the layout menu's keys), the workspace's other
+    // windows, then Omarchy's own keys, which Better Layouts improves. A row
+    // is a key or a click and what it does: [setting key] or "fixed", or a
+    // "note" across the column. A key left unbound ("") is not listed.
     readonly property var keyGroups: [
         { title: "Bar button", rows: [
+            { fixed: "Left click", text: "Layout menu" },
+            { fixed: "Middle click", text: "These settings" },
+            { fixed: "Right click", text: "New windows open behind" },
             { name: "menu", text: "Layout menu" },
-            { name: "open_behind", text: "New windows behind" }
+            { name: "open_behind", text: "New windows open behind" },
+            { note: "In the menu: j k or the arrows move, l or Enter picks, 1 to 5 pick at once, Space opens behind, Esc closes." }
         ] },
-        { title: "Other windows", rows: [
-            { name: "close_others", text: "Close" },
-            { name: "minimize_others", text: "Minimize" },
-            { name: "restore_minimized", text: "Bring back" },
-            { name: "loosen_minimized", text: "Minimized as tabs" }
+        { title: "Other windows on this workspace", rows: [
+            { name: "close_others", text: "Close them" },
+            { name: "minimize_others", text: "Minimize them" },
+            { name: "restore_minimized", text: "Bring the minimized back" },
+            { name: "loosen_minimized", text: "Minimized tiled ones to tabs" }
         ] },
-        { title: "From Omarchy", rows: [
+        { title: "Your Omarchy keys still work", rows: [
             { name: "next", text: "Next layout" },
             { name: "previous", text: "Previous layout" },
             { name: "float", text: "Float in the middle" },
-            { name: "maximize", text: "To the main spot" }
+            { name: "maximize", text: "To the layout's main spot" }
         ] }
     ]
     readonly property var shownGroups: {
@@ -317,10 +322,13 @@ Item {
             var rows = [];
             for (var i = 0; i < keyGroups[g].rows.length; i++) {
                 var row = keyGroups[g].rows[i];
-                var key = String(welcome.keys[row.name] || "");
-                // SUPER is said once, in the title; a key without it shows whole.
+                if (row.note) {
+                    rows.push({ key: "", text: row.note, note: true });
+                    continue;
+                }
+                var key = String(row.fixed || welcome.keys[row.name] || "");
                 if (key !== "")
-                    rows.push({ key: key.replace(/^SUPER \+ /, ""), text: row.text });
+                    rows.push({ key: key, text: row.text, note: false });
             }
             if (rows.length > 0)
                 groups.push({ title: keyGroups[g].title, rows: rows });
@@ -655,18 +663,17 @@ Item {
                 }
                 }
 
-                // On the welcome card only: how to come back here later, with
-                // the bar button pictured as in the first question.
+                // How to come back here later, with the bar button pictured as
+                // in the first question.
                 Row {
                     id: comeBack
-                    visible: welcome.firstRun
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Style.space(8)
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
-                        text: "Open these settings again with a middle click on"
+                        text: welcome.firstRun ? "Open these settings again with a middle click on" : "Middle click on"
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
@@ -707,96 +714,109 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
-                        text: "on the bar."
+                        text: welcome.firstRun ? "on the bar." : "on the bar to open this panel again."
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
                     }
                 }
 
-                // The hotkeys: a title, then a column per group, each key in
-                // the accent colour with what it does close beside it.
-                Column {
+                // The tips: a column per group, each of the same width, in a
+                // smaller font: the key or click in the accent colour, what it
+                // does close beside it (wrapped when long), a note across.
+                Row {
                     id: keyList
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Style.space(8)
+                    width: parent.width
+                    spacing: Style.space(24)
+                    readonly property real columnWidth: Math.floor((width - spacing * Math.max(0, welcome.shownGroups.length - 1)) / Math.max(1, welcome.shownGroups.length))
 
-                    Text {
-                        textFormat: Text.PlainText
-                        text: "Hotkeys, with SUPER"
-                        color: welcome.foreground
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.subtitle
-                        font.bold: true
-                    }
+                    Repeater {
+                        model: welcome.shownGroups
 
-                    Row {
-                        spacing: Style.space(30)
+                        Column {
+                            id: group
+                            required property var modelData
+                            width: keyList.columnWidth
+                            spacing: Style.space(4)
 
-                        Repeater {
-                            model: welcome.shownGroups
-
-                            Column {
-                                id: group
-                                required property var modelData
-                                spacing: Style.space(4)
-
-                                // This column's widest key, so its words line up.
-                                readonly property real keyWidth: {
-                                    var widest = 0;
-                                    for (var i = 0; i < groupMeasure.count; i++) {
-                                        var item = groupMeasure.itemAt(i);
-                                        if (item)
-                                            widest = Math.max(widest, item.implicitWidth);
-                                    }
-                                    return widest;
+                            // This column's widest key, so its words line up.
+                            readonly property real keyWidth: {
+                                var widest = 0;
+                                for (var i = 0; i < groupMeasure.count; i++) {
+                                    var item = groupMeasure.itemAt(i);
+                                    if (item)
+                                        widest = Math.max(widest, item.implicitWidth);
                                 }
+                                return widest;
+                            }
 
-                                Text {
-                                    textFormat: Text.PlainText
-                                    text: group.modelData.title
-                                    color: welcome.dim
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                    font.bold: true
-                                    bottomPadding: Style.space(2)
-                                }
+                            Text {
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
+                                text: group.modelData.title
+                                color: welcome.foreground
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                                font.bold: true
+                                bottomPadding: Style.space(2)
+                            }
 
-                                Repeater {
-                                    model: group.modelData.rows
-                                    delegate: Row {
-                                        required property var modelData
-                                        spacing: Style.space(10)
+                            Repeater {
+                                model: group.modelData.rows
+                                delegate: Item {
+                                    id: tip
+                                    required property var modelData
+                                    width: group.width
+                                    implicitHeight: modelData.note ? noteText.implicitHeight : Math.max(keyText.implicitHeight, whatText.implicitHeight)
 
-                                        Text {
-                                            textFormat: Text.PlainText
-                                            width: group.keyWidth
-                                            text: modelData.key
-                                            color: welcome.accent
-                                            font.family: Style.font.family
-                                            font.pixelSize: Style.font.body
-                                        }
-                                        Text {
-                                            textFormat: Text.PlainText
-                                            text: modelData.text
-                                            color: welcome.foreground
-                                            font.family: Style.font.family
-                                            font.pixelSize: Style.font.body
-                                        }
-                                    }
-                                }
-
-                                Repeater {
-                                    id: groupMeasure
-                                    model: group.modelData.rows
-                                    delegate: Text {
-                                        required property var modelData
-                                        visible: false
+                                    Text {
+                                        id: keyText
+                                        visible: !tip.modelData.note
+                                        width: group.keyWidth
                                         textFormat: Text.PlainText
-                                        text: modelData.key
+                                        text: tip.modelData.key
+                                        color: welcome.accent
                                         font.family: Style.font.family
-                                        font.pixelSize: Style.font.body
+                                        font.pixelSize: Style.font.bodySmall
                                     }
+                                    Text {
+                                        id: whatText
+                                        visible: !tip.modelData.note
+                                        x: group.keyWidth + Style.space(8)
+                                        width: tip.width - x
+                                        wrapMode: Text.WordWrap
+                                        textFormat: Text.PlainText
+                                        text: tip.modelData.text
+                                        color: welcome.foreground
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.bodySmall
+                                    }
+                                    Text {
+                                        id: noteText
+                                        visible: tip.modelData.note
+                                        width: tip.width
+                                        topPadding: Style.space(4)
+                                        wrapMode: Text.WordWrap
+                                        textFormat: Text.PlainText
+                                        text: tip.modelData.text
+                                        color: welcome.dim
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.bodySmall
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                id: groupMeasure
+                                model: group.modelData.rows
+                                delegate: Text {
+                                    required property var modelData
+                                    visible: false
+                                    textFormat: Text.PlainText
+                                    text: modelData.key
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.bodySmall
                                 }
                             }
                         }
