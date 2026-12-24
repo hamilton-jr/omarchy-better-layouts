@@ -26,7 +26,8 @@ import qs.Commons as Commons
 //                    stage.lua)
 //   wheel down       minimize: comes loose, then to the dock (Omarchy's
 //                    minimize), so it waits as a tab on the shelf of
-//                    minimized loose windows
+//                    minimized loose windows; a maximized floating window
+//                    goes back to Float's spot and size instead
 //   right click      let it float (SUPER + T); on a floating window, tile
 //                    it back, as the title bar's tile button does. Floating,
 //                    it comes loose where Float
@@ -272,13 +273,18 @@ Item {
                 + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Comes loose first (hypr/float.lua), then to the dock: it waits as a
         // tab on the shelf of minimized loose windows. Without a dock Omarchy
-        // doesn't minimize, so then the window stays as it is.
+        // doesn't minimize, so then the window stays as it is. A maximized
+        // floating window isn't minimized: it goes back to Float's spot and
+        // size, in the middle (float.unmaximize).
         else if (action === "minimize")
             Quickshell.execDetached(["sh", "-c",
-                "[ \"$(omarchy-dock visibility)\" = off ] && exit 0; "
+                "[ \"$(hyprctl clients -j | jq -r --arg a \"$1\" \"$4\")\" = maximized ] && exec hyprctl eval \"$3\" >/dev/null; "
+                + "[ \"$(omarchy-dock visibility)\" = off ] && exit 0; "
                 + "hyprctl eval \"$2\" >/dev/null; exec omarchy-hyprland-window-minimize \"$1\"",
                 "sh", address,
-                "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end"]);
+                "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end",
+                "if better_layouts and better_layouts.float and better_layouts.float.unmaximize then better_layouts.float.unmaximize(\"" + selector(toplevel) + "\") end",
+                ".[] | select(.address == $a and .floating and .fullscreen == 1) | \"maximized\""]);
     }
 
     // The border's width and the focused border's colour, read at start and

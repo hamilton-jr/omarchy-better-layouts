@@ -17,6 +17,7 @@
 --   hyprctl dispatch '_G.better_layouts.float.maximize("address:0x...")'
 --   (without an address: the focused window, as SUPER + ALT + F does)
 --   hyprctl dispatch '_G.better_layouts.float.loosen("address:0x...")'
+--   hyprctl dispatch '_G.better_layouts.float.unmaximize("address:0x...")'
 
 local M = {}
 
@@ -222,6 +223,20 @@ function M.loosen(selector)
   local target = "address:" .. window.address
   set_floated(target, true)
   hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+end
+
+-- The window buttons' minimize button on a maximized floating window (a
+-- window maximized as above, in Semi for one): instead of minimizing, it
+-- comes back to Float's spot and size, in the middle, still floating, as the
+-- title bar's maximize button brings it back.
+function M.unmaximize(selector)
+  local window = find(selector)
+  if not window or not window.floating or (window.fullscreen or 0) ~= 1 then
+    return
+  end
+  local target = "address:" .. window.address
+  hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = target }))
+  place_open(find(target) or window)
 end
 
 -- A loose window minimized to the dock, clicked on the shelf of minimized
