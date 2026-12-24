@@ -484,18 +484,18 @@ A window alone in Stage or Master always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
 
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
-it), `Enter` or **Apply Changes** applies them, `Esc` or a click beside the card closes it and
+it), `Enter` or the big button beside the questions (**Let's Go**, or **Apply Changes**) applies them, `Esc` or a click beside the card closes it and
 changes nothing. The card
 comes once, whatever you do with it. To open it again later, as a settings
 card, headed Settings, with **Apply Changes** where the welcome card has
-**Done** (the layouts switch is on there too, so Apply Changes sets the empty workspaces
+**Let's Go** (the layouts switch is on there too, so Apply Changes sets the empty workspaces
 1 to 5 again; switch it off to keep them as they are):
 
 ```bash
 omarchy-shell hamilton-jr.better-layouts setup
 ```
 
-To see the welcome card again (its **Done** applies the answers too):
+To see the welcome card again (its **Let's Go** applies the answers too):
 
 ```bash
 omarchy-shell hamilton-jr.better-layouts welcome
@@ -723,7 +723,7 @@ a script that is gone, so run
 | `scripts/layout-semi.sh` | Print `semi` when the workspace is [Semi](#semi) |
 | `scripts/open-behind-toggle.sh` | Open behind on or off, on the active workspace (the bar button's right click) |
 | `scripts/layout-defaults.sh` | Set the saved layout of the workspaces given (or 1 Float … 5 Tile) |
-| `scripts/setup-apply.sh` | What the welcome card's Done (Apply Changes) does |
+| `scripts/setup-apply.sh` | What the welcome card's Let's Go (Apply Changes) does |
 | `scripts/float-settle.sh` | A Float workspace with every window tiled becomes the tiled layout they are in |
 | `scripts/quiet-toggle` | Omarchy's layout toggle without its notification, plus the main window and the cursor |
 | `scripts/quiet/omarchy-notification-send` | Stands in for Omarchy's notifier during a layout change: drops the "layout set" notice, passes the warnings on |
