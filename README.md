@@ -292,7 +292,7 @@ when the pointer leaves it. Everything is done on it with the mouse:
 | right double click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
 
 - The button shows no tooltip; the settings card lists what it does (the
-  **?** by Hover Button?).
+  **?** by Window Button).
 - Kept from accidents: a click in the first moment after the button shows
   (about a third of a second: the pointer was on its way to the app's own
   corner) does nothing, and so does a long press let go without moving. The
@@ -309,8 +309,8 @@ when the pointer leaves it. Everything is done on it with the mouse:
 - While hidden, the button takes only a small square (30 × 30) of the
   corner: a click there goes to the button, not to the app.
 
-The settings card's **Hover Button?** chooses YES (on hover), ALWAYS (shown
-all the time; a right double click still puts it away from a window) or NO.
+The settings card's **Window Button:** chooses HOVER, ALWAYS ON (shown all
+the time; a right double click still puts it away from a window) or NEVER.
 By hand, `"window_buttons"` in
 `~/.config/omarchy/hamilton-jr.better-layouts.json` takes `true`, `"always"`
 or `false` (see [Configuration](#configuration)); it applies at once. If you also use a
@@ -476,9 +476,9 @@ explains the question; another click, or `Esc`, hides it.
   1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
-- **Hover Button?** The window button on tiled windows (`window_buttons`):
-  YES on hover, ALWAYS shown all the time, NO none. `Space` (or a click)
-  steps through the three.
+- **Window Button:** the window button on tiled windows (`window_buttons`):
+  HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
+  `Space` (or a click) steps through the three.
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it

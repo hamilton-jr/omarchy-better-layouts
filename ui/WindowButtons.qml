@@ -43,7 +43,7 @@ import qs.Commons as Commons
 // a long press let go without moving; a wheel turned in that first moment is
 // taken for scrolling the app and puts the button away; and one turn of the
 // wheel (a touchpad sends many steps) does one thing. No tooltip: the
-// welcome and settings card explain it (the ? by Hover Button?).
+// welcome and settings card explain it (the ? by Window Button).
 //
 // The button leaves the corner to the app until the focus moves to another
 // window once put away.

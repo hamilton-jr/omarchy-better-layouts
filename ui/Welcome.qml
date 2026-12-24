@@ -34,7 +34,7 @@ Item {
 
     // The choices while the card is open.
     property bool layouts: false
-    // The window button: "hover" (YES), "always" (ALWAYS) or "off" (NO).
+    // The window button: "hover" (HOVER), "always" (ALWAYS ON) or "off" (NEVER).
     property string buttonsMode: "hover"
     // Better Layouts' widget (BarWidget.qml) shown on the bar: YES puts it in
     // a bar section, NO tucks it into the tray (scripts/setup-apply.sh). It
@@ -166,7 +166,7 @@ Item {
         if (row === 0)
             welcome.layouts = !welcome.layouts;
         else if (row === 1)
-            // YES, then ALWAYS, then NO, then YES again.
+            // HOVER, then ALWAYS ON, then NEVER, then HOVER again.
             welcome.buttonsMode = welcome.buttonsMode === "hover" ? "always" : welcome.buttonsMode === "always" ? "off" : "hover";
         else if (row === 2)
             welcome.widgetOn = !welcome.widgetOn;
@@ -490,7 +490,7 @@ Item {
                     WelcomeToggle {
                         id: firstQuestion
                         labelWidth: questions.labelWidth
-                        stateTexts: ["YES", "NO", "ALWAYS"]
+                        stateTexts: ["YES", "NO", "HOVER", "ALWAYS ON", "NEVER"]
                         label: "Set Default Layouts?"
                         hintScale: body.zoom
                         hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
@@ -512,12 +512,12 @@ Item {
                     WelcomeToggle {
                         id: secondQuestion
                         labelWidth: questions.labelWidth
-                        stateTexts: ["YES", "NO", "ALWAYS"]
-                        label: "Hover Button?"
+                        stateTexts: ["YES", "NO", "HOVER", "ALWAYS ON", "NEVER"]
+                        label: "Window Button:"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. YES shows it only while the mouse is in that corner, so it\nnever covers the app; ALWAYS keeps it shown; NO turns it off. On it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    let it float in the middle (as SUPER + T)\n  right double   hide the button, to reach the app under it\n\nFloating windows keep Omarchy's own title bar buttons either way."
+                        hint: "A button with Omarchy's logo in the top-right corner of tiled windows,\noutside Float. HOVER shows it only while the mouse is in that corner, so\nit never covers the app; ALWAYS ON keeps it shown; NEVER turns it off.\nOn it:\n\n  click          close the window\n  drag           move it to another place (like SUPER + drag)\n  wheel up       give it the layout's main spot, or fill the screen\n  wheel down     minimize it to a small tab in the bottom-right corner\n  right click    let it float in the middle (as SUPER + T)\n  right double   hide the button, to reach the app under it\n\nFloating windows keep Omarchy's own title bar buttons either way."
                         checked: welcome.buttonsMode !== "off"
-                        stateText: welcome.buttonsMode === "always" ? "ALWAYS" : ""
+                        stateText: welcome.buttonsMode === "always" ? "ALWAYS ON" : welcome.buttonsMode === "off" ? "NEVER" : "HOVER"
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
                         hintRoom: body.width
@@ -537,7 +537,7 @@ Item {
                     WelcomeToggle {
                         id: thirdQuestion
                         labelWidth: questions.labelWidth
-                        stateTexts: ["YES", "NO", "ALWAYS"]
+                        stateTexts: ["YES", "NO", "HOVER", "ALWAYS ON", "NEVER"]
                         label: "Show"
                         chipText: "Stage"
                         chipIcon: "\u{F003D}" // md-arrange_bring_forward, as on the bar
