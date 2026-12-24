@@ -296,8 +296,8 @@ when the pointer leaves it. Everything is done on it with the mouse:
 - The button shows no tooltip; the settings card lists what it does (the
   **?** by Smart Window Button).
 - **The window you worked in last** on the workspace (the one focused before
-  the focused one) is marked: its button's logo has its inner square in the
-  focused border's colour, so after a new window takes the main spot you
+  the focused one) is marked: its button's logo has its inner square filled
+  in the focused border's colour, so after a new window takes the main spot you
   still see where you were. That button stays shown, on HOVER too.
 - Kept from accidents: a click in the first moment after the button shows
   (about a third of a second: the pointer was on its way to the app's own

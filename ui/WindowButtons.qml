@@ -562,7 +562,7 @@ Item {
                 }
 
                 // The window worked in last: the logo's inner square in the
-                // focused border's colour. The logo is one glyph, an outer
+                // focused border's colour, filled. The logo is one glyph, an outer
                 // square around an inner one with a gap between them (from
                 // 7% to 13% of its width); a copy in that colour shows
                 // through a window cut at 10%, over the inner square alone.
@@ -590,6 +590,15 @@ Item {
                         text: logo.text
                         color: buttons.activeBorder
                         font: logo.font
+                    }
+                    // Filled, so the mark shows at a glance: the inner
+                    // square's inside (20% to 80% of the logo's width).
+                    Rectangle {
+                        x: innerMark.ink.width * 0.1
+                        y: innerMark.ink.height * 0.1
+                        width: innerMark.ink.width * 0.6
+                        height: innerMark.ink.height * 0.6
+                        color: buttons.activeBorder
                     }
                 }
 
