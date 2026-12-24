@@ -35,8 +35,9 @@ floating and scrolling).
 - **Minimized loose windows** shrink into small tabs in the bottom-right
   corner; a click grows one back out to the middle.
 - A **welcome card** on the first start: four questions, such as a layout
-  for each workspace, and the hotkeys (Better Layouts' own first, then
-  Omarchy's that it changes); it opens again as a settings card.
+  for each workspace, and the hotkeys in three columns (the bar button's,
+  the other windows', then Omarchy's that it changes); it opens again as a
+  settings card.
 
 Better Layouts is a fork of [Stage](https://github.com/Sulejman/omarchy-stage)
 by Sulejman Sarajlija. Stage brought the Stage layout, its miniature

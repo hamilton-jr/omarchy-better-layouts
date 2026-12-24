@@ -289,29 +289,43 @@ Item {
         }
     }
 
-    // [setting key, or a fixed key in "fixed"], what it does. A key left
-    // unbound ("") is not listed. Better Layouts' own keys first; then
-    // Omarchy's, which people know already, as Better Layouts changes them.
-    readonly property var keyRows: [
-        { name: "menu", text: "Layout menu" },
-        { name: "open_behind", text: "New windows open behind (this workspace)" },
-        { name: "close_others", text: "Close the other windows" },
-        { name: "minimize_others", text: "Minimize the other windows" },
-        { name: "restore_minimized", text: "Bring the minimized ones back" },
-        { name: "next", text: "Next layout" },
-        { name: "previous", text: "Previous layout" },
-        { name: "float", text: "Float a window in the middle" },
-        { name: "maximize", text: "Window to the layout's main spot" }
+    // The hotkeys in three groups, a column each: what the bar button's
+    // clicks do, the workspace's other windows, then Omarchy's own keys that
+    // Better Layouts changes. [setting key], what it does; a key left unbound
+    // ("") is not listed.
+    readonly property var keyGroups: [
+        { title: "Bar button", rows: [
+            { name: "menu", text: "Layout menu" },
+            { name: "open_behind", text: "New windows behind" }
+        ] },
+        { title: "Other windows", rows: [
+            { name: "close_others", text: "Close" },
+            { name: "minimize_others", text: "Minimize" },
+            { name: "restore_minimized", text: "Bring back" },
+            { name: "loosen_minimized", text: "Minimized as tabs" }
+        ] },
+        { title: "From Omarchy", rows: [
+            { name: "next", text: "Next layout" },
+            { name: "previous", text: "Previous layout" },
+            { name: "float", text: "Float in the middle" },
+            { name: "maximize", text: "To the main spot" }
+        ] }
     ]
-    readonly property var shownKeys: {
-        var rows = [];
-        for (var i = 0; i < keyRows.length; i++) {
-            var row = keyRows[i];
-            var key = row.fixed || welcome.keys[row.name] || "";
-            if (key !== "")
-                rows.push({ key: String(key), text: row.text });
+    readonly property var shownGroups: {
+        var groups = [];
+        for (var g = 0; g < keyGroups.length; g++) {
+            var rows = [];
+            for (var i = 0; i < keyGroups[g].rows.length; i++) {
+                var row = keyGroups[g].rows[i];
+                var key = String(welcome.keys[row.name] || "");
+                // SUPER is said once, in the title; a key without it shows whole.
+                if (key !== "")
+                    rows.push({ key: key.replace(/^SUPER \+ /, ""), text: row.text });
+            }
+            if (rows.length > 0)
+                groups.push({ title: keyGroups[g].title, rows: rows });
         }
-        return rows;
+        return groups;
     }
 
     readonly property color foreground: Commons.Color.popups.text
@@ -700,72 +714,91 @@ Item {
                     }
                 }
 
+                // The hotkeys: a title, then a column per group, each key in
+                // the accent colour with what it does close beside it.
                 Column {
                     id: keyList
-                    width: parent.width
-                    spacing: Style.space(6)
-
-                    // The widest key, so the descriptions line up.
-                    readonly property real keyWidth: {
-                        var widest = 0;
-                        for (var i = 0; i < keyMeasure.count; i++) {
-                            var item = keyMeasure.itemAt(i);
-                            if (item)
-                                widest = Math.max(widest, item.implicitWidth);
-                        }
-                        return widest;
-                    }
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Style.space(8)
 
                     Text {
                         textFormat: Text.PlainText
-                        text: "Hotkeys"
+                        text: "Hotkeys, with SUPER"
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.subtitle
                         font.bold: true
                     }
 
-                    // The rows: key in the accent colour, aligned in a column,
-                    // and what it does beside it.
-                    Column {
-                        width: parent.width
-                        spacing: Style.space(4)
+                    Row {
+                        spacing: Style.space(30)
 
                         Repeater {
-                            model: welcome.shownKeys
-                            delegate: Row {
+                            model: welcome.shownGroups
+
+                            Column {
+                                id: group
                                 required property var modelData
-                                spacing: Style.space(16)
+                                spacing: Style.space(4)
+
+                                // This column's widest key, so its words line up.
+                                readonly property real keyWidth: {
+                                    var widest = 0;
+                                    for (var i = 0; i < groupMeasure.count; i++) {
+                                        var item = groupMeasure.itemAt(i);
+                                        if (item)
+                                            widest = Math.max(widest, item.implicitWidth);
+                                    }
+                                    return widest;
+                                }
 
                                 Text {
                                     textFormat: Text.PlainText
-                                    width: keyList.keyWidth
-                                    text: modelData.key
-                                    color: welcome.accent
+                                    text: group.modelData.title
+                                    color: welcome.dim
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.body
+                                    font.bold: true
+                                    bottomPadding: Style.space(2)
                                 }
-                                Text {
-                                    textFormat: Text.PlainText
-                                    text: modelData.text
-                                    color: welcome.foreground
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
+
+                                Repeater {
+                                    model: group.modelData.rows
+                                    delegate: Row {
+                                        required property var modelData
+                                        spacing: Style.space(10)
+
+                                        Text {
+                                            textFormat: Text.PlainText
+                                            width: group.keyWidth
+                                            text: modelData.key
+                                            color: welcome.accent
+                                            font.family: Style.font.family
+                                            font.pixelSize: Style.font.body
+                                        }
+                                        Text {
+                                            textFormat: Text.PlainText
+                                            text: modelData.text
+                                            color: welcome.foreground
+                                            font.family: Style.font.family
+                                            font.pixelSize: Style.font.body
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    id: groupMeasure
+                                    model: group.modelData.rows
+                                    delegate: Text {
+                                        required property var modelData
+                                        visible: false
+                                        textFormat: Text.PlainText
+                                        text: modelData.key
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.body
+                                    }
                                 }
                             }
-                        }
-                    }
-
-                    Repeater {
-                        id: keyMeasure
-                        model: welcome.shownKeys
-                        delegate: Text {
-                            required property var modelData
-                            visible: false
-                            textFormat: Text.PlainText
-                            text: modelData.key
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
                         }
                     }
                 }
