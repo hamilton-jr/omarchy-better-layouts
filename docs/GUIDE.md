@@ -137,9 +137,23 @@ would put it back where it last floated, or leave it where it was tiled.
 
 A second window floated this way opens a step (36 px) down and to the right
 of the first, as Float steps its new windows, so the two never cover each
-other exactly; up to four steps, then the middle again. `SUPER + T` on a
-floating window tiles it again. On a Float workspace the key works as in
-Omarchy.
+other exactly; up to four steps, then the middle again. On a Float workspace
+the key works as in Omarchy.
+
+**Tiled again where it floats.** `SUPER + T` or a right click on the Smart
+Window Button tiles a floating window again where it is, as if you dragged it
+there and let go: it goes by where the window's middle is.
+
+| Layout | Where it lands |
+|---|---|
+| Tile | It splits the window under its middle and takes the half its middle is over |
+| Master | It takes that window's place in the order, which moves one down; the others keep theirs, so the master stays the master unless the window was over it |
+| Scroll | It takes that window's place on screen |
+
+Over no window (or on a Stage workspace, where the middle and the thumbnails
+work their own way), it goes where Hyprland puts it. Omarchy's title bar `◫`
+does the same, going by the pointer on the title bar; a layout change that
+tiles many windows at once leaves them where the layout puts them.
 
 The Smart Window Button's maximize (the wheel up), on the window in the layout's main spot,
 goes through the same step first: the window comes loose in the middle, then
