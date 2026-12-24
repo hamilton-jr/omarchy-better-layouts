@@ -291,7 +291,8 @@ when the pointer leaves it. Everything is done on it with the mouse:
 | right click | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back. It waits a moment (a third of a second) to tell it from a double click |
 | right double click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
 
-- Resting the pointer on the button shows this list.
+- The button shows no tooltip; the settings card lists what it does (the
+  **?** by Hover Button?).
 - Kept from accidents: a click in the first moment after the button shows
   (about a third of a second: the pointer was on its way to the app's own
   corner) does nothing, and so does a long press let go without moving. The

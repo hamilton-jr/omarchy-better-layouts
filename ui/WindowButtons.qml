@@ -41,8 +41,8 @@ import qs.Commons as Commons
 // (the pointer was on its way to the app's own corner) does nothing, nor does
 // a long press let go without moving; a wheel turned in that first moment is
 // taken for scrolling the app and puts the button away; and one turn of the
-// wheel (a touchpad sends many steps) does one thing. Resting on the button
-// shows what it does.
+// wheel (a touchpad sends many steps) does one thing. No tooltip: the
+// welcome and settings card explain it (the ? by Hover Button?).
 //
 // The button leaves the corner to the app until the focus moves to another
 // window once put away.
@@ -365,13 +365,6 @@ Item {
                 id: wheelQuiet
                 interval: buttons.wheelRest
             }
-            // Resting on the button shows what it does.
-            Timer {
-                id: hintLater
-                interval: 900
-                onTriggered: bar.hintShown = true
-            }
-            property bool hintShown: false
 
             Item {
                 id: cornerArea
@@ -423,8 +416,6 @@ Item {
                     property double pressedAt: 0
 
                     onPressed: function (mouse) {
-                        bar.hintShown = false;
-                        hintLater.stop();
                         // Right: a second click soon after puts the button
                         // away; one alone floats the window (rightLater).
                         if (mouse.button === Qt.RightButton) {
@@ -476,14 +467,6 @@ Item {
                         bar.open = false;
                         buttons.run(step > 0 ? "maximize" : "minimize", bar.modelData);
                     }
-                    onContainsMouseChanged: {
-                        if (containsMouse && !pressed) {
-                            hintLater.restart();
-                        } else {
-                            hintLater.stop();
-                            bar.hintShown = false;
-                        }
-                    }
                 }
             }
 
@@ -499,46 +482,6 @@ Item {
                         bar.open = true;
                     } else {
                         closeLater.restart();
-                    }
-                }
-            }
-
-            // What the button does, under it, after resting on it a moment.
-            PopupWindow {
-                id: hint
-                visible: bar.hintShown && bar.open && !bar.dismissed
-                color: "transparent"
-                implicitWidth: Math.ceil(hintBox.implicitWidth)
-                implicitHeight: Math.ceil(hintBox.implicitHeight)
-                anchor {
-                    window: bar
-                    adjustment: PopupAdjustment.Slide
-                    rect.x: bar.width
-                    rect.y: bar.height
-                    rect.width: 1
-                    rect.height: 1
-                    edges: Edges.Top | Edges.Left
-                    gravity: Edges.Bottom | Edges.Left
-                }
-
-                Rectangle {
-                    id: hintBox
-                    implicitWidth: hintText.implicitWidth + 20
-                    implicitHeight: hintText.implicitHeight + 14
-                    radius: Style.cornerRadius > 0 ? 6 : 0
-                    color: buttons.barColor
-                    border.width: 1
-                    border.color: Qt.rgba(buttons.iconColor.r, buttons.iconColor.g, buttons.iconColor.b, 0.25)
-
-                    Text {
-                        id: hintText
-                        anchors.centerIn: parent
-                        textFormat: Text.PlainText
-                        text: bar.thumb ? "click          close\ndrag           move\nwheel up       to the middle\nwheel down     minimize\nright double   hide this button"
-                            : "click          close\ndrag           move\nwheel up       maximize\nwheel down     minimize\nright click    float\nright double   hide this button"
-                        color: buttons.iconColor
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.bodySmall
                     }
                 }
             }
