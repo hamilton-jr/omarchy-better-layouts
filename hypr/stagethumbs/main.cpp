@@ -726,8 +726,16 @@ struct SBeginDragXY {
     friend type privateMember(SBeginDragXY);
 };
 template struct SPrivate<SBeginDragXY, &Layout::Supplementary::CDragStateController::m_beginDragXY>;
+// the point of the window the pointer holds: each motion puts the window at
+// the pointer minus this (centred by Hyprland with binds:drag_center_window)
+struct SDragHotspot {
+    using type = Vector2D Layout::Supplementary::CDragStateController::*;
+    friend type privateMember(SDragHotspot);
+};
+template struct SPrivate<SDragHotspot, &Layout::Supplementary::CDragStateController::m_dragHotspot>;
 
-// The spot a tiled window was grabbed at, relative to its box (0 to 1 each
+// Hyprland centres a tiled window on the pointer as it comes loose for a
+// drag (binds:drag_center_window, on by default). The spot a tiled window was grabbed at, relative to its box (0 to 1 each
 // way), until it comes loose: Hyprland floats it right away for SUPER + drag,
 // or at the first motion (updateDragWindow) for a drag begun otherwise, such
 // as the window button's.
@@ -750,6 +758,7 @@ static void keepGrab(const SP<Layout::ITarget>& target) {
     target->setPositionGlobal(CBox{pos, now.size()});
     (*dc).*privateMember(SBeginDragPosition{}) = pos;
     (*dc).*privateMember(SBeginDragXY{})       = mouse;
+    (*dc).*privateMember(SDragHotspot{})       = mouse - pos;
     g_grabRel.reset();
 }
 
