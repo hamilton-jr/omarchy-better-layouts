@@ -605,17 +605,19 @@ Item {
                         }
                     }
                     // The window button's gestures in brief, under its question
-                    // like a subtitle, lined up with the question, a line per
-                    // mouse button; the rows are made as wide as its longest.
+                    // like a subtitle, lined up with the question: "Mouse" and an
+                    // arrow per button; the rows are made as wide as its longest.
                     Text {
                         id: gestureNote
                         width: questions.rowWidth
                         leftPadding: buttonQuestion.labelX
                         topPadding: -Style.space(4)
                         bottomPadding: Style.space(4)
-                        lineHeight: 1.1
+                        // One "Mouse" and three arrows, drawn with box characters
+                        // in the monospace font; single line spacing so the
+                        // lines join.
                         textFormat: Text.PlainText
-                        text: "Mouse left button: click to close or drag to move\nMouse wheel: roll up to maximize or down to minimize\nMouse right button: click to float/tile or double click to hide"
+                        text: "       ┌─▸ left button: click to close or drag to move\nMouse ─┼─▸ wheel: roll up to maximize or down to minimize\n       └─▸ right button: click to float/tile or double click to hide"
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.bodySmall
