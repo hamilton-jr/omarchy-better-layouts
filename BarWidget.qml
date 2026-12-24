@@ -73,8 +73,21 @@ BarWidget {
     if (!root.iconApart || space <= 0 || root.widestLabel <= 0) return 0
     return Math.max(0, Math.round((root.widestLabel - nameSizer.advanceWidth) / space))
   }
-  readonly property string layoutText: (root.compact ? "" : root.layoutName + " " + " ".repeat(root.justifySpaces))
-    + (root.iconApart ? root.iconRoom : root.openBehindIcon)
+  // On a horizontal bar the name is drawn apart too (nameText), over blank
+  // room as wide as the widest name, so a short name can spread its letters.
+  readonly property bool nameApart: root.iconApart && !root.compact && spaceSizer.advanceWidth > 0 && root.widestLabel > 0
+  readonly property string layoutText: root.compact ? (root.iconApart ? root.iconRoom : root.openBehindIcon)
+    : root.nameApart ? " ".repeat(Math.round(root.widestLabel / spaceSizer.advanceWidth) + 1) + root.iconRoom
+    : root.layoutName + " " + " ".repeat(root.justifySpaces) + (root.iconApart ? root.iconRoom : root.openBehindIcon)
+  // A shorter name than the widest spreads its letters over half the
+  // difference (the other half stays before the icon), at most a quarter of
+  // the font size between two letters.
+  readonly property real nameSpacing: {
+    var gaps = root.layoutName.length - 1
+    if (!root.nameApart || gaps <= 0) return 0
+    var spare = root.widestLabel - nameSizer.advanceWidth
+    return Math.max(0, Math.min(button.fontSize / 4, spare / 2 / gaps))
+  }
 
   // The widest layout name in the current language, so the button keeps one
   // width whichever layout is shown.
@@ -384,6 +397,26 @@ BarWidget {
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
       else if (mouseButton === Qt.MiddleButton) root.openSettings()
       else root.toggle()
+    }
+
+    // The layout's name, at the start of the blank room kept for it (the
+    // button centres its text, so the text's own start), lined up with the
+    // text the way the button lines up its own: by the figures' middle.
+    Text {
+      id: nameText
+      visible: root.nameApart
+      x: (button.width - labelSizer2.implicitWidth) / 2
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.verticalCenterOffset: (iconMetrics.descent - iconMetrics.ascent + iconMetrics.tightBoundingRect("0").height) / 2
+      textFormat: Text.PlainText
+      text: root.layoutName
+      color: button.foreground
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+      font.letterSpacing: root.nameSpacing
+      renderType: Text.NativeRendering
+      verticalAlignment: Text.AlignVCenter
+      scale: button.pressScale
     }
 
     // The icon, turned half round over the blank room at the end of the text
