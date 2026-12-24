@@ -523,7 +523,7 @@ Item {
                     spacing: Style.space(4)
 
                     // The widest row's width, for every row, so their fills match.
-                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth))
+                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
 
                     // The bar button pictured as on a Stage workspace, so it's
                     // plain which button this is.
@@ -605,15 +605,17 @@ Item {
                         }
                     }
                     // The window button's gestures in brief, under its question
-                    // like a subtitle, lined up with the question.
+                    // like a subtitle, lined up with the question, a line per
+                    // mouse button; the rows are made as wide as its longest.
                     Text {
+                        id: gestureNote
                         width: questions.rowWidth
                         leftPadding: buttonQuestion.labelX
                         topPadding: -Style.space(4)
                         bottomPadding: Style.space(4)
-                        wrapMode: Text.WordWrap
+                        lineHeight: 1.1
                         textFormat: Text.PlainText
-                        text: "Click closes · drag moves · wheel up maximizes\nWheel down minimizes · right click floats/tiles"
+                        text: "Mouse left button: click to close or drag to move\nMouse wheel: roll up to maximize or down to minimize\nMouse right button: click to float/tile or double click to hide"
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.bodySmall
