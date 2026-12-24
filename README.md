@@ -64,6 +64,10 @@ They join Omarchy's own, five in all:
 right column, Tile's biggest window): the window you're working in takes it
 when you change layout.
 
+**New windows open in front**, in the main spot. Right click the bar button to
+have them [open behind](docs/GUIDE.md#open-behind) the one you're in instead,
+so you keep working where you were.
+
 <div align="center">
 
 ## AI Badges
