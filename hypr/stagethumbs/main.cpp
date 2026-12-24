@@ -721,6 +721,48 @@ struct SBeginDragPosition {
     friend type privateMember(SBeginDragPosition);
 };
 template struct SPrivate<SBeginDragPosition, &Layout::Supplementary::CDragStateController::m_beginDragPositionXY>;
+struct SBeginDragXY {
+    using type = Vector2D Layout::Supplementary::CDragStateController::*;
+    friend type privateMember(SBeginDragXY);
+};
+template struct SPrivate<SBeginDragXY, &Layout::Supplementary::CDragStateController::m_beginDragXY>;
+
+// The spot a tiled window was grabbed at, relative to its box (0 to 1 each
+// way), until it comes loose: Hyprland floats it right away for SUPER + drag,
+// or at the first motion (updateDragWindow) for a drag begun otherwise, such
+// as the window button's.
+static std::optional<Vector2D> g_grabRel;
+static WP<Layout::ITarget>     g_grabTarget;
+static CFunctionHook*          g_hkUpdateDrag = nullptr;
+
+// The window just come loose goes where the pointer keeps its grabbed spot,
+// and the drag carries on from there.
+static void keepGrab(const SP<Layout::ITarget>& target) {
+    if (!g_grabRel || !target)
+        return;
+    const auto  window = target->window();
+    const auto& dc     = g_layoutManager->dragController();
+    if (!window || !window->isFloating() || !dc || dc->target() != target)
+        return;
+    const Vector2D mouse = g_pInputManager->getMouseCoordsInternal();
+    const CBox     now   = target->position();
+    const auto     pos   = Vector2D{mouse.x - g_grabRel->x * now.w, mouse.y - g_grabRel->y * now.h};
+    target->setPositionGlobal(CBox{pos, now.size()});
+    (*dc).*privateMember(SBeginDragPosition{}) = pos;
+    (*dc).*privateMember(SBeginDragXY{})       = mouse;
+    g_grabRel.reset();
+}
+
+typedef bool (*updateDragFn)(Layout::Supplementary::CDragStateController*);
+static bool hkUpdateDrag(Layout::Supplementary::CDragStateController* self) {
+    const auto result = ((updateDragFn)g_hkUpdateDrag->m_original)(self);
+    if (g_grabRel) {
+        const auto target = g_grabTarget.lock();
+        if (target && self->target() == target)
+            keepGrab(target);
+    }
+    return result;
+}
 
 typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouseBindMode, std::optional<Layout::eRectCorner>, bool);
 static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
@@ -751,17 +793,18 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     // it grabbed: grabbed by its top-right corner (the window button), it
     // stays at the top-right corner, a Stage thumbnail growing to its full
     // size included.
-    const bool     wasTiled = mode == MBIND_MOVE && window && !window->isFloating();
-    const CBox     before   = wasTiled ? target->position() : CBox{};
-    const Vector2D grab     = g_pInputManager->getMouseCoordsInternal();
-    ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
-    if (wasTiled && window->isFloating() && g_layoutManager->dragController()->target() == target && before.w >= 1 && before.h >= 1) {
-        const CBox now = target->position();
-        const auto rel = Vector2D{std::clamp((grab.x - before.x) / before.w, 0.0, 1.0), std::clamp((grab.y - before.y) / before.h, 0.0, 1.0)};
-        const auto pos = Vector2D{grab.x - rel.x * now.w, grab.y - rel.y * now.h};
-        target->setPositionGlobal(CBox{pos, now.size()});
-        (*g_layoutManager->dragController()).*privateMember(SBeginDragPosition{}) = pos;
+    g_grabRel.reset();
+    g_grabTarget.reset();
+    if (mode == MBIND_MOVE && window && !window->isFloating()) {
+        const CBox     before = target->position();
+        const Vector2D grab   = g_pInputManager->getMouseCoordsInternal();
+        if (before.w >= 1 && before.h >= 1) {
+            g_grabRel    = Vector2D{std::clamp((grab.x - before.x) / before.w, 0.0, 1.0), std::clamp((grab.y - before.y) / before.h, 0.0, 1.0)};
+            g_grabTarget = target;
+        }
     }
+    ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
+    keepGrab(target);
     if (window && (mode == MBIND_MOVE || mode >= MBIND_RESIZE) && g_layoutManager->dragController()->target()) {
         g_dragAnnounced = true;
         announceDrag(std::format("better-layouts:drag 0x{:x}", reinterpret_cast<uintptr_t>(window.get())));
@@ -809,6 +852,8 @@ static bool hkEndDrag(Layout::CLayoutManager* self) {
     // Still reported as dragged while Hyprland puts it back in the layout,
     // so its slot is never given away.
     const auto result = ((endDragFn)g_hkDragEnd->m_original)(self);
+    g_grabRel.reset();
+    g_grabTarget.reset();
     if (g_dragAnnounced) {
         g_dragAnnounced = false;
         announceDrag("better-layouts:drop");
@@ -1032,6 +1077,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_hkDamage     = hook("damageSurface", "::damageSurface(", (void*)&hkDamageSurface);
     g_hkDragBegin  = hook("beginDragTarget", "CLayoutManager::beginDragTarget", (void*)&hkBeginDrag);
     g_hkDragEnd    = hook("endDragTarget", "CLayoutManager::endDragTarget", (void*)&hkEndDrag);
+    g_hkUpdateDrag = hook("updateDragWindow", "CDragStateController::updateDragWindow", (void*)&hkUpdateDrag);
     g_hkResize     = hook("resizeTarget", "CLayoutManager::resizeTarget", (void*)&hkResize);
     g_hkDwRemove   = hook("removeTarget", "CDwindleAlgorithm::removeTarget", (void*)&hkDwRemove);
     g_hkDwAdd      = hook("addTarget", "CDwindleAlgorithm::addTarget", (void*)&hkDwAdd);
@@ -1086,7 +1132,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dropReport.reset();
     g_dragged.reset();
     g_full.clear();
-    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkResize, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc, g_hkMaRemove,
+    for (auto* h : {g_hkSendSize, g_hkUV, g_hkTexBox, g_hkFocus, g_hkMotion, g_hkDamage, g_hkDragBegin, g_hkDragEnd, g_hkUpdateDrag, g_hkResize, g_hkDwRemove, g_hkDwAdd, g_hkDwRecalc, g_hkMaRemove,
                      g_hkMaMoved, g_hkMaCalc, g_hkScRemove, g_hkScMoved, g_hkScRecalc, g_hkSetPos}) {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
