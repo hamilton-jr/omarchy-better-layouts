@@ -120,10 +120,10 @@ through mouse actions:
 | Mouse | Does |
 |---|---|
 | **Left click** | Closes the window |
-| **Left drag** | Moves the window; its place stays empty and nothing else moves until you drop it |
-| **Wheel up** | Brings the window to the layout's main spot; already there, maximizes it |
+| **Left click and hold** | Moves the window |
+| **Wheel up** | Tiled windows go to the main spot, then maximize |
 | **Wheel down** | Minimizes it to a small tab in the bottom-right corner; a click on the tab brings it back |
-| **Right click** | Lets the window float in the middle (**Semi**: loose windows over a tiled workspace); on a floating window, tiles it back |
+| **Right click** | Toggles tiled or floating |
 | **Right double click** | Hides the button, to reach the app under it |
 
 Floating windows can wear it too, in place of Omarchy's title bar, and they
