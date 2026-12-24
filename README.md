@@ -113,6 +113,7 @@ On a Stage workspace:
 | `SUPER` + right-drag a window | Resize the middle column, which stays centred, as Omarchy's resize keys do. Drag a thumbnail towards the middle to narrow it; drag the middle window towards a side to widen it (the side of the window you grabbed). The column's edge follows the pointer; dragging up or down does nothing |
 | `SUPER + arrows` | Move focus without moving any window (you can type into a thumbnail) |
 | `SUPER + SHIFT + arrows` | Move the focused window: it swaps places with the window next to it that way and keeps the focus. From the middle, `LEFT` / `RIGHT` send it to the nearest thumbnail's spot on that side (that thumbnail takes the middle); from a thumbnail, toward the middle brings it back, and away from it moves it to the next column out. `UP` / `DOWN` move it within its column |
+| `ALT + TAB` / `ALT + SHIFT + TAB` | Hold `ALT` and tap `TAB` to move the highlight across the thumbnails (left side first, then right; `SHIFT` goes back). Release `ALT` to open the highlighted one |
 | `SUPER + -` / `SUPER + =` | Widen / narrow the middle window (add `ALT` for a small step, `CTRL` for a big one). The thumbnails use the space that's left |
 
 ### Master
@@ -740,7 +741,7 @@ a script that is gone, so run
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |
 | `hypr/float.lua` | `SUPER + T`, the window button's maximize (wheel up) and the maximize key, and a maximized window tiled again (to the main spot): a window floats where Float opens a new one, at its size (and maximize, on the window in the main spot, maximizes it then); also brings minimized loose windows back there |
-| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window button's drag, and passes resize drags to Stage |
+| `hypr/stagethumbs/` | The miniature thumbnails Hyprland plugin (C++); it also reports hovering, the end of `ALT + TAB` and window drags to the layout, keeps a dragged window's place empty in Layout Tile, Master and Scroll (and the window looking as it did, without a title bar), begins that drag for the window button's drag, and passes resize drags to Stage |
 | `scripts/layout-set.sh` | Set a layout: `tile`, `float`, `scroll`, `stage` or `master` |
 | `scripts/layout-cycle.sh` | Go `next` / `back` through the layouts in the menu's order |
 | `scripts/layout-menu.sh` | The menu key: the bar button's menu, or Omarchy's menu when the button is not in view |
