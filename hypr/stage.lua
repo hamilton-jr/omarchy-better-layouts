@@ -111,6 +111,10 @@ end
 -- middle; [2], [3], ... are thumbnail slots (alternating left and right,
 -- inner column first). Windows only change slot when swapped.
 --
+-- Changed from Stage: a window that closes leaves its slot empty (HOLE), so
+-- no other window moves or changes side; a new window takes the first empty
+-- slot. Empty slots at the end are dropped.
+--
 -- Changed from Stage: the slots are kept in a state file as well. A layout
 -- change on a workspace whose layout Omarchy has saved reloads Hyprland's
 -- config, and a reload starts a fresh Lua state; without the file every Stage
@@ -118,6 +122,23 @@ end
 -- the window just taken into the middle on entering Stage lost its place.
 local slots_file = state_dir .. "/slots"
 local slots = {}
+local HOLE = "-"
+
+-- The first empty thumbnail slot, or the end of the list.
+local function free_slot(list)
+  for k = 2, #list do
+    if list[k] == HOLE then
+      return k
+    end
+  end
+  return #list + 1
+end
+
+local function trim_holes(list)
+  while #list > 0 and list[#list] == HOLE do
+    table.remove(list)
+  end
+end
 
 local function slots_text()
   local lines = {}
@@ -203,15 +224,15 @@ local function sync(list, windows, focused_id, ws_id)
     present[w.stable_id] = true
   end
 
-  -- A window that left: the last thumbnail fills its slot, so at most one
+  -- Changed from Stage: a window that left leaves its slot empty, so no
   -- other window moves. If it was the middle one, the next window in the
-  -- Alt+Tab order takes the middle.
+  -- Alt+Tab order takes the middle, and its thumbnail slot is left empty.
   local i = 1
   while i <= #list do
     local id = list[i]
-    if present[id] then
+    if present[id] or (id == HOLE and i > 1) then
       i = i + 1
-    elseif i == 1 and #list > 1 then
+    elseif i == 1 then
       local rest = {}
       for k = 2, #list do
         if present[list[k]] then
@@ -219,7 +240,9 @@ local function sync(list, windows, focused_id, ws_id)
         end
       end
       if #rest == 0 then
-        table.remove(list, 1)
+        for k = #list, 1, -1 do
+          list[k] = nil
+        end
       else
         local successor = sequence(rest)[1]
         for _, cand in ipairs(sequence(rest)) do
@@ -228,20 +251,16 @@ local function sync(list, windows, focused_id, ws_id)
             break
           end
         end
-        local j = index_of(list, successor)
+        list[index_of(list, successor)] = HOLE
         list[1] = successor
-        if j == #list then
-          table.remove(list)
-        else
-          list[j] = table.remove(list)
-        end
+        i = 2
       end
-    elseif i == #list then
-      table.remove(list)
     else
-      list[i] = table.remove(list)
+      list[i] = HOLE
+      i = i + 1
     end
   end
+  trim_holes(list)
 
   -- First time this workspace is seen (e.g. after a config reload): the
   -- focused window goes in the middle, the rest in opening order.
@@ -269,10 +288,12 @@ local function sync(list, windows, focused_id, ws_id)
   for _, w in ipairs(windows) do
     if not index_of(list, w.stable_id) then
       if behind and #list >= 2 and w.stable_id ~= focused_id then
-        list[#list + 1] = list[2]
+        if list[2] ~= HOLE then
+          list[free_slot(list)] = list[2]
+        end
         list[2] = w.stable_id
       else
-        list[#list + 1] = w.stable_id
+        list[free_slot(list)] = w.stable_id
       end
     end
   end

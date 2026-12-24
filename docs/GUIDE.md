@@ -65,7 +65,10 @@ In Stage, thumbnails are as big as the space allows. A few windows get one
 column of large thumbnails on each side. More columns appear only when a
 column gets crowded, each one further out a bit smaller. Thumbnails keep
 their spot: bringing a window into the middle swaps it with the middle
-window, and nothing else moves.
+window, and nothing else moves. Closing a window moves nothing either: its
+spot stays empty (a closed middle window gives the middle to the next
+thumbnail, whose spot stays empty), and a new window takes the first empty
+spot.
 
 | Any window can take the middle | Narrow the middle and the thumbnails get more room |
 |---|---|
