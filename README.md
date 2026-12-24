@@ -157,7 +157,8 @@ you're working in:
 
 | Key | Does |
 |---|---|
-| `SUPER + L` / `SUPER + ALT + L` | Next / previous layout |
+| `SUPER + L` | Next layout |
+| `SUPER + ALT + L` | Previous layout |
 | `SUPER + SHIFT + L` | The layout menu |
 | `SUPER + T` | Float the window in the middle, or tile it back |
 | `SUPER + ALT + F` | Move the window to the layout's main spot (again: maximize it) |
