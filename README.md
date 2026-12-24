@@ -397,9 +397,12 @@ keep working from the layout the tiled windows are in, which the menu marks.
 **Hiding it.** Move the button into the tray (`omarchy bar move
 hamilton-jr.better-layouts --section tray`, or answer NO to the settings
 card's last question): Better Layouts keeps working, and the button waits in
-the tray's drawer. Taking it off the bar disables the plugin, the way Omarchy
-treats every plugin with a bar widget: the layouts go back to Omarchy's own.
-Put it back on the bar to turn Better Layouts on again.
+the tray's drawer. Taking it off the bar (dragging it away and letting go, or Setup > Plugins
+> Disable Plugin) disables the plugin, the way Omarchy treats every plugin
+with a bar widget: the layouts go back to Omarchy's own. In case that was by
+accident, a notice says so, and its **Turn on again** button puts the button
+back where it was, with the layouts (as does Setup > Plugins > Enable
+Plugin). Removing the plugin, or restarting the shell, shows no notice.
 
 ### The bar button's menu
 

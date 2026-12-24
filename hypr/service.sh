@@ -17,6 +17,8 @@
 #                           shell restart, loaded again by the preload line)
 #        service.sh preload    add the preload line
 #        service.sh unpreload  take the preload line out (uninstall.sh)
+#        service.sh enable     turn Better Layouts on again, its button back
+#                              where it was (the "turned off" notice's button)
 
 set -u
 
@@ -64,8 +66,40 @@ remove_preload() {
   rm -f "$tmp"
 }
 
+# Enabled: the button is in a bar section (the tray's included), or the id
+# is in the plugin list, and it isn't among the disabled plugins.
 enabled() {
-  [[ -f $SHELL_JSON ]] && grep -Fq "\"$ID\"" "$SHELL_JSON"
+  [[ -f $SHELL_JSON ]] && jq -e --arg id "$ID" '
+    ([(.bar.layout // {})[]?[]? | (.id? // .)] + [(.plugins // [])[] | (.id? // .)] | index($id) != null)
+    and ((.disabledPlugins // []) | index($id) == null)
+  ' "$SHELL_JSON" >/dev/null 2>&1
+}
+
+# The button's place on the bar ("section index"), kept so it can go back
+# there: setup-apply.sh's show after a hide, and `enable` after a turn-off.
+PLACE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/widget-place"
+note_place() {
+  local place
+  place=$(jq -r --arg id "$ID" '
+    [(.bar.layout // {}) | to_entries[] | select(.key != "tray") | .key as $section
+     | (.value // []) | to_entries[] | select((.value.id? // .value) == $id)
+     | "\($section) \(.key)"] | first // empty
+  ' "$SHELL_JSON" 2>/dev/null) || return 0
+  [[ -n $place ]] || return 0
+  mkdir -p "${PLACE_FILE%/*}" && echo "$place" >"$PLACE_FILE"
+}
+
+# Taken off the bar (or disabled in Setup > Plugins), not removed and not a
+# shell restart: say so, with a button that turns it on again. A removal
+# moves the plugin's folder away, so the notice waits a moment and skips it.
+notify_turned_off() {
+  sleep 2
+  [[ -d $HOME/.config/omarchy/plugins/$ID ]] || return 0
+  enabled && return 0
+  omarchy-notification-send --sticky --app-name "Better Layouts" \
+    "Better Layouts turned off" \
+    "Its button was taken off the bar. To hide it, keep it in the tray." \
+    --action "Turn on again" bash "$DIR/service.sh" enable >/dev/null 2>&1 || true
 }
 
 lua_quote() { # single-quoted Lua string
@@ -130,6 +164,7 @@ load_thumbs() {
 case "${1:-start}" in
   start)
     add_preload
+    note_place
     load_stage # usable right away; the build can take a while
     build_thumbs
     # Loading a plugin re-runs the config (fresh Lua state), so load stage
@@ -142,7 +177,17 @@ case "${1:-start}" in
   stop)
     # Disabled or removed (no longer in shell.json): the preload line goes.
     # A shell restart keeps it, and the reload below loads the layouts again.
-    enabled || remove_preload
+    # The shell lets go of the service once its new layout is written; wait
+    # a moment for the file all the same before telling the two apart.
+    off=0
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      enabled || { off=1; break; }
+      sleep 0.1
+    done
+    if (( off )); then
+      remove_preload
+      notify_turned_off &
+    fi
     # A reload drops the layouts and their binds. The thumbnails plugin stays
     # loaded until logout, but only acts on stage workspaces, so it is idle.
     hyprctl reload >/dev/null
@@ -153,8 +198,15 @@ case "${1:-start}" in
   unpreload)
     remove_preload
     ;;
+  enable)
+    enabled && exit 0
+    omarchy plugin enable "$ID" >/dev/null
+    if read -r section index <"$PLACE_FILE" 2>/dev/null && [[ -n $section ]]; then
+      omarchy bar move "$ID" --section "$section" ${index:+--index "$index"} >/dev/null 2>&1 || true
+    fi
+    ;;
   *)
-    echo "usage: $0 start|load|stop|preload|unpreload" >&2
+    echo "usage: $0 start|load|stop|preload|unpreload|enable" >&2
     exit 1
     ;;
 esac
