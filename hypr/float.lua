@@ -251,6 +251,12 @@ function M.restore(selector)
   -- Simply there again, without animating in, as the dock brings one back.
   hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = target }))
   hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))
+  -- Minimized while maximized (or fullscreen), it would come back filling
+  -- the screen: it comes back as a loose window in the middle instead.
+  local full = window.fullscreen or 0
+  if full ~= 0 then
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = full == 1 and "maximized" or "fullscreen", action = "unset", window = target }))
+  end
   if not window.floating then
     hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
   end
