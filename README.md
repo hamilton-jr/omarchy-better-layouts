@@ -114,8 +114,9 @@ Claude Code, Codex and Pi report through hooks you add once:
 
 <img src="docs/window-button.png" align="right" width="120" alt="The Smart Window Button: Omarchy's logo in a small square in the top-right corner of a window">
 
-One top-right button for your windows on Hyprland. It controls everything
-through mouse actions:
+One top-right button for your windows on Hyprland. Floating windows can wear
+it too, in place of Omarchy's title bar. It controls everything through mouse
+actions:
 
 | Mouse | Does |
 |---|---|
@@ -126,8 +127,6 @@ through mouse actions:
 | **Right click** | Toggles tiled or floating |
 | **Right double click** | Hides the button |
 
-Floating windows can wear it too, in place of Omarchy's title bar, and they
-get the focus by a click, not by the mouse passing over them.
 [All about the Smart Window Button](docs/GUIDE.md#window-buttons).
 
 <div align="center">
