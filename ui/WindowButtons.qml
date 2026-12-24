@@ -67,11 +67,11 @@ import qs.Commons as Commons
 Item {
     id: buttons
 
-    // The square in the window's corner, a little bigger than a title bar
-    // button; the 30 x 30 corner under it opens it.
-    readonly property int boxSize: 40
-    readonly property int buttonSize: 34
-    readonly property int corner: 30
+    // The square in the window's corner, about a title bar button's size;
+    // the 24 x 24 corner under it opens it.
+    readonly property int boxSize: 32
+    readonly property int buttonSize: 27
+    readonly property int corner: 24
     // Hyprland's window border, drawn outside the window: the button's top
     // and right edges sit on the border's, so its lines are the window's.
     property int borderSize: 2
@@ -504,7 +504,7 @@ Item {
                     text: "\ue900"
                     color: bar.focused ? buttons.activeBorder : buttons.iconColor
                     font.family: "omarchy"
-                    font.pixelSize: 20
+                    font.pixelSize: 16
                 }
 
                 MouseArea {
