@@ -3,7 +3,8 @@ import qs.Commons
 import qs.Commons as Commons
 
 // A button for the welcome card (Welcome.qml), shaped like a key you press:
-// a face over a darker edge it sinks into when pressed, lighter under the
+// a face over a darker edge below it and to its right, as if lit from the
+// top left, that it sinks into when pressed, lighter under the
 // mouse, a ring while the keyboard's cursor is on it. Primary: filled with
 // the accent (Let's Go, Apply Changes); otherwise only outlined (Quit). An
 // optional icon, in its own font, goes before the text.
@@ -30,20 +31,22 @@ Item {
 
   // Its width for its own text, to size a column of them alike.
   readonly property real naturalWidth: label.implicitWidth + Style.space(44)
-  implicitWidth: Math.max(minWidth, naturalWidth)
+  implicitWidth: Math.max(minWidth, naturalWidth + depth)
   implicitHeight: label.implicitHeight + Style.space(26) + depth
 
-  // The edge under the key.
+  // The edge under the key and on its right.
   Rectangle {
     anchors.fill: parent
     anchors.topMargin: root.depth
+    anchors.leftMargin: root.depth
     radius: root.radius
     color: root.primary ? Qt.darker(root.accent, 1.8) : Qt.darker(root.foreground, 2.6)
   }
 
   Rectangle {
-    width: parent.width
+    width: parent.width - root.depth
     height: parent.height - root.depth
+    x: mouse.pressed ? root.depth : 0
     y: mouse.pressed ? root.depth : 0
     radius: root.radius
     color: root.primary ? (root.hot ? Qt.lighter(root.accent, 1.12) : root.accent) : Commons.Color.popups.background
@@ -51,6 +54,7 @@ Item {
     border.color: root.primary ? root.foreground : (root.hot ? root.accent : Qt.darker(root.foreground, 1.8))
 
     Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+    Behavior on x { NumberAnimation { duration: Style.duration(60) } }
     Behavior on y { NumberAnimation { duration: Style.duration(60) } }
 
     Row {

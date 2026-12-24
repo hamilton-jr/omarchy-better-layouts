@@ -82,9 +82,10 @@ Item {
     id: question
     visible: root.chipText === ""
     anchors.left: parent.left
-    anchors.leftMargin: root._pad
+    anchors.leftMargin: root._pad + root._helpRoom
     anchors.verticalCenter: parent.verticalCenter
     width: root.labelWidth
+    horizontalAlignment: Text.AlignHCenter
     textFormat: Text.PlainText
     text: root.label
     color: root.checked ? root.foreground : root._dim
@@ -97,8 +98,7 @@ Item {
   Row {
     id: withChip
     visible: root.chipText !== ""
-    anchors.left: parent.left
-    anchors.leftMargin: root._pad
+    x: root._pad + root._helpRoom + Math.round((root.labelWidth - implicitWidth) / 2)
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(8)
 
@@ -203,7 +203,7 @@ Item {
     id: track
     visible: root.options.length === 0
     anchors.right: parent.right
-    anchors.rightMargin: root._pad + root._helpRoom
+    anchors.rightMargin: root._pad
     anchors.verticalCenter: parent.verticalCenter
     width: Style.space(40)
     height: Style.space(20)
@@ -242,7 +242,7 @@ Item {
     id: radio
     visible: root.options.length > 0
     anchors.right: parent.right
-    anchors.rightMargin: root._pad + root._helpRoom
+    anchors.rightMargin: root._pad
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(16)
 
@@ -299,8 +299,8 @@ Item {
   Rectangle {
     id: help
     visible: root.hint !== ""
-    anchors.right: parent.right
-    anchors.rightMargin: root._pad
+    anchors.left: parent.left
+    anchors.leftMargin: root._pad
     anchors.verticalCenter: parent.verticalCenter
     width: track.height
     height: width

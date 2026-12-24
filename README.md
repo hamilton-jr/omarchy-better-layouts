@@ -478,7 +478,7 @@ the first two answered YES to start with. It sits in the middle of the screen, 8
 window alone in Stage and a little wider (96% of its width):
 
 The questions, top to bottom (the ones that matter most first). Each has a
-small **?** box at its end: a click on it (or the `?` key)
+small **?** box at its start: a click on it (or the `?` key)
 explains the question; another click, or `Esc`, hides it.
 
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
