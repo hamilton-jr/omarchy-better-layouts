@@ -96,6 +96,18 @@ static CFunctionHook*                          g_hkDragEnd   = nullptr;
 static PHLWINDOWREF                            g_dragged;
 static bool                                    g_draggedOnStage = false;
 static UP<SEventLoopDoLaterLock>               g_dropReport;
+// Better Layouts' window button can't follow a window while it's dragged
+// (Hyprland tells nothing until the drop), so the drag is announced to the
+// shell as custom events: "better-layouts:drag <address>" when a move or a
+// resize begins, "better-layouts:drop" when it ends. The button hides
+// meanwhile, and comes back at the window's new place.
+static UP<SEventLoopDoLaterLock>               g_dragNotice;
+static bool                                    g_dragAnnounced = false;
+
+static void announceDrag(const std::string& data) {
+    g_dragNotice = g_pEventLoopManager->doLaterLock(
+        [data] { HyprlandAPI::invokeHyprctlCommand("eval", std::format("hl.dispatch(hl.dsp.event('{}'))", data)); });
+}
 
 // The tiled window being dragged carries this tag until the drag ends.
 // Hyprland floats it meanwhile, and Omarchy's title bar goes on floating
@@ -718,6 +730,10 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
         g_resizeDx    = 0;
     }
     ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
+    if (window && (mode == MBIND_MOVE || mode >= MBIND_RESIZE) && g_layoutManager->dragController()->target()) {
+        g_dragAnnounced = true;
+        announceDrag(std::format("better-layouts:drag 0x{:x}", reinterpret_cast<uintptr_t>(window.get())));
+    }
 }
 
 // _G.omarchy_stage.resize_drag(address, dx, grab_x, done): dx is the sideways
@@ -761,6 +777,10 @@ static bool hkEndDrag(Layout::CLayoutManager* self) {
     // Still reported as dragged while Hyprland puts it back in the layout,
     // so its slot is never given away.
     const auto result = ((endDragFn)g_hkDragEnd->m_original)(self);
+    if (g_dragAnnounced) {
+        g_dragAnnounced = false;
+        announceDrag("better-layouts:drop");
+    }
     const bool stage  = g_draggedOnStage;
     g_dragged.reset();
     g_draggedOnStage = false;

@@ -83,6 +83,10 @@ Item {
     // bottom-left is rounded alike; the two corners on the border lines stay
     // square.
     property int rounding: 0
+    // The window being dragged (moved or resized), as the stagethumbs plugin
+    // announces it: Hyprland tells nothing of where it is until the drop, so
+    // its button hides meanwhile and comes back at the new place. "0x..."
+    property string draggedAddress: ""
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -346,6 +350,13 @@ Item {
             var name = event ? String(event.name) : "";
             if (name === "configreloaded")
                 borderReader.running = true;
+            var data = name === "custom" ? String(event.data) : "";
+            if (data.indexOf("better-layouts:drag ") === 0)
+                buttons.draggedAddress = "0x" + data.slice("better-layouts:drag ".length).replace(/^0x/, "");
+            else if (data === "better-layouts:drop") {
+                buttons.draggedAddress = "";
+                buttons.refreshSoon();
+            }
             if (name === "custom" ? String(event.data) === "better-layouts:layout" : buttons.movingEvents[name] === true)
                 buttons.refreshSoon();
         }
@@ -371,7 +382,9 @@ Item {
 
             property bool open: false
             // On view: hovered, or always (the setting), unless put away.
-            readonly property bool shown: (open || buttons.always) && !dismissed
+            readonly property bool dragged: buttons.draggedAddress !== "" && !!modelData
+                && buttons.draggedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
+            readonly property bool shown: (open || buttons.always) && !dismissed && !dragged
             property double openedAt: 0
             // Put away (right click, an early wheel) until the focus moves on.
             property bool dismissed: false
