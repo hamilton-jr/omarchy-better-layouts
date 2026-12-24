@@ -103,6 +103,8 @@ The agents report through hooks you add once:
 
 </div>
 
+<img src="docs/window-button.png" align="right" width="120" alt="The window button: Omarchy's logo in a small square in the top-right corner of a window">
+
 <!-- GIF: the window button in action, with captions (wheel up, wheel down, right click, drag) -->
 
 One button with Omarchy's logo in the top-right corner of every window. It
