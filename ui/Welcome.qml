@@ -19,8 +19,9 @@ import qs.Ui
 //
 // and to see the welcome card again: ... hamilton-jr.better-layouts welcome
 //
-// Keys: Up/Down (or Tab, j/k) move between the rows and Apply Changes, Space flips the
-// row under the cursor, ? shows or hides its hint, Enter is Apply Changes, Esc
+// Keys: Up/Down (or Tab, j/k) move between the rows and the button (Right and
+// Left, or l/h, too: the button stands beside the rows), Space flips the
+// row under the cursor, ? shows or hides its hint, Enter is the button, Esc
 // closes an open hint, else (like a click beside the card) the card.
 Item {
     id: welcome
@@ -38,7 +39,8 @@ Item {
     property bool widgetOn: true
     property bool widgetWasOn: true
     readonly property string pluginId: "hamilton-jr.better-layouts"
-    property int cursor: 0 // 0-2 the rows, 3 Apply Changes
+    property int cursor: 0 // 0-2 the rows, 3 the button (Let's Go, Apply Changes)
+    property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
     readonly property int doneRow: 3
 
@@ -285,6 +287,8 @@ Item {
     readonly property color foreground: Commons.Color.popups.text
     readonly property color dim: Qt.darker(Commons.Color.popups.text, 1.5)
     readonly property color accent: Commons.Color.accent
+    // The question the rows' text size is fitted to.
+    readonly property string longestLabel: "Show Better Layouts Widget on the bar?"
 
     PanelWindow {
         id: panel
@@ -376,6 +380,12 @@ Item {
                             welcome.done();
                         else
                             welcome.flip(welcome.cursor);
+                    } else if ((key === Qt.Key_Right || event.text === "l") && welcome.cursor < welcome.doneRow) {
+                        welcome.lastRow = welcome.cursor;
+                        welcome.cursor = welcome.doneRow;
+                        welcome.hintRow = -1;
+                    } else if ((key === Qt.Key_Left || event.text === "h") && welcome.cursor === welcome.doneRow) {
+                        welcome.cursor = welcome.lastRow;
                     } else if (key === Qt.Key_Down || key === Qt.Key_Tab || event.text === "j") {
                         welcome.cursor = (welcome.cursor + 1) % (welcome.doneRow + 1);
                         welcome.hintRow = -1;
@@ -444,10 +454,16 @@ Item {
 
                 // One question a row, answered YES or NO. All three share the
                 // size the longest one needs to fit on its line, with 5% to
-                // spare: drawn text runs a little wider than measured.
+                // spare: drawn text runs a little wider than measured. The
+                // button that applies them stands beside them.
+                Row {
+                    id: choices
+                    width: parent.width
+                    spacing: Style.space(12)
+
                 Column {
                     id: questions
-                    width: parent.width
+                    width: parent.width - goButton.width - choices.spacing
                     spacing: Style.space(6)
 
                     readonly property real labelSize: Math.min(Style.font.subtitle, Math.floor(Style.font.subtitle * 0.95 * firstQuestion.textRoom / Math.max(1, longestQuestion.advanceWidth) * 2) / 2)
@@ -456,7 +472,7 @@ Item {
                         id: longestQuestion
                         font.family: Style.font.family
                         font.pixelSize: Style.font.subtitle
-                        text: firstQuestion.label
+                        text: welcome.longestLabel
                     }
 
                     WelcomeToggle {
@@ -469,6 +485,7 @@ Item {
                         checked: welcome.layouts
                         hasCursor: welcome.cursor === 0
                         hintOpen: welcome.hintRow === 0
+                        hintRoom: choices.width
                         onHintClicked: welcome.toggleHint(0)
                         onClicked: {
                             welcome.cursor = 0;
@@ -488,6 +505,7 @@ Item {
                         checked: welcome.buttonsOn
                         hasCursor: welcome.cursor === 1
                         hintOpen: welcome.hintRow === 1
+                        hintRoom: choices.width
                         onHintClicked: welcome.toggleHint(1)
                         onClicked: {
                             welcome.cursor = 1;
@@ -507,6 +525,7 @@ Item {
                         checked: welcome.widgetOn
                         hasCursor: welcome.cursor === 2
                         hintOpen: welcome.hintRow === 2
+                        hintRoom: choices.width
                         onHintClicked: welcome.toggleHint(2)
                         onClicked: {
                             welcome.cursor = 2;
@@ -517,27 +536,50 @@ Item {
                                 welcome.cursor = 2;
                         }
                     }
+                }
 
-                    // Apply Changes right under the choices it applies, below the
-                    // switches' column.
-                    Item {
-                        width: parent.width
-                        height: doneButton.implicitHeight + Style.space(4)
+                // The card's one button, as tall as the three questions
+                // beside it, filled with the accent: Let's Go on the welcome
+                // card, Apply Changes on the settings card.
+                Rectangle {
+                    id: goButton
+                    readonly property bool hot: welcome.cursor === welcome.doneRow || goMouse.containsMouse
+                    width: Style.space(170)
+                    height: questions.height
+                    radius: Style.cornerRadius
+                    color: goMouse.pressed ? Qt.darker(welcome.accent, 1.15) : (hot ? Qt.lighter(welcome.accent, 1.12) : welcome.accent)
+                    border.width: hot ? Math.max(2, Style.normalBorderWidth * 2) : 0
+                    border.color: welcome.foreground
+                    scale: goMouse.pressed ? 0.98 : 1
 
-                        Button {
-                            id: doneButton
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            text: welcome.firstRun ? "Done" : "Apply Changes"
-                            bordered: true
-                            hasCursor: welcome.cursor === welcome.doneRow
-                            onClicked: welcome.done()
-                            onHovered: function (isHovered) {
-                                if (isHovered)
-                                    welcome.cursor = welcome.doneRow;
-                            }
+                    Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+                    Behavior on scale { NumberAnimation { duration: Style.duration(80); easing.type: Easing.OutCubic } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        width: parent.width - Style.space(16)
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                        text: welcome.firstRun ? "Let's Go" : "Apply\nChanges"
+                        color: Commons.Color.popups.background
+                        font.family: Style.font.family
+                        font.pixelSize: welcome.firstRun ? Style.font.title * 1.3 : Style.font.title
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: goMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: welcome.done()
+                        onContainsMouseChanged: {
+                            if (containsMouse)
+                                welcome.cursor = welcome.doneRow;
                         }
                     }
+                }
                 }
 
                 Column {

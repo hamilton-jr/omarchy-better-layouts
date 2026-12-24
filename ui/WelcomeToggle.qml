@@ -18,6 +18,9 @@ BorderSurface {
   // More about the question, shown under the row while hintOpen.
   property string hint: ""
   property bool hintOpen: false
+  // The width the hint may take, centred on it from the row's left edge:
+  // wider than the row when the card has room beside it.
+  property real hintRoom: width
   // The scale the card draws the row at, so the hint matches it.
   property real hintScale: 1
   property bool checked: false
@@ -166,13 +169,13 @@ BorderSurface {
     text: root.hint
     fontSize: Style.font.bodySmall * root.hintScale
     // The tooltip is drawn unscaled, its place in the row's (scaled) units.
-    width: Math.min(implicitWidth, root.width * 0.9 * root.hintScale)
+    width: Math.min(implicitWidth, root.hintRoom * 0.94 * root.hintScale)
     // Opened by a click, so at once.
     delay: 0
     // Solid, so the row under it doesn't show through.
     panelBackground: Commons.Color.popups.background
     panelBorder: root.accent
-    x: Math.round((root.width - width / root.hintScale) / 2)
+    x: Math.round((root.hintRoom - width / root.hintScale) / 2)
     y: root.height + Style.space(4)
   }
 
