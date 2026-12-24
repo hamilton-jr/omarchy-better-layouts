@@ -66,6 +66,8 @@ Item {
   readonly property color _dimmer: Qt.darker(foreground, 2.2)
 
   readonly property real _helpRoom: hint !== "" ? Style.space(12) + help.width : 0
+  // Where the question starts, for a line under the row to line up with it.
+  readonly property real labelX: _pad + _helpRoom
   // Where the answer starts: a little after the question.
   readonly property real _answerX: _pad + _helpRoom + naturalLabelWidth + Style.space(20)
   implicitWidth: rowWidth

@@ -604,6 +604,20 @@ Item {
                                 welcome.cursor = 2;
                         }
                     }
+                    // The window button's gestures in brief, under its question
+                    // like a subtitle, lined up with the question.
+                    Text {
+                        width: questions.rowWidth
+                        leftPadding: buttonQuestion.labelX
+                        topPadding: -Style.space(4)
+                        bottomPadding: Style.space(4)
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                        text: "Click closes · drag moves · wheel up maximizes\nWheel down minimizes · right click floats/tiles"
+                        color: welcome.dim
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.bodySmall
+                    }
                     WelcomeToggle {
                         id: layoutsQuestion
                         rowWidth: questions.rowWidth
