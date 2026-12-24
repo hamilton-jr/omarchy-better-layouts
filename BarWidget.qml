@@ -64,7 +64,16 @@ BarWidget {
 
   // Condensed (widget_compact in the settings file): the icon alone.
   property bool compact: false
-  readonly property string layoutText: (root.compact ? "" : strings.t("layout." + (root.semi ? "semi" : root.layoutKey)) + " ")
+  // With the name, justified: the name at the start of the slot (as wide as
+  // the widest name), the icon at its end, and the spaces between them
+  // making up the difference, so neither side moves when the layout changes.
+  readonly property string layoutName: strings.t("layout." + (root.semi ? "semi" : root.layoutKey))
+  readonly property int justifySpaces: {
+    var space = spaceSizer.advanceWidth
+    if (!root.iconApart || space <= 0 || root.widestLabel <= 0) return 0
+    return Math.max(0, Math.round((root.widestLabel - nameSizer.advanceWidth) / space))
+  }
+  readonly property string layoutText: (root.compact ? "" : root.layoutName + " " + " ".repeat(root.justifySpaces))
     + (root.iconApart ? root.iconRoom : root.openBehindIcon)
 
   // The widest layout name in the current language, so the button keeps one
@@ -98,7 +107,7 @@ BarWidget {
   // Room after the icon as wide as a bar widget's own margin (WidgetButton's
   // 8.5): the widget before keeps that margin on its side, the next one's
   // separator doesn't, so the icon would sit close to the separator. With
-  // the name, the slot is the widest name's, so a shorter name leaves more.
+  // the name, the slot is the widest name's (justified: see layoutText).
   readonly property real afterRoom: Style.spaceReal(8.5)
   implicitWidth: button.vertical ? button.implicitWidth
     : root.compact || root.widestLabel <= 0 ? Math.ceil(button.implicitWidth + root.afterRoom)
@@ -409,6 +418,13 @@ BarWidget {
     id: iconMetrics
     font.family: button.fontFamily
     font.pixelSize: button.fontSize
+  }
+
+  TextMetrics {
+    id: nameSizer
+    font.family: button.fontFamily
+    font.pixelSize: button.fontSize
+    text: root.layoutName
   }
 
   TextMetrics {
