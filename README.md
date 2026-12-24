@@ -28,7 +28,7 @@ small windows. Needs Hyprland 0.57 or newer.
 
 <div align="center">
 
-## New layouts
+## New Layouts
 
 </div>
 
@@ -99,7 +99,7 @@ The agents report through hooks you add once:
 
 <div align="center">
 
-## Window button
+## Window Button
 
 </div>
 
@@ -168,7 +168,7 @@ is in `~/.config/omarchy/hamilton-jr.better-layouts.json`
 
 <div align="center">
 
-## The full guide
+## The Full Guide
 
 </div>
 
@@ -176,7 +176,7 @@ Every detail, every key and how it all works: **[docs/GUIDE.md](docs/GUIDE.md)**
 
 <div align="center">
 
-## Credits and license
+## Credits and License
 
 </div>
 
