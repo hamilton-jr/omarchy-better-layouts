@@ -79,6 +79,8 @@ They join Omarchy's own, five in all:
 
 </div>
 
+![AI Badges: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
+
 Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
 tells you which one needs you.
 
@@ -86,8 +88,6 @@ tells you which one needs you.
   when its agent is done or needs you. It goes away when you focus the window.
 - **On the bar**: when that window is on another workspace, the badge takes
   the place of that workspace's number on the bar, until you've seen it.
-
-![AI Badges: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
 
 The agents report through hooks you add once:
 
