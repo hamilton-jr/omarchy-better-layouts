@@ -24,6 +24,13 @@ Item {
   signal clicked()
   signal hovered()
 
+  // a toward b by t (0 to 1): to dim a colour toward the theme's background,
+  // so it dims on a light theme as on a dark one (Qt.darker would make dark
+  // text darker still).
+  function mix(a, b, t) {
+    return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
+  }
+
   readonly property bool hot: hasCursor || mouse.containsMouse
   readonly property real depth: Style.space(4)
   readonly property real radius: Style.cornerRadius > 0 ? Style.space(10) : 0
@@ -40,7 +47,7 @@ Item {
     anchors.topMargin: root.depth
     anchors.leftMargin: root.depth
     radius: root.radius
-    color: root.primary ? Qt.darker(root.accent, 1.8) : Qt.darker(root.foreground, 2.6)
+    color: root.primary ? Qt.darker(root.accent, 1.8) : root.mix(root.foreground, Commons.Color.popups.background, 0.62)
   }
 
   Rectangle {
@@ -51,7 +58,7 @@ Item {
     radius: root.radius
     color: root.primary ? (root.hot ? Qt.lighter(root.accent, 1.12) : root.accent) : Commons.Color.popups.background
     border.width: root.primary ? (root.hasCursor ? Math.max(2, Style.normalBorderWidth * 2) : 0) : (root.hasCursor ? Math.max(2, Style.normalBorderWidth * 2) : Math.max(1, Style.normalBorderWidth))
-    border.color: root.primary ? root.foreground : (root.hot ? root.accent : Qt.darker(root.foreground, 1.8))
+    border.color: root.primary ? root.foreground : (root.hot ? root.accent : root.mix(root.foreground, Commons.Color.popups.background, 0.45))
 
     Behavior on color { ColorAnimation { duration: Style.duration(100) } }
     Behavior on x { NumberAnimation { duration: Style.duration(60) } }

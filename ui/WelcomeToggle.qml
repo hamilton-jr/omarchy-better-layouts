@@ -54,6 +54,7 @@ Item {
   property bool rounded: Style.cornerRadius > 0
   property color foreground: Commons.Color.foreground
   property color accent: Commons.Color.accent
+  property color background: Commons.Color.popups.background
 
   signal clicked()
   signal hintClicked()
@@ -62,8 +63,14 @@ Item {
 
   readonly property bool _hot: hasCursor || mouse.containsMouse
   readonly property real _pad: Style.space(10)
-  readonly property color _dim: Qt.darker(foreground, 1.5)
-  readonly property color _dimmer: Qt.darker(foreground, 2.2)
+  readonly property color _dim: mix(foreground, background, 0.35)
+  readonly property color _dimmer: mix(foreground, background, 0.55)
+  // a toward b by t (0 to 1): to dim a colour toward the theme's background,
+  // so it dims on a light theme as on a dark one (Qt.darker would make dark
+  // text darker still).
+  function mix(a, b, t) {
+    return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
+  }
 
   readonly property real _helpRoom: hint !== "" ? Style.space(12) + help.width : 0
   // Where the question starts, for a line under the row to line up with it.

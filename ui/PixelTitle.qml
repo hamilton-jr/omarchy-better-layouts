@@ -12,6 +12,9 @@ Item {
   property string text: ""
   property real cell: 4
   property color color: "white"
+  // What it's drawn on: on a light background the bands go darker instead
+  // of lighter, so the letters keep their contrast.
+  property color background: "black"
 
   readonly property var layout: PixelFont.layout(title.text)
 
@@ -19,11 +22,22 @@ Item {
   implicitHeight: PixelFont.rows * cell
 
   // Lighter at the top, darker at the bottom, by rows of the 19-row grid.
+  // On a light background all of it stays dark enough to read.
   readonly property var bands: {
     var c = title.color
     var h = c.hslHue < 0 ? 0 : c.hslHue
     var l = c.hslLightness
     var s = c.hslSaturation
+    if (title.background.hslLightness > 0.5) {
+      var m = Math.max(0.30, Math.min(0.48, l))
+      return [
+        { start: 0, end: 5, color: Qt.hsla(h, s, Math.min(0.62, m + (1 - m) * 0.25), c.a) },
+        { start: 5, end: 7, color: Qt.hsla(h, s, Math.min(0.56, m + (1 - m) * 0.12), c.a) },
+        { start: 7, end: 11, color: Qt.hsla(h, s, m, c.a) },
+        { start: 11, end: 14, color: Qt.hsla(h, s * 0.80, m * 0.72, c.a) },
+        { start: 14, end: 19, color: Qt.hsla(h, s * 0.65, m * 0.50, c.a) }
+      ]
+    }
     var mid = Math.max(0.45, Math.min(0.72, l))
     return [
       { start: 0, end: 5, color: Qt.hsla(h, s, Math.min(0.92, mid + (1 - mid) * 0.62), c.a) },

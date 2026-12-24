@@ -340,7 +340,9 @@ Item {
     }
 
     readonly property color foreground: Commons.Color.popups.text
-    readonly property color dim: Qt.darker(Commons.Color.popups.text, 1.5)
+    readonly property color background: Commons.Color.popups.background
+    // The text dimmed toward the background, so it dims on light themes too.
+    readonly property color dim: Qt.rgba(foreground.r + (background.r - foreground.r) * 0.35, foreground.g + (background.g - foreground.g) * 0.35, foreground.b + (background.b - foreground.b) * 0.35, 1)
     readonly property color accent: Commons.Color.accent
 
     PanelWindow {
@@ -481,12 +483,14 @@ Item {
                         text: "better layouts"
                         cell: 4 // 147 cells: 588 of the 620 the card's content is laid out in
                         color: welcome.accent
+                        background: welcome.background
                     }
                     PixelTitle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "omarchy plugin"
                         cell: 2
                         color: welcome.accent
+                        background: welcome.background
                     }
                     Item {
                         width: 1
@@ -706,7 +710,7 @@ Item {
                         radius: Style.cornerRadius > 0 ? Style.space(4) : 0
                         color: Commons.Color.popups.background
                         border.width: Math.max(1, Style.normalBorderWidth)
-                        border.color: Qt.darker(welcome.foreground, 1.5)
+                        border.color: welcome.dim
 
                         Row {
                             id: comeBackChip
