@@ -1,4 +1,4 @@
-# Better Layouts: the full guide
+# Better Layouts: The Full Guide
 
 Everything about [Better Layouts](../README.md), in detail: each layout, the
 window button, the bar button and its menus, the keys, the settings file, how
@@ -18,7 +18,7 @@ install command, see the [README](../README.md).
 - [How it works](#how-it-works), [changes from Stage](#changes-from-stage),
   [troubleshooting](#troubleshooting)
 
-## The layouts
+## The Layouts
 
 | Layout | What it is | Main window |
 |---|---|---|
@@ -115,7 +115,7 @@ Dropped back on its empty place, or where there's no window, it goes back
 there. Dropped on another monitor, the workspace there takes it the Hyprland
 way.
 
-### Float, once every window is tiled
+### Float, Once Every Window Is Tiled
 
 In Float, the title bar's tile button (or `SUPER + T`) tiles one window; the
 workspace stays in Float, so new windows would still open floating. When you
@@ -126,7 +126,7 @@ The bar button says so, new windows open tiled, and the
 windows stay where they are.
 An empty workspace stays in Float.
 
-### Floating a window outside Float
+### Floating a Window Outside Float
 
 In Tile, Scroll, Master or Stage, `SUPER + T` (or a right click on the
 window button) lets the focused window float where a new window opens in Float, at
@@ -161,7 +161,7 @@ The menus, `SUPER + L` and `SUPER + T` keep working from the layout the tiled
 windows are in. `scripts/layout-semi.sh` prints `semi` for the active
 workspace (or the one given) when it is Semi.
 
-### Minimized loose windows
+### Minimized Loose Windows
 
 A window that was floating when you minimized it (let loose in Semi, or on a
 Float workspace) waits as a small tab in the bottom-right corner of the screen,
@@ -193,7 +193,7 @@ is taken), in front of the others and focused.
   `SUPER + INSERT` turns the workspace's minimized tiled windows into loose
   ones: they stay minimized, and get a tab each.
 
-### AI agent badges
+### AI Agent Badges
 
 When an AI agent (Claude Code, Codex or Pi) running in a window that isn't in
 its layout's main spot needs you or is done, a badge appears at the top centre
@@ -253,7 +253,7 @@ The hooks write each agent's state to `~/.local/state/omarchy/ai-agents.json`
 well. Nothing polls: the file is watched, and window positions are only asked
 of Hyprland while a badge is due.
 
-### Window buttons
+### Window Buttons
 
 Omarchy gives every floating window a title bar with four buttons; tiled
 windows get none. So Better Layouts gives tiled windows one button, on
@@ -334,7 +334,7 @@ thumbnails.
 The keys for Stage's thumbnails are under [Stage](#stage). To change the
 layout keys, see [Configuration](#configuration).
 
-### Open behind
+### Open Behind
 
 Normally a new window takes the main spot and the focus, and the window you
 were in moves aside. With open behind on, a new window opens behind the one
@@ -359,7 +359,7 @@ open behind is on), and a right click on the button turns it on or off too.
 Dialogs still open in front, with the focus: modal windows, such as an app's
 confirmations, and portal windows, such as the file chooser.
 
-## The bar button
+## The Bar Button
 
 The button shows the active workspace's layout (Float, Master, Scroll, Stage
 or Tile, or Other for a layout Better Layouts doesn't know). An icon after
@@ -393,7 +393,7 @@ accident, a notice says so, and its **Turn on again** button puts the button
 back where it was, with the layouts (as does Setup > Plugins > Enable
 Plugin). Removing the plugin, or restarting the shell, shows no notice.
 
-### The bar button's menu
+### The Bar Button's Menu
 
 The menu lists the layouts in alphabetical order, with a check mark on the
 current one. It opens with the current layout selected, so pressing `Enter`
@@ -417,7 +417,7 @@ right away changes nothing.
 You can also click a layout to apply it. Clicking anywhere else closes the
 menu.
 
-### Which menu opens
+### Which Menu Opens
 
 The button's menu opens under the button, so the menu key opens it only when
 the button is in view:
@@ -447,7 +447,7 @@ for Open behind. The button menu's own keys (`Home`, `Page Up`, `Left`,
 `Page Down`, `End`, `Right`, `l`, the numbers, `Shift` + `Enter` and `Space`)
 don't work in Omarchy's menu: Omarchy draws that menu and keeps its keys.
 
-## Welcome card and workspace layouts
+## Welcome Card and Workspace Layouts
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
@@ -548,7 +548,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 }
 ```
 
-### The keys
+### The Keys
 
 | Setting | Default | What it does | Omarchy's key it replaces |
 |---|---|---|---|
@@ -568,7 +568,7 @@ A key you leave out of the file keeps its default, and `""` leaves it unbound.
 Key names are written as in Omarchy's own bindings: modifiers and the key
 joined by ` + `, such as `SUPER + CTRL + L`.
 
-### Example: the menu on SUPER + CTRL + L
+### Example: The Menu on SUPER + CTRL + L
 
 To open the menu with `SUPER + CTRL + L` instead of `SUPER + SHIFT + L`,
 write this in `~/.config/omarchy/hamilton-jr.better-layouts.json`:
@@ -656,7 +656,7 @@ provide the Stage layout and the `SUPER + L` key. Disable Stage first with
 saved state (`~/.local/state/hypr-stage`), so your Stage workspaces stay in
 Stage.
 
-### The line in hyprland.lua
+### The Line in hyprland.lua
 
 When it starts, the plugin adds one line (and a comment) to the end of
 `~/.config/hypr/hyprland.lua`:
@@ -695,7 +695,7 @@ again the next time it starts.
   headers come with the `hyprland` package. Without them, Stage still works,
   and its thumbnails are plain small windows.
 
-## Miniature thumbnails
+## Miniature Thumbnails
 
 Without the thumbnails plugin, a thumbnail is the real window resized to a
 small box, so apps re-lay themselves out for that size. The `stagethumbs`
@@ -739,7 +739,7 @@ same, except for `--purge` and the agent hooks: those would be left calling
 a script that is gone, so run
 `hooks/install-agent-hooks.py --remove` first.
 
-## How it works
+## How It Works
 
 | Path | What it does |
 |---|---|
@@ -880,6 +880,6 @@ Better Layouts is in English for now. The bar button's words are in
 `i18n/en.json`, the shell's catalog format, so other languages can be added
 one file at a time.
 
-## Credits and license
+## Credits and License
 
 See the end of the [README](../README.md#credits-and-license).
