@@ -83,7 +83,9 @@ Item {
         // of workspaces 1 to 5; workspaces with windows keep theirs.
         welcome.layouts = true;
         welcome.buttonsMode = settings.window_buttons === false ? "off" : settings.window_buttons === "always" ? "always" : "hover";
-        welcome.floatingButton = settings.floating_button === true;
+        // The welcome card recommends the window button on floating windows
+        // too (the user's choice); the settings card shows what's set.
+        welcome.floatingButton = first ? true : settings.floating_button === true;
         shellFile.reload();
         welcome.widgetWasOn = welcome.widgetShown();
         welcome.widgetOn = welcome.widgetWasOn;

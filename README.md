@@ -488,7 +488,8 @@ explains the question; another click, or `Esc`, hides it.
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
   `Space` (or a click) steps through the three.
 - **Floating Windows:** TITLE BAR (Omarchy's) or BUTTON (the window button
-  instead, Layout Float's windows too; `floating_button`).
+  instead, Layout Float's windows too; `floating_button`). The welcome card
+  starts on BUTTON.
 - **Show [Stage] on the bar?** (with a picture of the bar button) Answered as the button is now
   (where the install put it). NO tucks the [bar button](#the-bar-button)
   into the tray, and Better Layouts keeps working; YES puts it back where it
