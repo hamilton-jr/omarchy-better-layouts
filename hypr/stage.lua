@@ -854,6 +854,39 @@ hl.on("window.move_to_workspace", guarded(function(window)
   end
 end))
 
+-- A thumbnail let loose (SUPER + T, the window button's right click) is a
+-- plain window again: full size, and without the thumbnail's tag, so it isn't
+-- dimmed or bordered as one. Tiled again on a Stage workspace, the tags are
+-- set anew (a thumbnail again, unless it's the middle).
+-- The event comes mid-change; the rest waits a tick.
+hl.on("window.update_state", guarded(function(window, state)
+  if not window or type(state) ~= "table" or state.float == nil then
+    return
+  end
+  local tiled_again = state.float == false
+  local address = window.address
+  hl.timer(guarded(function()
+    local w
+    for _, x in ipairs(hl.get_windows()) do
+      if x.address == address then
+        w = x
+      end
+    end
+    if not w then
+      return
+    end
+    if tiled_again then
+      if is_stage(w.workspace) then
+        update_thumbs(w.workspace)
+        relayout_soon()
+      end
+    elseif w.floating and has_thumb_tag(w) then
+      set_thumb(w, false)
+      show_full({ window = w })
+    end
+  end), { timeout = 1, type = "oneshot" })
+end))
+
 
 local M = {}
 

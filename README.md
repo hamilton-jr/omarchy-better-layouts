@@ -299,8 +299,10 @@ when the pointer leaves it. Everything is done on it with the mouse:
   wheel turned in that first moment is taken for scrolling the app and puts
   the button away. One turn of the wheel does one thing, even on a touchpad.
 - Only maximize focuses the window. A Stage thumbnail gets the button too:
-  its maximize brings it to the middle, as a right click on it does, and a
-  right click on the button does nothing there (a thumbnail doesn't float).
+  its maximize brings it to the middle, as a right click on it does. Let
+  loose (a right click on the button, or `SUPER + T`), a thumbnail floats in
+  the middle as a plain window, full size; tiled again, it is a thumbnail
+  anew.
 - Floating windows keep Omarchy's title bar and get no button. There is
   none on a fullscreen window (a video or a game), behind one, or on a
   window too small for it.

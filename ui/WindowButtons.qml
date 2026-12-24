@@ -30,7 +30,8 @@ import qs.Commons as Commons
 //   right click      let it float (SUPER + T): it comes loose where Float
 //                    opens a new window, at its size; floating, it has
 //                    Omarchy's title bar, whose tile button brings it back.
-//                    Not on a Stage thumbnail
+//                    A Stage thumbnail too: loose, it is a plain window
+//                    (stage.lua), and tiled again a thumbnail anew
 //   right double     put the button away, to reach the app under it
 //   click
 //
@@ -354,7 +355,7 @@ Item {
                 interval: buttons.doubleClick
                 property bool counts: false
                 onTriggered: {
-                    if (!counts || bar.thumb)
+                    if (!counts)
                         return;
                     bar.open = false;
                     buttons.run("float", bar.modelData);
