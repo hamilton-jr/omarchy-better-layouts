@@ -486,9 +486,9 @@ that, set `alone_on_main_spot` in the settings file (see Configuration).
 `Space` switches the row under the cursor (`Up`/`Down`, `Tab`, `j`/`k` move
 it), and `Enter` or the button beside the questions applies them. The
 welcome card has one way out, **Let's Go** (with Omarchy's logo): a click
-beside the card, or `Esc`, applies the answers too. The settings card's
-button is **Apply Changes**, and there a click beside the card or `Esc`
-closes it without changing anything. The welcome card comes once. To open it again later, as a settings
+beside the card, or `Esc`, applies the answers too. The settings card has
+two buttons, **Apply Changes** and **Quit** under it: Quit, a click beside
+the card or `Esc` closes it without changing anything. The welcome card comes once. To open it again later, as a settings
 card, headed Settings, with **Apply Changes** where the welcome card has
 **Let's Go** (the layouts switch is on there too, so Apply Changes sets the empty workspaces
 1 to 5 again; switch it off to keep them as they are):
@@ -704,7 +704,7 @@ a script that is gone, so run
 |---|---|
 | `Service.qml`, `hypr/service.sh` | Load Better Layouts into the running Hyprland (`hyprctl eval`), add and remove the `hyprland.lua` line, build and load the thumbnails plugin |
 | `BarWidget.qml`, `i18n/en.json` | The [bar button](#the-bar-button) and its menu, and their words |
-| `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, and its title in the Omarchy logo's letters |
+| `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/KeyButton.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, its key-like buttons, and its title in the Omarchy logo's letters |
 | `ui/WindowButtons.qml`, `ui/WindowButtonIcon.qml` | The buttons in the corner of tiled windows outside Float |
 | `ui/MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
 | `ui/AgentBadges.qml`, `ui/AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |

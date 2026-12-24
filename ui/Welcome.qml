@@ -44,7 +44,9 @@ Item {
     property int cursor: 0 // 0-2 the rows, 3 the button (Let's Go, Apply Changes)
     property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
-    readonly property int doneRow: 3
+    readonly property int doneRow: 3 // Let's Go, Apply Changes
+    readonly property int quitRow: 4 // Quit, on the settings card only
+    readonly property int stops: firstRun ? 4 : 5 // where the cursor can be
 
     property var keys: ({})
 
@@ -184,8 +186,8 @@ Item {
     }
 
     // A click beside the card, or Esc: the welcome card has one way out,
-    // Let's Go, so leaving it applies the answers as Let's Go does; the
-    // settings card closes without changing anything.
+    // Let's Go, so leaving it applies the answers as Let's Go does; leaving
+    // the settings card is its Quit, which changes nothing.
     function leave() {
         if (welcome.firstRun)
             welcome.done();
@@ -387,23 +389,28 @@ Item {
                         if (welcome.cursor < welcome.doneRow)
                             welcome.toggleHint(welcome.cursor);
                     } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
-                        welcome.done();
+                        if (welcome.cursor === welcome.quitRow)
+                            welcome.dismiss();
+                        else
+                            welcome.done();
                     } else if (key === Qt.Key_Space) {
                         if (welcome.cursor === welcome.doneRow)
                             welcome.done();
+                        else if (welcome.cursor === welcome.quitRow)
+                            welcome.dismiss();
                         else
                             welcome.flip(welcome.cursor);
                     } else if ((key === Qt.Key_Right || event.text === "l") && welcome.cursor < welcome.doneRow) {
                         welcome.lastRow = welcome.cursor;
                         welcome.cursor = welcome.doneRow;
                         welcome.hintRow = -1;
-                    } else if ((key === Qt.Key_Left || event.text === "h") && welcome.cursor === welcome.doneRow) {
+                    } else if ((key === Qt.Key_Left || event.text === "h") && welcome.cursor >= welcome.doneRow) {
                         welcome.cursor = welcome.lastRow;
                     } else if (key === Qt.Key_Down || key === Qt.Key_Tab || event.text === "j") {
-                        welcome.cursor = (welcome.cursor + 1) % (welcome.doneRow + 1);
+                        welcome.cursor = (welcome.cursor + 1) % welcome.stops;
                         welcome.hintRow = -1;
                     } else if (key === Qt.Key_Up || key === Qt.Key_Backtab || event.text === "k") {
-                        welcome.cursor = (welcome.cursor + welcome.doneRow) % (welcome.doneRow + 1);
+                        welcome.cursor = (welcome.cursor + welcome.stops - 1) % welcome.stops;
                         welcome.hintRow = -1;
                     } else {
                         return;
@@ -550,77 +557,40 @@ Item {
                     }
                 }
 
-                // The card's one button, beside the questions, looking like a
-                // key you press: filled with the accent, a darker edge under
-                // it that it sinks into when pressed, lighter under the mouse
-                // or the cursor. Let's Go with Omarchy's logo on the welcome
-                // card, Apply Changes on the settings card.
-                Item {
-                    id: goButton
-                    readonly property bool hot: welcome.cursor === welcome.doneRow || goMouse.containsMouse
-                    readonly property real depth: Style.space(4)
+                // The card's buttons, beside the questions, shaped like keys
+                // (KeyButton.qml): on the welcome card one, Let's Go with
+                // Omarchy's logo; on the settings card Apply Changes, and
+                // Quit under it, which closes without changing anything.
+                Column {
+                    id: buttons
                     anchors.verticalCenter: parent.verticalCenter
-                    width: goLabel.implicitWidth + Style.space(44)
-                    height: goLabel.implicitHeight + Style.space(26) + depth
+                    spacing: Style.space(10)
+                    readonly property real keyWidth: Math.max(goButton.naturalWidth, quitButton.visible ? quitButton.naturalWidth : 0)
 
-                    // The edge under the key.
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.topMargin: goButton.depth
-                        radius: Style.cornerRadius > 0 ? Style.space(10) : 0
-                        color: Qt.darker(welcome.accent, 1.8)
-                    }
-
-                    Rectangle {
-                        id: goFace
-                        width: parent.width
-                        height: parent.height - goButton.depth
-                        y: goMouse.pressed ? goButton.depth : 0
-                        radius: Style.cornerRadius > 0 ? Style.space(10) : 0
-                        color: goButton.hot ? Qt.lighter(welcome.accent, 1.12) : welcome.accent
-                        border.width: welcome.cursor === welcome.doneRow ? Math.max(2, Style.normalBorderWidth * 2) : 0
-                        border.color: welcome.foreground
-
-                        Behavior on color { ColorAnimation { duration: Style.duration(100) } }
-                        Behavior on y { NumberAnimation { duration: Style.duration(60) } }
-
-                        Row {
-                            id: goLabel
-                            anchors.centerIn: parent
-                            spacing: Style.space(12)
-
-                            // Omarchy's logo, as on its menu button.
-                            Text {
-                                visible: welcome.firstRun
-                                anchors.verticalCenter: parent.verticalCenter
-                                textFormat: Text.PlainText
-                                text: "\ue900"
-                                color: Commons.Color.popups.background
-                                font.family: "omarchy"
-                                font.pixelSize: Style.font.title * 1.3
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                textFormat: Text.PlainText
-                                text: welcome.firstRun ? "Let's Go" : "Apply Changes"
-                                color: Commons.Color.popups.background
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.title
-                                font.bold: true
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: goMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                    KeyButton {
+                        id: goButton
+                        minWidth: buttons.keyWidth
+                        text: welcome.firstRun ? "Let's Go" : "Apply Changes"
+                        icon: welcome.firstRun ? "\ue900" : ""
+                        iconFont: "omarchy"
+                        primary: true
+                        accent: welcome.accent
+                        foreground: welcome.foreground
+                        hasCursor: welcome.cursor === welcome.doneRow
                         onClicked: welcome.done()
-                        onContainsMouseChanged: {
-                            if (containsMouse)
-                                welcome.cursor = welcome.doneRow;
-                        }
+                        onHovered: welcome.cursor = welcome.doneRow
+                    }
+                    KeyButton {
+                        id: quitButton
+                        visible: !welcome.firstRun
+                        minWidth: buttons.keyWidth
+                        text: "Quit"
+                        primary: false
+                        accent: welcome.accent
+                        foreground: welcome.foreground
+                        hasCursor: welcome.cursor === welcome.quitRow
+                        onClicked: welcome.dismiss()
+                        onHovered: welcome.cursor = welcome.quitRow
                     }
                 }
                 }
@@ -705,7 +675,7 @@ Item {
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
-                        text: welcome.firstRun ? "Space switches, ? explains, Enter or a click outside: Let's Go." : "Space switches, ? explains, Enter applies, Esc or a click outside closes."
+                        text: welcome.firstRun ? "Space switches, ? explains, Enter or a click outside: Let's Go." : "Space switches, ? explains, Enter applies, Esc or a click outside: Quit."
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
