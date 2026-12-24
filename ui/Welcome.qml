@@ -641,6 +641,65 @@ Item {
                 }
                 }
 
+                // On the welcome card only: how to come back here later, with
+                // the bar button pictured as in the first question.
+                Row {
+                    id: comeBack
+                    visible: welcome.firstRun
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Style.space(8)
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: "Open these settings again with a middle click on"
+                        color: welcome.foreground
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: comeBackChip.implicitWidth + Style.space(16)
+                        height: comeBackChip.implicitHeight + Style.space(8)
+                        radius: Style.cornerRadius > 0 ? Style.space(4) : 0
+                        color: Commons.Color.popups.background
+                        border.width: Math.max(1, Style.normalBorderWidth)
+                        border.color: Qt.darker(welcome.foreground, 1.5)
+
+                        Row {
+                            id: comeBackChip
+                            anchors.centerIn: parent
+                            spacing: Style.space(6)
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: "Stage"
+                                color: welcome.foreground
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: "\u{F003D}" // md-arrange_bring_forward, as on the bar
+                                rotation: 180
+                                color: welcome.foreground
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: "on the bar."
+                        color: welcome.foreground
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                    }
+                }
+
                 Column {
                     id: keyList
                     width: parent.width

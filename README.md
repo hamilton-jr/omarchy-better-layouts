@@ -497,6 +497,10 @@ explains the question; another click, or `Esc`, hides it.
   ones change: a workspace with windows keeps its layout, and a notification
   says which ones.
 
+Under the questions, the welcome card (not the settings card) says how to
+open it again: a middle click on the bar button, pictured as in the first
+question.
+
 A window alone in Stage, Master or Scroll always takes the main spot; to change
 that, set `alone_on_main_spot` in the settings file (see Configuration).
 
