@@ -462,8 +462,8 @@ don't work in Omarchy's menu: Omarchy draws that menu and keeps its keys.
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
-keys and asks three questions ("Welcome, we improve your Omarchy layout
-experience. These are our recommended configs:"),
+keys and asks three questions ("Welcome, this improves your layout experience.
+These are our recommended configs:"),
 the first two answered YES to start with. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 

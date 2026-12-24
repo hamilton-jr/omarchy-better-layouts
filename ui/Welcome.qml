@@ -418,7 +418,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         topPadding: Style.space(4)
                         lineHeight: 1.15
-                        text: welcome.firstRun ? "Welcome, we improve your Omarchy layout experience.\nThese are our recommended configs:" : "Settings"
+                        text: welcome.firstRun ? "Welcome, this improves your layout experience.\nThese are our recommended configs:" : "Settings"
                         color: welcome.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.title
