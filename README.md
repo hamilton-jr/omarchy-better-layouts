@@ -52,7 +52,7 @@ They join Omarchy's own, five in all:
 
 ## AI agents at work
 
-<!-- GIF: an agent's badge on a thumbnail, and the bar button's alert for another workspace -->
+![AI agents at work: Claude Code in the side windows; a question mark and an exclamation mark appear on top of two of them and go away with focus; on another workspace, workspace 2's number on the bar turns into a cog, then a check mark](docs/agents.gif)
 
 Run Claude Code, Codex or Pi in a few windows and keep working: Better Layouts
 tells you which one needs you.
