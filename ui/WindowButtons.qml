@@ -206,6 +206,32 @@ Item {
         return list;
     }
 
+    // The window worked in last on each workspace (workspace id -> address):
+    // the one focused before the focused window, by Hyprland's focus history.
+    // Its button marks it, the logo's inner square in the focused border's
+    // colour, so after a new window takes the main spot you still see where
+    // you were. The history comes with each window event, as the rest.
+    readonly property var lastUsed: {
+        var active = Hyprland.activeToplevel ? String(Hyprland.activeToplevel.address) : "";
+        var best = {};
+        var all = Hyprland.toplevels.values;
+        for (var i = 0; i < all.length; i++) {
+            var info = all[i] ? all[i].lastIpcObject : null;
+            var ws = all[i] ? all[i].workspace : null;
+            if (!info || !ws || info.mapped === false || info.focusHistoryID === undefined || info.focusHistoryID < 0)
+                continue;
+            if (String(all[i].address) === active)
+                continue;
+            var seen = best[ws.id];
+            if (!seen || info.focusHistoryID < seen.order)
+                best[ws.id] = { order: info.focusHistoryID, address: String(all[i].address) };
+        }
+        var map = {};
+        for (var id in best)
+            map[id] = best[id].address;
+        return map;
+    }
+
     // Floating windows in view, to tell whether one covers a window's corner.
     readonly property var floaters: {
         var list = [];
@@ -389,12 +415,16 @@ Item {
             readonly property bool focused: !!(Hyprland.activeToplevel && modelData
                 && String(Hyprland.activeToplevel.address) === String(modelData.address))
             readonly property bool loose: !!(info && (info.floating || buttons.hasTag(info, buttons.floatTag)))
+            // The window worked in last on its workspace (buttons.lastUsed):
+            // its button stays shown, also on HOVER, with the mark.
+            readonly property bool lastUsed: !focused && !!(workspace && modelData)
+                && buttons.lastUsed[workspace.id] === String(modelData.address)
 
             property bool open: false
             // On view: hovered, or always (the setting), unless put away.
             readonly property bool dragged: buttons.draggedAddress !== "" && !!modelData
                 && buttons.draggedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
-            readonly property bool shown: (open || buttons.always) && !dismissed && !dragged
+            readonly property bool shown: (open || buttons.always || lastUsed) && !dismissed && !dragged
             property double openedAt: 0
             // Put away (right click, an early wheel) until the focus moves on.
             property bool dismissed: false
@@ -522,12 +552,45 @@ Item {
 
                 // Omarchy's logo, as on its menu button.
                 Text {
+                    id: logo
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: "\ue900"
                     color: bar.focused ? buttons.activeBorder : buttons.iconColor
                     font.family: "omarchy"
                     font.pixelSize: 18
+                }
+
+                // The window worked in last: the logo's inner square in the
+                // focused border's colour. The logo is one glyph, an outer
+                // square around an inner one with a gap between them (from
+                // 7% to 13% of its width); a copy in that colour shows
+                // through a window cut at 10%, over the inner square alone.
+                TextMetrics {
+                    id: logoInk
+                    font: logo.font
+                    text: logo.text
+                }
+                Item {
+                    id: innerMark
+                    visible: bar.lastUsed
+                    clip: true
+                    readonly property rect ink: logoInk.tightBoundingRect
+                    readonly property real inkLeft: logo.x + ink.x
+                    readonly property real inkTop: logo.y + logo.baselineOffset + ink.y
+                    x: inkLeft + ink.width * 0.1
+                    y: inkTop + ink.height * 0.1
+                    width: ink.width * 0.8
+                    height: ink.height * 0.8
+
+                    Text {
+                        x: logo.x - innerMark.x
+                        y: logo.y - innerMark.y
+                        textFormat: Text.PlainText
+                        text: logo.text
+                        color: buttons.activeBorder
+                        font: logo.font
+                    }
                 }
 
                 MouseArea {
