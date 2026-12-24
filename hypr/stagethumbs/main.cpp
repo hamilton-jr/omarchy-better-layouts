@@ -67,6 +67,7 @@ extern "C" {
 
 #include <unordered_map>
 #include <optional>
+#include <algorithm>
 #include <format>
 #include <cstdio>
 #include <initializer_list>
@@ -705,6 +706,22 @@ static void clearDragTag() {
     }
 }
 
+// Where a dragged window started, kept privately by Hyprland's drag
+// controller: each motion puts the window there plus the pointer's travel.
+// Reached the standard way for a private member (an explicit instantiation
+// may name it), so the grab point can be kept (below).
+template <typename Tag, typename Tag::type Member>
+struct SPrivate {
+    friend typename Tag::type privateMember(Tag) {
+        return Member;
+    }
+};
+struct SBeginDragPosition {
+    using type = Vector2D Layout::Supplementary::CDragStateController::*;
+    friend type privateMember(SBeginDragPosition);
+};
+template struct SPrivate<SBeginDragPosition, &Layout::Supplementary::CDragStateController::m_beginDragPositionXY>;
+
 typedef void (*beginDragFn)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouseBindMode, std::optional<Layout::eRectCorner>, bool);
 static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
     const auto window = target ? target->window() : nullptr;
@@ -729,7 +746,22 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
         g_resizeGrabX = g_pInputManager->getMouseCoordsInternal().x;
         g_resizeDx    = 0;
     }
+    // A tiled window dragged comes loose at another size, centred on the
+    // pointer by Hyprland. It's placed instead so the pointer keeps the spot
+    // it grabbed: grabbed by its top-right corner (the window button), it
+    // stays at the top-right corner, a Stage thumbnail growing to its full
+    // size included.
+    const bool     wasTiled = mode == MBIND_MOVE && window && !window->isFloating();
+    const CBox     before   = wasTiled ? target->position() : CBox{};
+    const Vector2D grab     = g_pInputManager->getMouseCoordsInternal();
     ((beginDragFn)g_hkDragBegin->m_original)(self, target, mode, edge, exclusive);
+    if (wasTiled && window->isFloating() && g_layoutManager->dragController()->target() == target && before.w >= 1 && before.h >= 1) {
+        const CBox now = target->position();
+        const auto rel = Vector2D{std::clamp((grab.x - before.x) / before.w, 0.0, 1.0), std::clamp((grab.y - before.y) / before.h, 0.0, 1.0)};
+        const auto pos = Vector2D{grab.x - rel.x * now.w, grab.y - rel.y * now.h};
+        target->setPositionGlobal(CBox{pos, now.size()});
+        (*g_layoutManager->dragController()).*privateMember(SBeginDragPosition{}) = pos;
+    }
     if (window && (mode == MBIND_MOVE || mode >= MBIND_RESIZE) && g_layoutManager->dragController()->target()) {
         g_dragAnnounced = true;
         announceDrag(std::format("better-layouts:drag 0x{:x}", reinterpret_cast<uintptr_t>(window.get())));
