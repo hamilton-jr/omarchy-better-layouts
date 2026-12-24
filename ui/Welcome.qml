@@ -203,6 +203,9 @@ Item {
     // A click beside the card, or Esc: the welcome card has one way out,
     // Let's Go, so leaving it applies the answers as Let's Go does; leaving
     // the settings card is its Quit, which changes nothing.
+    // The plugin's page, in the footer.
+    readonly property string homepage: "https://github.com/hamilton-jr/omarchy-better-layouts"
+
     function leave() {
         if (welcome.firstRun)
             welcome.done();
@@ -838,15 +841,28 @@ Item {
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
                     }
+                    // The plugin's page: a click opens it in the browser and
+                    // leaves the card as a click outside would.
                     Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
                         textFormat: Text.PlainText
-                        width: parent.width
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                        text: "Back here later: omarchy-shell hamilton-jr.better-layouts setup"
-                        color: welcome.dim
+                        text: welcome.homepage.replace(/^https:\/\//, "")
+                        color: linkMouse.containsMouse ? welcome.accent : welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
+                        font.underline: linkMouse.containsMouse
+
+                        MouseArea {
+                            id: linkMouse
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Qt.openUrlExternally(welcome.homepage);
+                                welcome.leave();
+                            }
+                        }
                     }
                 }
             }
