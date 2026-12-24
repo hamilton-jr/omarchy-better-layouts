@@ -3,8 +3,8 @@
 # Better Layouts for Omarchy
 
 More ways to lay out your windows on [Omarchy](https://omarchy.org/): two new
-layouts, one smart button on every window, and hotkeys for the windows you're
-not using.
+layouts, a Smart Window Button on every window, and hotkeys to control the
+other windows on screen.
 
 </div>
 
@@ -99,11 +99,11 @@ The agents report through hooks you add once:
 
 <div align="center">
 
-## Window Button
+## Smart Window Button
 
 </div>
 
-<img src="docs/window-button.png" align="right" width="120" alt="The window button: Omarchy's logo in a small square in the top-right corner of a window">
+<img src="docs/window-button.png" align="right" width="120" alt="The Smart Window Button: Omarchy's logo in a small square in the top-right corner of a window">
 
 One button with Omarchy's logo in the top-right corner of every window. It
 shows when the mouse gets there (or always, or never: your choice), and does
@@ -120,15 +120,15 @@ everything with the mouse:
 
 Floating windows can wear it too, in place of Omarchy's title bar, and they
 get the focus by a click, not by the mouse passing over them.
-[All about the window button](docs/GUIDE.md#window-buttons).
+[All about the Smart Window Button](docs/GUIDE.md#window-buttons).
 
 <div align="center">
 
-## Hotkeys
+## Control Other Windows
 
 </div>
 
-**The other windows on this workspace**, to clear the view around the one
+**Control the other windows on screen**, to clear the view around the one
 you're working in:
 
 | Key | Does |
@@ -137,6 +137,12 @@ you're working in:
 | `SUPER + PAGE_DOWN` | Minimize all the other windows |
 | `SUPER + PAGE_UP` | Bring back the minimized windows |
 | `SUPER + INSERT` | Turn the minimized tiled windows into tabs |
+
+<div align="center">
+
+## Hotkeys
+
+</div>
 
 **Layouts and windows:**
 
@@ -157,7 +163,7 @@ Every key can be changed: see [the keys](docs/GUIDE.md#the-keys).
 </div>
 
 A middle click on the bar button opens the settings card: the bar button's
-look, the window button, floating windows and the default layouts. The rest
+look, the Smart Window Button, floating windows and the default layouts. The rest
 is in `~/.config/omarchy/hamilton-jr.better-layouts.json`
 ([configuration](docs/GUIDE.md#configuration)).
 
