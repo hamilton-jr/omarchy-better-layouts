@@ -2,11 +2,11 @@
 
 # Better Layouts for Omarchy
 
+</div>
+
 More ways to lay out your windows on [Omarchy](https://omarchy.org/): two new
 layouts, a Smart Window Button on every window, and hotkeys to control the
 other windows on screen.
-
-</div>
 
 <div align="center">
 
@@ -18,20 +18,15 @@ other windows on screen.
 omarchy plugin add https://github.com/hamilton-jr/omarchy-better-layouts --enable
 ```
 
-To update it later:
+<div align="center">
+
+## Update
+
+</div>
 
 ```bash
 omarchy plugin update hamilton-jr.better-layouts
 ```
-
-When you install, Omarchy asks you to confirm and where the bar button goes.
-Then a welcome card opens with the recommended settings already picked: press
-**Let's Go**.
-
-For real live miniatures in Stage, have the build tools installed
-(`omarchy pkg add base-devel`); without them Stage still works, with plain
-small windows. Needs Hyprland 0.57 or newer.
-[More on installing](docs/GUIDE.md#install).
 
 <div align="center">
 
