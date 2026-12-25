@@ -19,6 +19,9 @@ import qs.Commons as Commons
 //
 // A click brings a window back where SUPER + T lets a window loose (the
 // middle, at Float's size), in front and focused (hypr/float.lua, restore).
+// The wheel over a bubble goes on from the window buttons' wheel: up brings
+// the window back maximized, down puts it out of sight, with only the dot on
+// the bar button left (hypr/minimized.lua, hide), one step for each turn.
 // The dock still lists it too, unless it only launches apps ("dock_launcher",
 // hypr/minimized.lua).
 //
@@ -42,6 +45,8 @@ Item {
     // Where they are moved on to while the dock only launches apps.
     readonly property string hiddenWorkspace: "special:better-layouts-minimized"
     readonly property string fromTag: "omarchy-minimized-from-"
+    // On a loose one put out of sight (hypr/minimized.lua).
+    readonly property string hiddenTag: "better-layouts-hidden"
 
     // The icon as big as the dock's (DockWindow.qml), and a circle around it
     // with room for a square icon's corners.
@@ -157,6 +162,10 @@ Item {
         return -1;
     }
 
+    function isHidden(info) {
+        return (info.tags || []).some(function (tag) { return tag === hiddenTag || tag === hiddenTag + "*"; });
+    }
+
     function isMinimized(toplevel) {
         var name = toplevel && toplevel.workspace ? toplevel.workspace.name : "";
         return name === minimizedWorkspace || name === hiddenWorkspace;
@@ -174,14 +183,15 @@ Item {
         return false;
     }
 
-    // Every minimized window that was floating, with where it came from.
+    // Every minimized window that was floating, with where it came from, but
+    // for those put out of sight.
     readonly property var minimized: {
         var list = [];
         var all = Hyprland.toplevels.values;
         for (var i = 0; i < all.length; i++) {
             var toplevel = all[i];
             var info = toplevel ? toplevel.lastIpcObject : null;
-            if (!info || !info.floating || !isMinimized(toplevel))
+            if (!info || !info.floating || !isMinimized(toplevel) || isHidden(info))
                 continue;
             var from = fromWorkspace(info);
             if (from > 0)
@@ -216,10 +226,45 @@ Item {
         return entry ? entry.name : (toplevel && toplevel.wayland ? String(toplevel.wayland.appId || "") : "");
     }
 
-    function restore(toplevel) {
-        var selector = "address:0x" + String(toplevel.address).replace(/^0x/, "");
+    function selector(toplevel) {
+        return "address:0x" + String(toplevel.address).replace(/^0x/, "");
+    }
+
+    function restore(toplevel, maximized) {
         Quickshell.execDetached(["hyprctl", "eval",
-            "if better_layouts and better_layouts.float and better_layouts.float.restore then better_layouts.float.restore(\"" + selector + "\") end"]);
+            "if better_layouts and better_layouts.float and better_layouts.float.restore then better_layouts.float.restore(\"" + selector(toplevel) + "\", " + (maximized === true) + ") end"]);
+    }
+
+    function putOutOfSight(toplevel) {
+        Quickshell.execDetached(["hyprctl", "eval",
+            "if better_layouts and better_layouts.minimized and better_layouts.minimized.hide then better_layouts.minimized.hide(\"" + selector(toplevel) + "\") end"]);
+    }
+
+    // The wheel, for all the bubbles together: one step for each turn, until
+    // it rests. With a bubble gone the next one comes under the pointer, and
+    // the same turn must not take it too.
+    property real wheelTurn: 0
+    property bool wheelActed: false
+
+    // 1 (up) or -1 (down) when the turn comes to a step, else 0.
+    function turnWheel(delta) {
+        if (delta === 0)
+            return 0;
+        wheelRest.restart();
+        wheelTurn += delta;
+        if (wheelActed || Math.abs(wheelTurn) < 120)
+            return 0;
+        wheelActed = true;
+        return wheelTurn > 0 ? 1 : -1;
+    }
+
+    Timer {
+        id: wheelRest
+        interval: 300
+        onTriggered: {
+            shelf.wheelTurn = 0;
+            shelf.wheelActed = false;
+        }
     }
 
     // ---- The flight between a window and its bubble ----
@@ -303,6 +348,20 @@ Item {
         return false;
     }
 
+    // Where a window maximized fills the monitor: all but what the bar and
+    // the dock keep for themselves, its title bar included.
+    function maximizedSpot(monitor) {
+        var m = monitor ? monitor.lastIpcObject : null;
+        if (!m || !m.width || !m.scale)
+            return null;
+        var width = Math.floor(m.width / m.scale + 0.5);
+        var height = Math.floor(m.height / m.scale + 0.5);
+        var turned = (m.transform || 0) % 2 === 1;
+        var kept = m.reserved || [0, 0, 0, 0];
+        return Qt.rect((m.x || 0) + kept[0], (m.y || 0) + kept[1],
+            (turned ? height : width) - kept[0] - kept[2], (turned ? width : height) - kept[1] - kept[3]);
+    }
+
     // Where hypr/float.lua's restore will put the window: Float's opening
     // size, centred on the monitor, on the first 36 px cascade step no other
     // floating window of the workspace sits at. Kept in step with
@@ -381,7 +440,7 @@ Item {
                     shelf.armed();
                 }
             }
-            if (shelf.windowEvents[name] === true)
+            if (shelf.windowEvents[name] === true || (name === "custom" && String(event.data) === "better-layouts-minimized"))
                 refreshNow.restart();
             if (name === "configreloaded")
                 shelf.readLook();
@@ -466,7 +525,9 @@ Item {
                             required property var modelData
                             readonly property var toplevel: modelData
                             readonly property bool away: shelf.bubbleHidden(bubble.toplevel)
-                            readonly property bool hovered: area.containsMouse && !away
+                            // Shrinking away, to be put out of sight.
+                            property bool leaving: false
+                            readonly property bool hovered: area.containsMouse && !away && !leaving
 
                             width: shelf.bubbleSize
                             height: shelf.bubbleSize
@@ -478,7 +539,7 @@ Item {
                                 color: area.pressed ? shelf.pressColor : bubble.hovered ? shelf.hoverColor : shelf.barColor
                                 border.width: Math.max(1, shelf.borderSize)
                                 border.color: shelf.borderColor
-                                scale: bubble.hovered ? 1.1 : 1
+                                scale: bubble.leaving ? 0 : bubble.hovered ? 1.1 : 1
 
                                 Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
 
@@ -532,7 +593,31 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1)
+                                onClicked: if (!bubble.leaving) flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1, false)
+                                onWheel: function (wheel) {
+                                    var step = shelf.turnWheel(wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y);
+                                    if (step === 0 || bubble.away || bubble.leaving)
+                                        return;
+                                    if (step > 0) {
+                                        flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1, true);
+                                        return;
+                                    }
+                                    bubble.leaving = true;
+                                    shrunk.restart();
+                                    stayed.restart();
+                                }
+                            }
+
+                            Timer {
+                                id: shrunk
+                                interval: Math.max(1, Style.duration(120))
+                                onTriggered: shelf.putOutOfSight(bubble.toplevel)
+                            }
+                            // Still here: Hyprland didn't do it.
+                            Timer {
+                                id: stayed
+                                interval: 1500
+                                onTriggered: bubble.leaving = false
                             }
                         }
                     }
@@ -555,6 +640,8 @@ Item {
                 property bool flying: false
                 property bool landing: false
                 property bool primed: false
+                // Flying out to a maximized window.
+                property bool maximized: false
                 property rect bubbleBox: Qt.rect(0, 0, 0, 0)
                 property rect windowBox: Qt.rect(0, 0, 0, 0)
                 property real barHeight: 0
@@ -574,11 +661,13 @@ Item {
                     return Qt.rect(box.x - screenScope.modelData.x, box.y - bar - screenScope.modelData.y, box.width, box.height + bar);
                 }
 
-                function begin(toplevel, direction, box) {
+                function begin(toplevel, direction, box, maximized) {
                     stop();
+                    flight.maximized = maximized === true;
                     flight.toplevel = toplevel;
                     flight.direction = direction;
-                    flight.barHeight = shelf.hasTitleBar(toplevel) ? shelf.titleBarHeight : 0;
+                    // A maximized window's spot has its title bar in it.
+                    flight.barHeight = !flight.maximized && shelf.hasTitleBar(toplevel) ? shelf.titleBarHeight : 0;
                     flight.windowBox = windowRect(box, flight.barHeight);
                     flight.bubbleBox = panel.bubbleRect(toplevel);
                     flight.progress = 0;
@@ -604,7 +693,7 @@ Item {
                         // The window comes back under the box, at the spot the
                         // box grew to; the box goes once it is there.
                         landing = true;
-                        shelf.restore(toplevel);
+                        shelf.restore(toplevel, maximized);
                         landTimeout.restart();
                         return;
                     }
@@ -622,16 +711,18 @@ Item {
                     landing = false;
                     toplevel = null;
                     direction = "";
+                    maximized = false;
                 }
 
-                function flyOut(toplevel, workspaceId) {
-                    var spot = shelf.animate ? shelf.floatSpot(toplevel, monitor, workspaceId) : null;
+                function flyOut(toplevel, workspaceId, maximized) {
+                    var spot = !shelf.animate ? null
+                        : maximized ? shelf.maximizedSpot(monitor) : shelf.floatSpot(toplevel, monitor, workspaceId);
                     if (!spot) {
-                        shelf.restore(toplevel);
+                        shelf.restore(toplevel, maximized);
                         return;
                     }
+                    begin(toplevel, "out", spot, maximized);
                     shelf.hideBubble(toplevel, true);
-                    begin(toplevel, "out", spot);
                 }
 
                 Connections {

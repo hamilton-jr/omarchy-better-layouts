@@ -323,8 +323,8 @@ Item {
             { name: "close_others", text: "Close them" },
             { name: "minimize_others", text: "Minimize them" },
             { name: "restore_minimized", text: "Bring the minimized back" },
-            { name: "loosen_minimized", text: "Minimized tiled ones to bubbles" },
-            { note: "Or the mouse wheel over the bar button: up brings the minimized back, down turns the tiled ones into bubbles." }
+            { name: "loosen_minimized", text: "Hidden minimized ones to bubbles" },
+            { note: "Or the mouse wheel over the bar button: up brings the minimized back, down turns the hidden ones into bubbles." }
         ] },
         { title: "Your Omarchy keys still work", rows: [
             { name: "next", text: "Next layout" },
@@ -675,7 +675,7 @@ Item {
                         stateTexts: welcome.answerWords
                         label: "Dock Only Launches Apps?"
                         hintScale: body.zoom
-                        hint: "YES makes the dock a plain app launcher, for every app:\n\n  left click     always opens a new window, on the workspace you're on\n  middle click   goes to the app's open window, or opens the app\n\nMinimized windows stay out of the dock:\n\n  floating       wait as bubbles in the bottom-right corner; a click brings\n                 one back to the middle of the screen\n  tiled          are hidden, with a small dot under the bar button's icon;\n                 SUPER + PAGE UP brings them back\n\nOnly the apps you pinned show in the dock, open or not, and Omarchy's logo at\nits end opens the Omarchy menu.\n\nNO leaves the dock as Omarchy has it."
+                        hint: "YES makes the dock a plain app launcher, for every app:\n\n  left click     always opens a new window, on the workspace you're on\n  middle click   goes to the app's open window, or opens the app\n\nMinimized windows stay out of the dock:\n\n  floating       wait as bubbles in the bottom-right corner; a click brings\n                 one back to the middle, wheel up maximized, wheel down\n                 hides it\n  tiled          are hidden, with a small dot under the bar button's icon;\n                 SUPER + PAGE UP brings them back\n\nOnly the apps you pinned show in the dock, open or not, and Omarchy's logo at\nits end opens the Omarchy menu.\n\nNO leaves the dock as Omarchy has it."
                         checked: welcome.dockLauncher
                         hasCursor: welcome.cursor === 4
                         hintOpen: welcome.hintRow === 4

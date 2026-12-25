@@ -65,7 +65,8 @@ BarWidget {
   }
 
   // While the dock only launches apps (dock_launcher in the settings file), a
-  // tiled window minimized shows nowhere: a dot under the icon says this
+  // tiled window minimized shows nowhere, nor does a loose one put out of
+  // sight (the wheel down on its bubble): a dot under the icon says this
   // workspace has some (SUPER + PAGE_UP brings them back). The window list is
   // kept fresh by ui/MinimizedShelf.qml.
   property bool dockLauncher: false
@@ -74,8 +75,9 @@ BarWidget {
     var from = "omarchy-minimized-from-" + root.workspaceId
     return Hyprland.toplevels.values.some(function(toplevel) {
       var info = toplevel ? toplevel.lastIpcObject : null
-      if (!info || info.floating || !toplevel.workspace || toplevel.workspace.name !== "special:better-layouts-minimized") return false
-      return (info.tags || []).some(function(tag) { return tag === from || tag === from + "*" })
+      if (!info || !toplevel.workspace || toplevel.workspace.name !== "special:better-layouts-minimized") return false
+      function has(name) { return (info.tags || []).some(function(tag) { return tag === name || tag === name + "*" }) }
+      return has(from) && (!info.floating || has("better-layouts-hidden"))
     })
   }
 

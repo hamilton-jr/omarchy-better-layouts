@@ -5,6 +5,11 @@
 -- tiled ones out of sight, with a dot on the bar button (BarWidget.qml).
 -- Turned off, they all go back to Omarchy's.
 --
+-- A loose window can be put out of sight too (the wheel down on its bubble):
+-- it keeps floating, and the tag better-layouts-hidden says it has no bubble.
+-- The tag goes once the window is back, or gets its bubble back (SUPER +
+-- INSERT, float.lua).
+--
 -- Minimizing itself stays Omarchy's: a window that arrives on
 -- special:minimized is moved on from there. One without the tag that tells
 -- its workspace (omarchy-minimized-from-<id>) stays, as only the dock could
@@ -14,6 +19,7 @@ local M = { launcher = false }
 
 local DOCK = "special:minimized"
 local OWN = "special:better-layouts-minimized"
+local HIDDEN_TAG = "better-layouts-hidden"
 
 function M.is(window)
   local name = window and window.workspace and window.workspace.name
@@ -27,6 +33,45 @@ local function has_origin(window)
     end
   end
   return false
+end
+
+function M.is_hidden(window)
+  for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
+    if tag == HIDDEN_TAG or tag == HIDDEN_TAG .. "*" then
+      return true
+    end
+  end
+  return false
+end
+
+-- Hyprland tells nobody about a tag, so the shell is told to look again.
+local function mark(window, on)
+  hl.dispatch(hl.dsp.window.tag({ tag = (on and "+" or "-") .. HIDDEN_TAG, window = "address:" .. window.address }))
+  hl.dispatch(hl.dsp.event("better-layouts-minimized"))
+end
+
+-- The wheel down on a bubble (MinimizedShelf.qml).
+function M.hide(selector)
+  local address = tostring(selector):gsub("^address:", "")
+  for _, w in ipairs(hl.get_windows()) do
+    if w.address == address and M.is(w) and not M.is_hidden(w) then
+      mark(w, true)
+    end
+  end
+end
+
+function M.show(window)
+  if M.is_hidden(window) then
+    mark(window, false)
+  end
+end
+
+local function show_returned()
+  for _, w in ipairs(hl.get_windows()) do
+    if not M.is(w) then
+      M.show(w)
+    end
+  end
 end
 
 local function settle()
@@ -50,6 +95,8 @@ end
 hl.on("window.move_to_workspace", function(window)
   if M.launcher and window and window.workspace and window.workspace.name == DOCK then
     hl.timer(settle, { type = "oneshot", timeout = 1 })
+  elseif window and not M.is(window) and M.is_hidden(window) then
+    hl.timer(show_returned, { type = "oneshot", timeout = 1 })
   end
 end)
 

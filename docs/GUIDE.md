@@ -194,6 +194,19 @@ comes back where `SUPER + T` lets a window loose: in the middle, at Float's
 size (stepped down and right when the middle is taken), in front of the others
 and focused.
 
+| Mouse on a bubble | Does |
+|---|---|
+| click | Brings the window back to the middle |
+| wheel up | Brings it back maximized; the wheel down on its Smart Window Button then puts it in the middle |
+| wheel down | Puts it out of sight: no bubble, only the small dot under the bar button's icon |
+
+One turn of the wheel is one step, however long: a bubble that comes under the
+pointer as another one goes waits for the next turn. A window put out of sight
+still floats: `SUPER + PAGE_UP` brings it back loose, where it was, and
+`SUPER + INSERT` gives it its bubble again. The dot is there while
+[the dock only launches apps](#dock-as-a-launcher); otherwise the window is
+still in the dock.
+
 - **What it looks like:** a circle with the app's icon, as big as the dock's
   icons. With the pointer over it, it grows a little and the window's title
   shows beside it, to tell two windows of one app apart.
@@ -217,7 +230,8 @@ and focused.
   bubble too. Tiled windows minimized another way (a key, Omarchy's minimize)
   get no bubble; the dock (or `SUPER + PAGE_UP`) brings them back as before.
   `SUPER + INSERT` turns the workspace's minimized tiled windows into loose
-  ones: they stay minimized, and get a bubble each.
+  ones: they stay minimized, and get a bubble each, as do the loose ones put
+  out of sight.
 
 ### AI Agent Badges
 
@@ -346,7 +360,7 @@ close-button plugin, keep one of the two.
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
-| `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as bubbles](#minimized-loose-windows) |
+| `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as bubbles](#minimized-loose-windows); loose ones put out of sight get their bubble back |
 | `SUPER + ALT + F` | Maximize the focused window as the Smart Window Button's [maximize](#smart-window-button) (the wheel up) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
 
 The menu key opens the [bar button's menu](#the-bar-buttons-menu), or Omarchy's
@@ -408,7 +422,7 @@ they open in front (the default), the back one filled when
 | Click | Open the layout menu |
 | Right click | Open behind on or off, on this workspace (as `SUPER + END`) |
 | Wheel up | Bring back every window minimized from this workspace (as `SUPER + PAGE_UP`) |
-| Wheel down | Turn this workspace's minimized tiled windows into [bubbles](#minimized-loose-windows) (as `SUPER + INSERT`) |
+| Wheel down | Turn this workspace's hidden minimized windows into [bubbles](#minimized-loose-windows) (as `SUPER + INSERT`) |
 | Middle click | Open the [settings card](#welcome-card-and-workspace-layouts) |
 
 The button keeps one width whichever name it shows, so the bar doesn't shift
@@ -580,9 +594,10 @@ app in it:
 
 - **Minimized windows stay out of the dock.** One that was floating waits as
   a [bubble](#minimized-loose-windows), and a click there brings it back to the
-  middle. One that was tiled is hidden: a small dot under the bar button's
-  icon says the workspace you're on has some. `SUPER + PAGE_UP` brings them
-  back tiled, and `SUPER + INSERT` turns them into bubbles.
+  middle. One that was tiled is hidden, as is one whose bubble you put away
+  with the wheel: a small dot under the bar button's icon says the workspace
+  you're on has some. `SUPER + PAGE_UP` brings them back as they were, tiled or
+  floating, and `SUPER + INSERT` turns them into bubbles.
 - The middle click only goes to windows that aren't minimized; when all of
   an app's windows are, it opens a new one.
 - **Only pinned apps show.** Omarchy's dock also shows every open app and has
@@ -654,7 +669,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
 | `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
 | `float` | `SUPER + T` | Float or tile the focused window, floating in the middle at Float's size | Omarchy's "Toggle window floating/tiling", same key |
-| `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a bubble each | none, the key is free in Omarchy |
+| `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a bubble each, and loose ones put out of sight get theirs back | none, the key is free in Omarchy |
 | `maximize` | `SUPER + ALT + F` | Maximize the focused window as the maximize button does (a tiled window goes to the layout's main spot first) | Omarchy's "Full width", same key |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
@@ -947,7 +962,8 @@ And these, which Stage has nothing like:
   bar button.
 - [Minimized loose windows](#minimized-loose-windows) wait as bubbles in the
   bottom-right corner, shrinking into them and growing back out, and
-  `SUPER + INSERT` turns minimized tiled windows into loose ones.
+  `SUPER + INSERT` turns minimized tiled windows into loose ones. The wheel
+  over a bubble maximizes the window or puts it out of sight.
 - [AI agent badges](#ai-agent-badges) for Claude Code, Codex and Pi, with
   their hooks.
 

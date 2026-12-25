@@ -435,10 +435,12 @@ end
 -- windows (MinimizedShelf.qml): back on its workspace, where SUPER + T lets a
 -- window loose, in front and focused. It goes back to the workspace it was
 -- minimized from (Omarchy's omarchy-minimized-from-<id> tag), or the active
--- one when it has none.
+-- one when it has none. With "maximized" (the wheel up on its bubble) it fills
+-- the workspace instead, and coming out of that (unmaximize above) puts it at
+-- the same spot.
 local MINIMIZED_FROM = "omarchy-minimized-from-"
 
-function M.restore(selector)
+function M.restore(selector, maximized)
   local window = find(selector)
   if not window then
     return
@@ -471,6 +473,9 @@ function M.restore(selector)
   place_open(find(target) or window)
   hl.dispatch(hl.dsp.focus({ window = target }))
   hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = target }))
+  if maximized then
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
+  end
   hl.timer(function()
     hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = target }))
   end, { type = "oneshot", timeout = 400 })
@@ -480,17 +485,20 @@ end
 -- become loose ones. They stay minimized, now floating and tagged as let
 -- loose, so they join the shelf of minimized loose windows
 -- (MinimizedShelf.qml) and a click there brings each one back to the middle.
+-- Loose ones put out of sight (minimized.lua) get their bubble back too.
 function M.loosen_minimized()
   local ws = hl.get_active_workspace()
   if not ws or ws.special or not ws.id or ws.id <= 0 then
     return
   end
   for _, w in ipairs(hl.get_windows()) do
-    if _G.better_layouts.minimized.is(w) and not w.floating
-      and has_tag(w, MINIMIZED_FROM .. ws.id) then
-      local target = "address:" .. w.address
-      set_floated(target, true)
-      hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+    if _G.better_layouts.minimized.is(w) and has_tag(w, MINIMIZED_FROM .. ws.id) then
+      _G.better_layouts.minimized.show(w)
+      if not w.floating then
+        local target = "address:" .. w.address
+        set_floated(target, true)
+        hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+      end
     end
   end
 end
