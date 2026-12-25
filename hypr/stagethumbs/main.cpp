@@ -25,7 +25,10 @@
 //   - passes the sideways motion of a resize drag (SUPER + right drag) to the
 //     layout, which widens or narrows the middle column (Better Layouts),
 //   - begins that same drag for the window buttons' move button
-//     (hl.plugin.stagethumbs.move), ending it when the left button is let go.
+//     (hl.plugin.stagethumbs.move), ending it when the left button is let go,
+//   - swaps the left and middle clicks on the icons of Omarchy's dock, when
+//     asked to (hl.plugin.stagethumbs.dock): left opens a new window, middle
+//     goes to the open one.
 //
 // The thumbnails only act on tiled, non-fullscreen windows on a workspace
 // whose layout is lua:stage, so a window moved elsewhere goes back to normal
@@ -36,6 +39,8 @@
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/WLSurface.hpp>
+#include <hyprland/src/desktop/view/LayerSurface.hpp>
+#include <hyprland/src/protocols/LayerShell.hpp>
 #include <hyprland/src/workspace/HLWorkspace.hpp>
 #include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/layout/space/Space.hpp>
@@ -70,6 +75,7 @@ extern "C" {
 #include <algorithm>
 #include <format>
 #include <cstdio>
+#include <ctime>
 #include <initializer_list>
 
 using Desktop::View::CWindow;
@@ -1019,6 +1025,101 @@ static int luaMove(lua_State* L) {
     return 1;
 }
 
+// --- the dock's clicks -----------------------------------------------------
+
+// Omarchy's dock goes to an app's open window on a left click and opens a new
+// one on a middle click. dock(true, depth) swaps the two on its icons, for
+// every app: depth is how far the icons reach from the dock's screen edge, so
+// the dock's menus, inward of them, keep their clicks. The dock acts on the
+// release, so a press is held back until then: let go in place it is sent as
+// the other button, and moved with the left button it is sent as it was,
+// late, so dragging icons (and the dock) still works.
+static bool                g_dockSwap  = false;
+static double              g_dockDepth = 0;
+static uint32_t            g_dockHeld  = 0; // the button held back, 0: none
+static bool                g_dockMoved = false;
+static bool                g_dockPass  = false; // our own events, let through
+static Vector2D            g_dockFrom;
+static CHyprSignalListener g_moveListener;
+
+static bool overDockIcons() {
+    const auto surface = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto wl      = surface ? Desktop::View::CWLSurface::fromResource(surface) : nullptr;
+    const auto layer   = wl ? Desktop::View::CLayerSurface::fromView(wl->view()) : nullptr;
+    if (!layer || layer->m_namespace != "omarchy-dock" || !layer->m_layerSurface)
+        return false;
+    const auto box    = layer->m_geometry;
+    const auto mouse  = g_pInputManager->getMouseCoordsInternal();
+    const auto anchor = layer->m_layerSurface->m_current.anchor;
+    // anchored to every edge but the one across from its own
+    if (!(anchor & ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP))
+        return mouse.y >= box.y + box.h - g_dockDepth;
+    if (!(anchor & ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM))
+        return mouse.y < box.y + g_dockDepth;
+    if (!(anchor & ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT))
+        return mouse.x >= box.x + box.w - g_dockDepth;
+    if (!(anchor & ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT))
+        return mouse.x < box.x + g_dockDepth;
+    return false;
+}
+
+static void sendDockButton(uint32_t timeMs, uint32_t button, wl_pointer_button_state state) {
+    g_dockPass = true;
+    g_pInputManager->onMouseButton(IPointer::SButtonEvent{.timeMs = timeMs, .button = button, .state = state, .mouse = true}, g_pSeatManager->m_mouse.lock());
+    g_pSeatManager->sendPointerFrame();
+    g_dockPass = false;
+}
+
+// SUPER + drag and the like keep their clicks (Caps and Num Lock don't count).
+static bool modifierHeld() {
+    using enum Input::eKeyboardModifiers;
+    const auto held = static_cast<uint8_t>(g_pInputManager->getModsFromAllKBs());
+    return held & (uint8_t(HL_MODIFIER_SHIFT) | uint8_t(HL_MODIFIER_CTRL) | uint8_t(HL_MODIFIER_ALT) | uint8_t(HL_MODIFIER_META));
+}
+
+// True when the event is held back.
+static bool onDockButton(const IPointer::SButtonEvent& e) {
+    if (g_dockPass)
+        return false;
+    if (e.state == WL_POINTER_BUTTON_STATE_PRESSED) {
+        if (g_dockHeld || !g_dockSwap || (e.button != BTN_LEFT && e.button != BTN_MIDDLE) || modifierHeld() || !overDockIcons())
+            return false;
+        g_dockHeld  = e.button;
+        g_dockMoved = false;
+        g_dockFrom  = g_pInputManager->getMouseCoordsInternal();
+        return true;
+    }
+    if (!g_dockHeld || e.button != g_dockHeld)
+        return false;
+    const auto held = g_dockHeld;
+    g_dockHeld      = 0;
+    if (!g_dockMoved && overDockIcons()) {
+        const uint32_t other = held == BTN_LEFT ? BTN_MIDDLE : BTN_LEFT;
+        sendDockButton(e.timeMs, other, WL_POINTER_BUTTON_STATE_PRESSED);
+        sendDockButton(e.timeMs, other, WL_POINTER_BUTTON_STATE_RELEASED);
+    }
+    return true;
+}
+
+static void onDockMove() {
+    if (!g_dockHeld || g_dockMoved || g_pInputManager->getMouseCoordsInternal().distance(g_dockFrom) < 4)
+        return;
+    g_dockMoved = true;
+    if (g_dockHeld != BTN_LEFT)
+        return; // the middle button drags nothing: no click either
+    g_dockHeld = 0; // a drag: the real release goes through as it is
+    timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    sendDockButton(now.tv_sec * 1000 + now.tv_nsec / 1000000, BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
+}
+
+// dock(on, depth)
+static int luaDock(lua_State* L) {
+    g_dockDepth = luaL_optnumber(L, 2, 0);
+    g_dockSwap  = lua_toboolean(L, 1) && g_dockDepth > 0;
+    return 0;
+}
+
 // --- plugin lifecycle ------------------------------------------------------
 
 static void* find(const std::string& name, const std::string& demangled) {
@@ -1111,6 +1212,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "watch_alt", luaWatchAlt);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dragging", luaDragging);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "move", luaMove);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dock", luaDock);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
     // a window closed while dragged: don't leave its placeholder behind
@@ -1120,13 +1222,21 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     });
     // Every drag ends here, also one Hyprland refuses as it starts.
     g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] { clearDragTag(); });
-    g_buttonListener    = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo&) { onMouseButton(e); });
+    g_buttonListener    = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
+        if (onDockButton(e)) {
+            info.cancelled = true;
+            return;
+        }
+        onMouseButton(e);
+    });
+    g_moveListener = Event::bus()->m_events.input.mouse.move.listen([](Vector2D, Event::SCallbackInfo&) { onDockMove(); });
 
     return {"stagethumbs", "True miniatures for the Lua stage layout", "sulejman", "0.7"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_buttonListener.reset();
+    g_moveListener.reset();
     endButtonDrag(); // while the hooks are still in
     dropPlaceholder();
     g_keyListener.reset();
@@ -1146,6 +1256,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

@@ -45,18 +45,21 @@ Item {
     // The widget condensed to its icon (true), or the layout's name and the
     // icon (false, the default).
     property bool widgetCompact: false
+    // The dock only launches apps: a left click always opens a new window and
+    // minimized windows stay out of it (true), or as Omarchy has it.
+    property bool dockLauncher: false
     property bool widgetWasOn: true
     readonly property string pluginId: "hamilton-jr.better-layouts"
-    property int cursor: 0 // 0-4 the rows, then the buttons (doneRow, quitRow)
+    property int cursor: 0 // 0-5 the rows, then the buttons (doneRow, quitRow)
     property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
     // Every answer a row can show, so all the switches line up.
     readonly property var answerWords: ["YES", "NO", "TITLE BAR", "BUTTON"]
     // The window button's choices, in the order Space steps through them.
     readonly property var buttonModes: ["hover", "always", "off"]
-    readonly property int doneRow: 5 // Let's Go, Apply Changes
-    readonly property int quitRow: 6 // Quit, on the settings card only
-    readonly property int stops: firstRun ? 6 : 7 // where the cursor can be
+    readonly property int doneRow: 6 // Let's Go, Apply Changes
+    readonly property int quitRow: 7 // Quit, on the settings card only
+    readonly property int stops: firstRun ? 7 : 8 // where the cursor can be
 
     property var keys: ({})
 
@@ -92,6 +95,8 @@ Item {
         // too (the user's choice); the settings card shows what's set.
         welcome.floatingButton = first ? true : settings.floating_button === true;
         welcome.widgetCompact = settings.widget_compact === true;
+        // Recommended on the welcome card; the settings card shows what's set.
+        welcome.dockLauncher = first ? true : settings.dock_launcher === true;
         shellFile.reload();
         welcome.widgetWasOn = welcome.widgetShown();
         welcome.widgetOn = welcome.widgetWasOn;
@@ -177,9 +182,11 @@ Item {
     function flip(row) {
         welcome.hintRow = -1;
         // The rows, top to bottom: the bar button, its look, floating
-        // windows, the window button, the default layouts.
-        if (row === 4)
+        // windows, the window button, the dock, the default layouts.
+        if (row === 5)
             welcome.layouts = !welcome.layouts;
+        else if (row === 4)
+            welcome.dockLauncher = !welcome.dockLauncher;
         else if (row === 3)
             // HOVER, then ALWAYS ON, then NEVER, then HOVER again.
             welcome.buttonsMode = welcome.buttonsMode === "hover" ? "always" : welcome.buttonsMode === "always" ? "off" : "hover";
@@ -194,7 +201,7 @@ Item {
     function done() {
         // The welcome card never uninstalls: its question is only Install?
         var widget = welcome.widgetOn === welcome.widgetWasOn ? "keep" : (welcome.widgetOn ? "show" : "hide");
-        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton), String(welcome.widgetCompact)]);
+        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton), String(welcome.widgetCompact), String(welcome.dockLauncher)]);
         welcome.shown = false;
     }
 
@@ -316,7 +323,8 @@ Item {
             { name: "close_others", text: "Close them" },
             { name: "minimize_others", text: "Minimize them" },
             { name: "restore_minimized", text: "Bring the minimized back" },
-            { name: "loosen_minimized", text: "Minimized tiled ones to tabs" }
+            { name: "loosen_minimized", text: "Minimized tiled ones to tabs" },
+            { note: "Or the mouse wheel over the bar button: up brings the minimized back, down turns the tiled ones into tabs." }
         ] },
         { title: "Your Omarchy keys still work", rows: [
             { name: "next", text: "Next layout" },
@@ -533,7 +541,7 @@ Item {
                     spacing: Style.space(4)
 
                     // The widest row's width, for every row, so their fills match.
-                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, compactQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
+                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, compactQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, dockQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
 
                     // The bar button pictured as on a Stage workspace, so it's
                     // plain which button this is.
@@ -662,13 +670,13 @@ Item {
                         font.pixelSize: Style.font.bodySmall
                     }
                     WelcomeToggle {
-                        id: layoutsQuestion
+                        id: dockQuestion
                         rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
-                        label: "Set Default Layouts?"
+                        label: "Dock Only Launches Apps?"
                         hintScale: body.zoom
-                        hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
-                        checked: welcome.layouts
+                        hint: "YES makes the dock a plain app launcher, for every app:\n\n  left click     always opens a new window, on the workspace you're on\n  middle click   goes to the app's open window, or opens the app\n\nMinimized windows stay out of the dock:\n\n  floating       wait as tabs in the bottom-right corner; a click brings\n                 one back to the middle of the screen\n  tiled          are hidden, with a small dot under the bar button's icon;\n                 SUPER + PAGE UP brings them back\n\nOnly the apps you pinned show in the dock, open or not.\n\nNO leaves the dock as Omarchy has it."
+                        checked: welcome.dockLauncher
                         hasCursor: welcome.cursor === 4
                         hintOpen: welcome.hintRow === 4
                         hintRoom: body.width
@@ -681,6 +689,28 @@ Item {
                         onHovered: function (isHovered) {
                             if (isHovered)
                                 welcome.cursor = 4;
+                        }
+                    }
+                    WelcomeToggle {
+                        id: layoutsQuestion
+                        rowWidth: questions.rowWidth
+                        stateTexts: welcome.answerWords
+                        label: "Set Default Layouts?"
+                        hintScale: body.zoom
+                        hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nOnly empty workspaces change: a workspace with windows keeps its layout.\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
+                        checked: welcome.layouts
+                        hasCursor: welcome.cursor === 5
+                        hintOpen: welcome.hintRow === 5
+                        hintRoom: body.width
+                        hintLeft: choices.x
+                        onHintClicked: welcome.toggleHint(5)
+                        onClicked: {
+                            welcome.cursor = 5;
+                            welcome.flip(5);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 5;
                         }
                     }
                 }

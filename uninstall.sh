@@ -38,6 +38,7 @@ done
 # plugin's folder goes below.
 thumbs=$(cat "$here/hypr/stagethumbs/.loaded" 2>/dev/null || true)
 
+bash "$here/hypr/service.sh" dock off || true
 bash "$here/hypr/service.sh" unpreload
 echo "Removed the preload line from ~/.config/hypr/hyprland.lua."
 

@@ -17,6 +17,10 @@
 #                           shell restart, loaded again by the preload line)
 #        service.sh preload    add the preload line
 #        service.sh unpreload  take the preload line out (uninstall.sh)
+#        service.sh dock on <depth> | off   the dock only launches apps: its
+#                              left and middle clicks swapped, minimized
+#                              windows and unpinned apps kept out of it; or Omarchy's way again
+#                              (ui/DockLauncher.qml)
 #        service.sh enable     turn Better Layouts on again, its button back
 #                              where it was (the "turned off" notice's button)
 
@@ -106,6 +110,161 @@ notify_turned_off() {
     --action "Turn on again" bash "$DIR/service.sh" enable >/dev/null 2>&1 || true
 }
 
+# Terminal and the agents tell the dock to open a new window on every click
+# (X-Omarchy-Dock-Click in their launchers), which would leave no click that
+# goes to the open one. While the dock's clicks are swapped that line is
+# renamed, so they answer as every other app does; swapped back, it gets its
+# name again. Only the launchers in the user's own folder: Omarchy copies its
+# own there, and ui/DockLauncher.qml runs this again when launchers change.
+dock_marks() { # on|off
+  local from=X-Omarchy-Dock-Click to=X-Better-Layouts-Dock-Click file
+  [[ $1 == off ]] && { from=X-Better-Layouts-Dock-Click; to=X-Omarchy-Dock-Click; }
+  for file in "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*.desktop; do
+    [[ -f $file && ! -L $file && -w $file ]] || continue
+    grep -q "^$from=" "$file" || continue
+    # Copied anew by Omarchy next to an older rename: one line is enough.
+    sed -i -e "/^$to=/d" -e "s/^$from=/$to=/" "$file"
+  done
+}
+
+# Minimized windows out of the dock, or back in it (hypr/minimized.lua). Back
+# in it also without Better Layouts loaded: taking the preload line out makes
+# Hyprland reload without it, and no window may be left behind.
+dock_minimized() { # on|off
+  local on=false
+  [[ $1 == on ]] && on=true
+  hyprctl eval "
+    local minimized = _G.better_layouts and _G.better_layouts.minimized
+    if minimized then
+      minimized.set($on)
+    elseif not $on then
+      for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.name == 'special:better-layouts-minimized' then
+          hl.dispatch(hl.dsp.window.move({ workspace = 'special:minimized', follow = false, window = 'address:' .. w.address }))
+        end
+      end
+    end" >/dev/null 2>&1
+}
+
+dock_clicks() { # on <depth> | off
+  local on=false depth=0
+  if [[ $1 == on && ${2:-} =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    # Without the Hyprland part there is no swap: leave the launchers alone.
+    if hyprctl eval 'assert(hl.plugin.stagethumbs.dock)' 2>/dev/null | grep -qx ok; then
+      on=true depth=$2
+    fi
+  fi
+  hyprctl eval "if hl.plugin and hl.plugin.stagethumbs and hl.plugin.stagethumbs.dock then hl.plugin.stagethumbs.dock($on, $depth) end" >/dev/null 2>&1
+  if [[ $on == true ]]; then dock_marks on; else dock_marks off; fi
+}
+
+# Omarchy's dock also shows every open app, pinned or not, and has no setting
+# to leave those out. While the dock only launches apps, a copy of it that
+# shows only the pinned ones takes its place, the way `omarchy plugin clone`
+# replaces a built-in. The copy is made from the dock that is installed, and
+# made again after an Omarchy update. If the dock has changed so much that the
+# edits don't fit, or the copy doesn't answer, Omarchy's own stays.
+DOCK_ID="$ID-dock"
+DOCK_COPY="$HOME/.config/omarchy/plugins/$DOCK_ID"
+DOCK_SOURCE="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/dock"
+
+plugin_on() { # <id>
+  timeout 5 omarchy-shell shell listPlugins 2>/dev/null |
+    jq -e --arg id "$1" 'any(.[]; .id == $id and .enabled)' >/dev/null 2>&1
+}
+
+# A version that failed isn't tried again until something changes or the
+# setting is switched off and on.
+DOCK_FAILED="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/dock-copy-failed"
+
+# Files go in a folder named after their contents: the shell keeps QML it has
+# loaded, so a new version needs a new path.
+make_dock_copy() { # <folder> <version>
+  mkdir -p "$1/$2" && cp -L "$DOCK_SOURCE"/*.qml "$DOCK_SOURCE"/*.js "$DIR/../dock/DockHost.qml" "$1/$2/" || return 1
+  python3 -I - "$1/$2" <<'PY' || return 1
+import sys
+edits = {
+    "Dock.qml": [
+        ("  readonly property var appLibrary: shell ? shell.appLibrary : null\n",
+         "  DockHost { id: host; shell: root.shell }\n  readonly property var appLibrary: host.appLibrary\n"),
+        ("  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})\n",
+         "  readonly property var dockConfig: host.dockConfig\n"),
+        ("  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})\n",
+         "  readonly property var defaultDockConfig: host.defaultDockConfig\n"),
+    ],
+    "DockModel.js": [
+        ("    if (isDockWindow(window)) itemFor(window.key, false).windows.push(window)\n",
+         "    if (isDockWindow(window) && byKey[window.key]) byKey[window.key].windows.push(window)\n"),
+    ],
+}
+for name, changes in edits.items():
+    path = f"{sys.argv[1]}/{name}"
+    text = open(path, encoding="utf-8").read()
+    for old, new in changes:
+        if text.count(old) != 1:
+            sys.exit(f"{name}: Omarchy's dock has changed, the copy can't be made")
+        text = text.replace(old, new)
+    open(path, "w", encoding="utf-8").write(text)
+PY
+  jq --arg id "$DOCK_ID" --arg entry "$2/Dock.qml" '
+    .id = $id | .name = "Dock (Better Layouts)"
+    | .description = "Made by Better Layouts while the dock only launches apps; it goes away with that setting"
+    | .entryPoints.service = $entry
+    | .omarchy = ((.omarchy // {}) + { clonedFrom: "omarchy.dock" })
+  ' "$DOCK_SOURCE/manifest.json" >"$1/manifest.json"
+}
+
+remove_dock_copy() {
+  [[ -d $DOCK_COPY ]] || return 0
+  # Turning the copy off turns Omarchy's dock on again.
+  timeout 5 omarchy-shell shell setPluginEnabled "$DOCK_ID" false >/dev/null 2>&1
+  rm -rf "$DOCK_COPY"
+  timeout 5 omarchy-shell shell rescanPlugins >/dev/null 2>&1
+}
+
+dock_copy_failed() { # <version>
+  mkdir -p "${DOCK_FAILED%/*}" && echo "$1" >"$DOCK_FAILED"
+  remove_dock_copy
+}
+
+dock_copy() { # on|off
+  if [[ $1 != on ]]; then
+    rm -f "$DOCK_FAILED"
+    remove_dock_copy
+    return
+  fi
+  local version stage
+  version="v$(cat "$DOCK_SOURCE"/* "$DIR/../dock/DockHost.qml" "$DIR/service.sh" 2>/dev/null | md5sum | cut -c1-12)"
+  if [[ -d $DOCK_COPY/$version ]] && plugin_on "$DOCK_ID"; then
+    return 0
+  fi
+  [[ $(cat "$DOCK_FAILED" 2>/dev/null) == "$version" ]] && return 0
+  # Omarchy's dock turned off, or replaced by the user's own copy: leave it.
+  plugin_on omarchy.dock || plugin_on "$DOCK_ID" || return 0
+
+  stage=$(mktemp -d "$HOME/.config/omarchy/plugins/.better-layouts-dock.XXXXXX") || return 0
+  if ! make_dock_copy "$stage" "$version"; then
+    rm -rf "$stage"
+    dock_copy_failed "$version"
+    return 0
+  fi
+  remove_dock_copy
+  mv "$stage" "$DOCK_COPY"
+  timeout 5 omarchy-shell shell rescanPlugins >/dev/null 2>&1
+  for _ in {1..40}; do
+    timeout 5 omarchy-shell shell listPlugins 2>/dev/null |
+      jq -e --arg id "$DOCK_ID" 'any(.[]; .id == $id)' >/dev/null 2>&1 && break
+    sleep 0.05
+  done
+  timeout 5 omarchy-shell shell enablePlugin "$DOCK_ID" '{}' >/dev/null 2>&1
+  for _ in {1..20}; do
+    plugin_on "$DOCK_ID" && timeout 5 omarchy-shell omarchy.dock refresh >/dev/null 2>&1 && return 0
+    sleep 0.1
+  done
+  echo "better-layouts: the dock's copy doesn't answer; Omarchy's dock stays" >&2
+  dock_copy_failed "$version"
+}
+
 lua_quote() { # single-quoted Lua string
   local s=${1//\\/\\\\}
   printf "'%s'" "${s//\'/\\\'}"
@@ -189,6 +348,9 @@ case "${1:-start}" in
       sleep 0.1
     done
     if (( off )); then
+      dock_minimized off
+      dock_clicks off
+      dock_copy off
       remove_preload
       notify_turned_off &
     fi
@@ -202,6 +364,11 @@ case "${1:-start}" in
   unpreload)
     remove_preload
     ;;
+  dock)
+    dock_minimized "${2:-off}"
+    dock_clicks "${2:-off}" "${3:-}"
+    dock_copy "${2:-off}"
+    ;;
   enable)
     enabled && exit 0
     omarchy plugin enable "$ID" >/dev/null
@@ -210,7 +377,7 @@ case "${1:-start}" in
     fi
     ;;
   *)
-    echo "usage: $0 start|load|stop|preload|unpreload|enable" >&2
+    echo "usage: $0 start|load|stop|preload|unpreload|dock|enable" >&2
     exit 1
     ;;
 esac

@@ -9,8 +9,9 @@ import "ui"
 
 // Better Layouts' button on the bar: the workspace's layout (and which way
 // new windows open), a keyboard-driven layout menu on a left click, open
-// behind on a right click, the settings card on a middle click. Hidden, it
-// waits in the tray; taken off the bar, Better Layouts turns off with it.
+// behind on a right click, the settings card on a middle click, and the
+// minimized windows back (or into tabs) with the wheel. Hidden, it waits in
+// the tray; taken off the bar, Better Layouts turns off with it.
 BarWidget {
   id: root
   moduleName: "hamilton-jr.better-layouts"
@@ -61,6 +62,21 @@ BarWidget {
     var space = spaceSizer.advanceWidth
     var count = space > 0 ? Math.max(1, Math.ceil(iconMetrics.advanceWidth(root.openBehindIcon) / space)) : 2
     return " ".repeat(count)
+  }
+
+  // While the dock only launches apps (dock_launcher in the settings file), a
+  // tiled window minimized shows nowhere: a dot under the icon says this
+  // workspace has some (SUPER + PAGE_UP brings them back). The window list is
+  // kept fresh by ui/MinimizedShelf.qml.
+  property bool dockLauncher: false
+  readonly property bool hiddenHere: {
+    if (!root.dockLauncher || root.workspaceId < 1) return false
+    var from = "omarchy-minimized-from-" + root.workspaceId
+    return Hyprland.toplevels.values.some(function(toplevel) {
+      var info = toplevel ? toplevel.lastIpcObject : null
+      if (!info || info.floating || !toplevel.workspace || toplevel.workspace.name !== "special:better-layouts-minimized") return false
+      return (info.tags || []).some(function(tag) { return tag === from || tag === from + "*" })
+    })
   }
 
   // Condensed (widget_compact in the settings file): the icon alone.
@@ -492,6 +508,36 @@ BarWidget {
     openBehindProcess.running = true
   }
 
+  // The wheel over the button, for this workspace's minimized windows: up
+  // brings them back (SUPER + PAGE_UP), down turns the tiled ones into tabs
+  // (SUPER + INSERT). One turn acts once, however many notches it has; a
+  // touchpad's small steps add up to a notch first.
+  property real wheelTurn: 0
+  property bool wheelActed: false
+
+  function turnWheel(delta) {
+    if (delta === 0) return
+    wheelRest.restart()
+    if (root.wheelTurn * delta < 0) {
+      root.wheelTurn = 0
+      root.wheelActed = false
+    }
+    root.wheelTurn += delta
+    if (root.wheelActed || Math.abs(root.wheelTurn) < 120) return
+    root.wheelActed = true
+    var action = delta > 0 ? "other_windows.restore" : "float.loosen_minimized"
+    Quickshell.execDetached(["hyprctl", "eval", "if _G.better_layouts and _G.better_layouts.loaded then _G.better_layouts." + action + "() end"])
+  }
+
+  Timer {
+    id: wheelRest
+    interval: 300
+    onTriggered: {
+      root.wheelTurn = 0
+      root.wheelActed = false
+    }
+  }
+
   // A middle click opens the settings card (ui/Welcome.qml).
   function openSettings() {
     root.close()
@@ -536,12 +582,18 @@ BarWidget {
     onFileChanged: reload()
     onLoaded: {
       try {
-        root.compact = (JSON.parse(String(text() || "{}")) || {}).widget_compact === true
+        var settings = JSON.parse(String(text() || "{}")) || {}
+        root.compact = settings.widget_compact === true
+        root.dockLauncher = settings.dock_launcher === true
       } catch (error) {
         root.compact = false
+        root.dockLauncher = false
       }
     }
-    onLoadFailed: root.compact = false
+    onLoadFailed: {
+      root.compact = false
+      root.dockLauncher = false
+    }
   }
 
   FileView {
@@ -642,6 +694,7 @@ BarWidget {
       else if (mouseButton === Qt.MiddleButton) root.openSettings()
       else root.toggle()
     }
+    onWheelMoved: function(delta) { root.turnWheel(delta) }
 
     // The layout's name, at the start of the blank room kept for it (the
     // button centres its text, so the text's own start), lined up with the
@@ -688,6 +741,17 @@ BarWidget {
         font.pixelSize: button.fontSize
         renderType: Text.NativeRendering
       }
+    }
+
+    // Hidden windows here (hiddenHere).
+    Rectangle {
+      visible: root.hiddenHere
+      width: Math.max(3, Math.round(button.fontSize / 4))
+      height: width
+      radius: width / 2
+      color: button.foreground
+      x: Math.round((root.iconApart ? directionIcon.x + directionIcon.width / 2 : button.width / 2) - width / 2)
+      y: Math.round(Math.min(button.height - height - 1, root.iconApart ? directionIcon.y + directionIcon.height + 2 : button.height))
     }
   }
 

@@ -145,6 +145,32 @@ you're working in:
 | `SUPER + PAGE_DOWN` | Minimize all the other windows |
 | `SUPER + PAGE_UP` | Bring back the minimized windows |
 | `SUPER + INSERT` | Turn the minimized tiled windows into tabs |
+| **Wheel up** on the bar button | Same as `SUPER + PAGE_UP` |
+| **Wheel down** on the bar button | Same as `SUPER + INSERT` |
+
+<div align="center">
+
+## Dock as a Launcher
+
+</div>
+
+**The dock only launches apps**: it shows just the ones you pinned, and
+minimized windows stay out of it. It works for every app, Terminal and the AI
+agents too:
+
+| Mouse | Does |
+|---|---|
+| **Left click** | Opens a new window on this workspace |
+| **Middle click** | Goes to the app's open window |
+| **Right click** | The dock's menu, as before |
+
+| Minimized window | Waits |
+|---|---|
+| **Floating** | As a tab in the bottom-right corner; a click brings it back to the middle |
+| **Tiled** | Hidden, with a small dot under the bar button's icon; `SUPER + PAGE_UP` brings it back |
+
+It's one of the welcome card's questions, and can be switched on or off in
+the settings. [All about it](docs/GUIDE.md#dock-as-a-launcher).
 
 <div align="center">
 
@@ -172,7 +198,8 @@ Every key can be changed: see [the keys](docs/GUIDE.md#the-keys).
 </div>
 
 A middle click on the bar button opens the settings card: the bar button's
-look, the Smart Window Button, floating windows and the default layouts. The rest
+look, the Smart Window Button, floating windows, the dock's clicks and the
+default layouts. The rest
 is in `~/.config/omarchy/hamilton-jr.better-layouts.json`
 ([configuration](docs/GUIDE.md#configuration)).
 

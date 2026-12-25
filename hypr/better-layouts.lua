@@ -5,6 +5,7 @@
 --   focus.lua   Scroll's and Tile's main window (switching to a workspace, and
 --               the focused window on a layout change)
 --   stage.lua   the Stage layout and the Master step (a fork of Stage)
+--   minimized.lua  where minimized windows wait: in the dock, or out of it
 --   other-windows.lua  close, minimize or bring back the workspace's other
 --               windows
 --   open-behind.lua  new windows open behind the one you're in, per workspace
@@ -142,6 +143,8 @@ end
 dofile(here .. "cursor.lua")
 dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")
+M.minimized = dofile(here .. "minimized.lua")
+M.minimized.set(read_flag("dock_launcher", false))
 M.other_windows = dofile(here .. "other-windows.lua")
 M.open_behind = dofile(here .. "open-behind.lua")
 M.float = dofile(here .. "float.lua")

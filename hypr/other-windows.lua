@@ -1,7 +1,7 @@
 -- Act on every window of the current workspace except the focused one:
 --
 --   close_others       close them
---   minimize_others    minimize them to the dock, with Omarchy's own minimize
+--   minimize_others    minimize them, with Omarchy's own minimize
 --   restore_minimized  bring back every window minimized from this workspace
 --                      (by minimize_others or any other way)
 --
@@ -37,7 +37,6 @@ end
 -- (omarchy-minimized-from-<id>); that is how restore_minimized finds what to
 -- bring back.
 local MINIMIZED_FROM = "omarchy-minimized-from-"
-local MINIMIZED = "special:minimized"
 
 local function has_tag(window, name)
   for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
@@ -48,8 +47,8 @@ local function has_tag(window, name)
   return false
 end
 
--- Omarchy's own minimize, one window at a time, so the dock can also bring
--- each one back. Focus goes back to the kept window at the end.
+-- Omarchy's own minimize, one window at a time, so each one can also be
+-- brought back alone. Focus goes back to the kept window at the end.
 local function minimize_others()
   local keep, list = others()
   if not keep or #list == 0 then
@@ -64,7 +63,7 @@ local function minimize_others()
 end
 
 -- Bring back every window minimized from this workspace, without moving the
--- focus. Windows minimized from other workspaces stay in the dock.
+-- focus. Windows minimized from other workspaces stay minimized.
 local function restore_minimized()
   local ws = hl.get_active_workspace()
   local active = hl.get_active_window()
@@ -73,7 +72,7 @@ local function restore_minimized()
   end
   local back = 0
   for _, w in ipairs(hl.get_windows()) do
-    if w.workspace and w.workspace.name == MINIMIZED and has_tag(w, MINIMIZED_FROM .. ws.id) then
+    if _G.better_layouts.minimized.is(w) and has_tag(w, MINIMIZED_FROM .. ws.id) then
       hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), follow = false, window = "address:" .. w.address }))
       back = back + 1
     end

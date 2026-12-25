@@ -14,6 +14,7 @@ install command, see the [README](../README.md).
   [open behind](#open-behind)
 - [The bar button](#the-bar-button) and [its menu](#the-bar-buttons-menu)
 - [Welcome card and workspace layouts](#welcome-card-and-workspace-layouts)
+- [Dock as a launcher](#dock-as-a-launcher)
 - [Configuration](#configuration)
 - [Install](#install), [requirements](#requirements), [uninstall](#uninstall)
 - [How it works](#how-it-works), [changes from Stage](#changes-from-stage),
@@ -209,7 +210,8 @@ is taken), in front of the others and focused.
   tab, 300 ms back out. With Hyprland's animations turned off
   (`omarchy toggle animations`) the tabs just appear and the windows come
   straight back.
-- The dock still lists the window too, and brings it back the dock's way.
+- The dock still lists the window too, and brings it back the dock's way,
+  unless [it only launches apps](#dock-as-a-launcher).
 - The Smart Window Button's minimize (the wheel down) lets a tiled window float first, so it gets a
   tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
   get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before.
@@ -339,7 +341,7 @@ close-button plugin, keep one of the two.
 | `XF86Display` | Next layout |
 | `SUPER + SHIFT + L` | Open the layout menu |
 | `SUPER + DELETE` | Close every other window on the workspace, keeping the focused one |
-| `SUPER + PAGE_DOWN` | Minimize every other window on the workspace to the dock |
+| `SUPER + PAGE_DOWN` | Minimize every other window on the workspace |
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
@@ -404,6 +406,8 @@ they open in front (the default), the back one filled when
 |---|---|
 | Click | Open the layout menu |
 | Right click | Open behind on or off, on this workspace (as `SUPER + END`) |
+| Wheel up | Bring back every window minimized from this workspace (as `SUPER + PAGE_UP`) |
+| Wheel down | Turn this workspace's minimized tiled windows into [tabs](#minimized-loose-windows) (as `SUPER + INSERT`) |
 | Middle click | Open the [settings card](#welcome-card-and-workspace-layouts) |
 
 The button keeps one width whichever name it shows, so the bar doesn't shift
@@ -484,7 +488,7 @@ don't work in Omarchy's menu: Omarchy draws that menu and keeps its keys.
 
 The first time Better Layouts starts, right after you install and enable it,
 a welcome card, titled in the letters of the Omarchy logo, lists the main
-keys and asks five questions, each already answered as recommended. It sits in the middle of the screen, 80% as tall as a
+keys and asks six questions, each already answered as recommended. It sits in the middle of the screen, 80% as tall as a
 window alone in Stage and a little wider (96% of its width):
 
 The questions, top to bottom (the ones that matter most first). Each has a
@@ -505,6 +509,10 @@ explains the question; another click, or `Esc`, hides it.
   HOVER shows it on hover, ALWAYS ON all the time, NEVER not at all.
   Three radio boxes, one per answer: a click picks one; `Space` steps
   through the three.
+- **Dock Only Launches Apps?** YES makes the dock a plain launcher and keeps
+  minimized windows out of it ([Dock as a Launcher](#dock-as-a-launcher),
+  `dock_launcher`). The welcome card starts on YES; the settings card shows
+  what's set.
 - **Set Default Layouts?** Workspaces
   1 → Float, 2 → Master, 3 → Scroll, 4 → Stage and 5 → Tile. Only the empty
   ones change: a workspace with windows keeps its layout, and a notification
@@ -555,6 +563,51 @@ Changing Omarchy's default layout forgets the saved layout of every empty
 workspace, but not Stage's own list of workspaces: an empty workspace in
 Stage stays in Stage. Run the script again afterwards to put them all back.
 
+## Dock as a Launcher
+
+On Omarchy, the dock launches apps and also keeps track of windows: a left
+click goes to an app's open window, even on another workspace, and minimized
+windows wait there. With `dock_launcher` on, it only launches apps, for every
+app in it:
+
+| Mouse | Does |
+|---|---|
+| left click | Opens a new window on the workspace you're on |
+| middle click | Goes to the app's open window (again: the next one), or opens the app when it has none |
+| right click | The dock's menu, unchanged |
+| left drag | Moves the icon, unchanged |
+
+- **Minimized windows stay out of the dock.** One that was floating waits as
+  a [tab](#minimized-loose-windows), and a click there brings it back to the
+  middle. One that was tiled is hidden: a small dot under the bar button's
+  icon says the workspace you're on has some. `SUPER + PAGE_UP` brings them
+  back tiled, and `SUPER + INSERT` turns them into tabs.
+- The middle click only goes to windows that aren't minimized; when all of
+  an app's windows are, it opens a new one.
+- **Only pinned apps show.** Omarchy's dock also shows every open app and has
+  no setting to leave those out, so a copy of it takes its place, listed as
+  "Dock (Better Layouts)" (`hamilton-jr.better-layouts-dock`), the way
+  `omarchy plugin clone` replaces a built-in. It is made from the dock on your
+  computer and made again after an Omarchy update; pins, position and every
+  other dock setting are the same ones. If an update changes the dock so much
+  that the copy can't be made or doesn't load, Omarchy's own comes back, open
+  apps included. A dock you turned off or cloned yourself is left alone.
+- Minimized windows wait on `special:better-layouts-minimized` instead of
+  Omarchy's `special:minimized`, so other plugins that list minimized windows
+  don't see them. Switching the option off, or disabling or uninstalling
+  Better Layouts, puts them back in the dock, and Omarchy's own dock back in
+  its place.
+- An app that only ever has one window may bring that one forward instead of
+  opening another; that's the app's choice.
+- Terminal and the AI agents ask Omarchy's dock for a new window on every
+  click (`X-Omarchy-Dock-Click` in their launchers). So that the middle click
+  goes to their open window too, that line is renamed to
+  `X-Better-Layouts-Dock-Click` in the launchers in
+  `~/.local/share/applications` while the option is on. Switching it off, or
+  disabling or uninstalling Better Layouts, puts the name back.
+- The clicks are swapped in the `stagethumbs` Hyprland plugin. Where that can't be
+  built, the dock keeps Omarchy's clicks.
+
 ## Configuration
 
 Better Layouts reads its settings from
@@ -570,6 +623,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | `float_click_to_focus` | `true` | A floating window (every window in Layout Float, and one let loose in Semi or any layout) gets the focus only when you click it, as on Windows, not when the mouse passes over it; tiled windows keep focus following the mouse. `false`: as Omarchy has it; run `hyprctl reload` after |
 | `widget_compact` | `false` | `true`: the bar widget shows only its icon, not the layout's name. Set from the settings card; the widget follows the file at once |
 | `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the Smart Window Button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
+| `dock_launcher` | `false` | `true`: the dock only launches apps: a left click opens a new window, a middle click goes to the open one, only pinned apps show, and minimized windows stay out of it ([Dock as a Launcher](#dock-as-a-launcher)). Set from the welcome or settings card; applies at once |
 | `window_buttons` | `true` | The [Smart Window Button](#smart-window-button) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 
 ```json
@@ -788,6 +842,7 @@ a script that is gone, so run
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master (and the maximize button's move there) |
 | `hypr/focus.lua` | The main window of Scroll and Tile (and the maximize button's move there) |
 | `hypr/cursor.lua` | The hidden cursor after a layout change, and after the maximize button moves a window to the main spot |
+| `ui/DockLauncher.qml`, `hypr/minimized.lua`, `dock/DockHost.qml` | The dock only launches apps: its clicks, where minimized windows wait, and what the copy of the dock (made by `hypr/service.sh`) needs from the shell |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |

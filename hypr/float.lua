@@ -486,7 +486,7 @@ function M.loosen_minimized()
     return
   end
   for _, w in ipairs(hl.get_windows()) do
-    if w.workspace and w.workspace.name == "special:minimized" and not w.floating
+    if _G.better_layouts.minimized.is(w) and not w.floating
       and has_tag(w, MINIMIZED_FROM .. ws.id) then
       local target = "address:" .. w.address
       set_floated(target, true)

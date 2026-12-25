@@ -2,7 +2,7 @@
 # Save what the welcome card (Welcome.qml) was left with when Done was
 # pressed, and note that it has been shown.
 #
-#   setup-apply.sh <layouts yes|no> <window_buttons true|false|always> <widget show|hide|keep> [floating_button true|false] [widget_compact true|false]
+#   setup-apply.sh <layouts yes|no> <window_buttons true|false|always> <widget show|hide|keep> [floating_button true|false] [widget_compact true|false] [dock_launcher true|false]
 #
 # layouts yes gives the empty workspaces 1 to 5 Float, Master, Scroll, Stage
 # and Tile (layout-defaults.sh --empty-only alphabetical). window_buttons
@@ -16,7 +16,9 @@
 # get the window button instead of Omarchy's title bar) goes into the same
 # file, and the title bars follow at once (better-layouts.lua). widget_compact
 # (true: the bar widget shows only its icon) goes there too; the widget
-# follows the file at once.
+# follows the file at once. dock_launcher (true: the dock only launches
+# apps; minimized windows stay out of it) goes there too;
+# ui/DockLauncher.qml follows the file at once.
 set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -24,9 +26,9 @@ settings="$HOME/.config/omarchy/hamilton-jr.better-layouts.json"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage"
 id="hamilton-jr.better-layouts"
 
-layouts=${1:-} buttons=${2:-} widget=${3:-} floating=${4:-} compact=${5:-}
-if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false|always)$ || ! $widget =~ ^(show|hide|keep)$ || ! $floating =~ ^(true|false|)$ || ! $compact =~ ^(true|false|)$ ]]; then
-  echo "Usage: setup-apply.sh <yes|no> <true|false|always> <show|hide|keep> [true|false] [true|false]" >&2
+layouts=${1:-} buttons=${2:-} widget=${3:-} floating=${4:-} compact=${5:-} dock=${6:-}
+if [[ ! $layouts =~ ^(yes|no)$ || ! $buttons =~ ^(true|false|always)$ || ! $widget =~ ^(show|hide|keep)$ || ! $floating =~ ^(true|false|)$ || ! $compact =~ ^(true|false|)$ || ! $dock =~ ^(true|false|)$ ]]; then
+  echo "Usage: setup-apply.sh <yes|no> <true|false|always> <show|hide|keep> [true|false] [true|false] [true|false]" >&2
   exit 1
 fi
 
@@ -45,10 +47,11 @@ fi
 if [[ -n $current ]]; then
   tmp=$(mktemp "$settings.XXXXXX")
   [[ $buttons == always ]] && buttons='"always"'
-  if jq --argjson buttons "$buttons" --arg floating "$floating" --arg compact "$compact" '
+  if jq --argjson buttons "$buttons" --arg floating "$floating" --arg compact "$compact" --arg dock "$dock" '
     .window_buttons = $buttons
     | if $floating == "" then . else .floating_button = ($floating == "true") end
     | if $compact == "" then . else .widget_compact = ($compact == "true") end
+    | if $dock == "" then . else .dock_launcher = ($dock == "true") end
   ' <<<"$current" >"$tmp"; then
     mv "$tmp" "$settings"
   else

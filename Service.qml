@@ -16,6 +16,8 @@ Item {
     Process {
         id: start
         command: ["bash", root.script, "start"]
+        // The Hyprland part is loaded by now (or never will be).
+        onExited: dockLauncher.ready = true
     }
 
     Process {
@@ -97,6 +99,12 @@ Item {
     // Loose windows minimized wait as tabs in the bottom-right corner; a click
     // brings one back to the middle, at Float's size.
     MinimizedShelf {}
+
+    // The dock's left and middle clicks swapped, when set.
+    DockLauncher {
+        id: dockLauncher
+        script: root.script
+    }
 
     // The first start: thanks, the plugin's choices and its main keys. Later
     // on demand: omarchy-shell hamilton-jr.better-layouts setup

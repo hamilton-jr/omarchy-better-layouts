@@ -18,11 +18,12 @@ import qs.Commons as Commons
 //
 // A click brings a window back where SUPER + T lets a window loose (the
 // middle, at Float's size), in front and focused (hypr/float.lua, restore).
-// The dock still lists it too.
+// The dock still lists it too, unless it only launches apps ("dock_launcher",
+// hypr/minimized.lua).
 //
 // Only the tabs of the workspace in view are shown, and none behind a
-// fullscreen window. Tiled windows minimized go back through the dock, as
-// before.
+// fullscreen window. Tiled windows minimized get no tab: they go back through
+// the dock, or with SUPER + PAGE_UP.
 //
 // A window minimized in view shrinks and slides into its tab, and a click on
 // a tab grows the window out of it back to the middle: a box in the title
@@ -37,6 +38,8 @@ Item {
     id: shelf
 
     readonly property string minimizedWorkspace: "special:minimized"
+    // Where they are moved on to while the dock only launches apps.
+    readonly property string hiddenWorkspace: "special:better-layouts-minimized"
     readonly property string fromTag: "omarchy-minimized-from-"
 
     // Omarchy's title bar: 30 high, 10 padding, its colours.
@@ -152,6 +155,23 @@ Item {
         return -1;
     }
 
+    function isMinimized(toplevel) {
+        var name = toplevel && toplevel.workspace ? toplevel.workspace.name : "";
+        return name === minimizedWorkspace || name === hiddenWorkspace;
+    }
+
+    // Put back in the dock from hiddenWorkspace: minimized all along, so it
+    // doesn't fly into its tab again.
+    function wasHidden(address) {
+        var all = Hyprland.toplevels.values;
+        for (var i = 0; i < all.length; i++) {
+            var info = all[i] ? all[i].lastIpcObject : null;
+            if (info && key(all[i].address) === key(address))
+                return !!info.workspace && info.workspace.name === hiddenWorkspace;
+        }
+        return false;
+    }
+
     // Every minimized window that was floating, with where it came from.
     readonly property var minimized: {
         var list = [];
@@ -159,7 +179,7 @@ Item {
         for (var i = 0; i < all.length; i++) {
             var toplevel = all[i];
             var info = toplevel ? toplevel.lastIpcObject : null;
-            if (!info || !info.floating || !toplevel.workspace || toplevel.workspace.name !== minimizedWorkspace)
+            if (!info || !info.floating || !isMinimized(toplevel))
                 continue;
             var from = fromWorkspace(info);
             if (from > 0)
@@ -349,7 +369,7 @@ Item {
             var name = event ? String(event.name) : "";
             if (name === "movewindowv2" && shelf.animate) {
                 var parts = String(event.data || "").split(",");
-                if (parts.length >= 3 && parts.slice(2).join(",") === shelf.minimizedWorkspace) {
+                if (parts.length >= 3 && parts.slice(2).join(",") === shelf.minimizedWorkspace && !shelf.wasHidden(parts[0])) {
                     var pending = Object.assign({}, shelf.justMinimized);
                     pending[shelf.key(parts[0])] = Date.now();
                     shelf.justMinimized = pending;
@@ -623,7 +643,7 @@ Item {
                 Connections {
                     target: flight.landing && flight.toplevel ? flight.toplevel : null
                     function onWorkspaceChanged() {
-                        if (flight.toplevel.workspace && flight.toplevel.workspace.name !== shelf.minimizedWorkspace)
+                        if (flight.toplevel.workspace && !shelf.isMinimized(flight.toplevel))
                             settle.restart();
                     }
                 }
