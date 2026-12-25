@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hamilton-jr.better-layouts",
   "name": "Better Layouts",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": "Hamilton Carmisin Junior",
   "license": "MIT",
   "description": "Two new layouts for Omarchy, Stage and Master, with a layout button on the bar, a Smart Window Button on every window, AI agent badges, and hotkeys to control the other windows on screen.",
