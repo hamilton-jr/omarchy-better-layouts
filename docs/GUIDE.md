@@ -188,7 +188,7 @@ workspace (or the one given) when it is Semi.
 ### Minimized Loose Windows
 
 A window that was floating when you minimized it (let loose in Semi, or on a
-Float workspace) waits as a bubble in the bottom-right corner of the screen,
+Float workspace) waits as a bubble at the bottom of the screen,
 while you are on the workspace it came from. Click a bubble and the window
 comes back where `SUPER + T` lets a window loose: in the middle, at Float's
 size (stepped down and right when the middle is taken), in front of the others
@@ -209,14 +209,17 @@ still in the dock.
 
 - **What it looks like:** a circle with the app's icon, as big as the dock's
   icons. With the pointer over it, it grows a little and the window's title
-  shows beside it, to tell two windows of one app apart.
-- The bubbles stack upwards from the corner, the first one minimized at the
-  bottom, so they never reach the dock in the middle. With the dock on the
-  right edge they stack in the bottom-left corner instead.
+  shows above it, to tell two windows of one app apart.
+- The bubbles stand in a row from the bottom-left corner, each new one to the
+  right of the last, and close up when one goes. The row skips the dock's
+  place in the middle, even while the dock is hidden, and goes on in the
+  bottom-right corner, then in a second row above. On a screen too narrow for
+  that, it stands above the dock.
 - They have the title bars' colours and the border of a window without focus
   (Hyprland's `general:border_size` and the first colour of
   `general:col.inactive_border`), following Hyprland's settings when they
-  change. They are hidden behind a fullscreen window.
+  change. They are hidden behind a fullscreen or maximized window, but for a
+  maximized one beside [a dock that keeps its room](#dock-as-a-launcher).
 - **It flies there:** a window minimized while you watch shrinks into its
   bubble, and a click on a bubble grows the window back out of it to the middle.
   What flies is a plain box in the title bars' colour (no picture of the
@@ -608,6 +611,14 @@ app in it:
   other dock setting are the same ones. If an update changes the dock so much
   that the copy can't be made or doesn't load, Omarchy's own comes back, open
   apps included. A dock you turned off or cloned yourself is left alone.
+- **Always visible, the dock keeps its room.** With the dock's own visibility
+  set to always (its right-click menu, or `omarchy dock visibility always`),
+  windows end where the dock starts, on whichever edge it is, instead of going
+  under it as they do with Omarchy's. A maximized window ends there too, and
+  the dock stays out beside it; only a fullscreen one covers it. At the bottom,
+  the bubbles of minimized windows wait in that same room, over no window. A
+  floating window can still be dragged over it. The dock's other visibility
+  settings keep no room.
 - **The Omarchy menu's button.** Omarchy's logo is always the last thing in
   the dock (on the right, or at the bottom with the dock on a side), in the
   colour of the apps button at the other end. A click opens the Omarchy menu
@@ -855,7 +866,7 @@ a script that is gone, so run
 | `BarWidget.qml`, `i18n/en.json` | The [bar button](#the-bar-button) and its menu, and their words |
 | `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/KeyButton.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, its key-like buttons, and its title in the Omarchy logo's letters |
 | `ui/WindowButtons.qml` | The Smart Window Button (Omarchy's logo) in the corner of tiled windows outside Float |
-| `ui/MinimizedShelf.qml` | The bubbles of minimized loose windows in the bottom-right corner, and the flight between a window and its bubble |
+| `ui/MinimizedShelf.qml` | The bubbles of minimized loose windows along the bottom of the screen, and the flight between a window and its bubble |
 | `ui/AgentBadges.qml`, `ui/AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
@@ -960,8 +971,8 @@ And these, which Stage has nothing like:
   maximized and takes the main spot, rather than staying in front.
 - [Semi](#semi): a workspace with tiled and loose windows is named so on the
   bar button.
-- [Minimized loose windows](#minimized-loose-windows) wait as bubbles in the
-  bottom-right corner, shrinking into them and growing back out, and
+- [Minimized loose windows](#minimized-loose-windows) wait as bubbles in
+  a row from the bottom-left corner, shrinking into them and growing back out, and
   `SUPER + INSERT` turns minimized tiled windows into loose ones. The wheel
   over a bubble maximizes the window or puts it out of sight.
 - [AI agent badges](#ai-agent-badges) for Claude Code, Codex and Pi, with

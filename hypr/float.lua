@@ -471,11 +471,19 @@ function M.restore(selector, maximized)
   end
   -- Read again: it now has its workspace's monitor and neighbours.
   place_open(find(target) or window)
-  hl.dispatch(hl.dsp.focus({ window = target }))
   hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = target }))
-  if maximized then
-    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
-  end
+  -- Focused once it is there: the focus takes the pointer to the window's
+  -- middle, and until Hyprland has drawn it at its new spot the pointer would
+  -- be over the window behind, which then takes the focus.
+  hl.timer(function()
+    if not find(target) then
+      return
+    end
+    hl.dispatch(hl.dsp.focus({ window = target }))
+    if maximized then
+      hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
+    end
+  end, { type = "oneshot", timeout = 30 })
   hl.timer(function()
     hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = target }))
   end, { type = "oneshot", timeout = 400 })

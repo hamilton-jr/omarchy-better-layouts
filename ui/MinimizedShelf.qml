@@ -8,14 +8,16 @@ import qs.Commons as Commons
 
 // The shelf of minimized loose windows: a window that was floating when it was
 // minimized (let loose with SUPER + T or the window buttons, or one of Float's)
-// waits as a bubble in the bottom-right corner of its workspace's monitor: a
-// circle with its app's icon, as big as in the dock. With the pointer over it,
-// it grows a little, as the dock's icons do, and its title shows beside it.
-// The bubbles stack upwards, the first one minimized at the bottom, so however
-// many there are they never reach the dock in the middle of the bottom edge
-// (they share its layer, and the shell doesn't tell where the dock is). The
-// bottom-left corner is left free for what matters more there; with the dock
-// on the right edge, they stack in the bottom-left corner instead.
+// waits as a bubble at the bottom of its workspace's monitor: a circle with its
+// app's icon, as big as in the dock. With the pointer over it, it grows a
+// little, as the dock's icons do, and its title shows above it.
+// The bubbles stand in a row from the bottom-left corner, each new one to the
+// right of the last, and the others close up when one goes. The dock's place in
+// the middle is always skipped, even while the dock is hidden: they share its
+// layer, where whichever came last is in front, and a dock that hides comes
+// out by itself on a workspace without windows. The row goes on after the
+// dock, and then in a second row above. The shell doesn't tell where the dock
+// is, so its length is reckoned the way the dock does (dockSlots).
 //
 // A click brings a window back where SUPER + T lets a window loose (the
 // middle, at Float's size), in front and focused (hypr/float.lua, restore).
@@ -55,10 +57,131 @@ Item {
     readonly property int titleMaxWidth: Math.round(280 * Style.fontScale)
     readonly property int edgeGap: 10
     readonly property int bubbleGap: 8
+    readonly property int bubbleStep: bubbleSize + bubbleGap
 
-    // Omarchy's dock position (shell.json), to keep out of its way.
-    property string dockPosition: "bottom"
-    readonly property bool onRight: dockPosition !== "right"
+    // Omarchy's dock, to keep out of its way: its settings (shell.json, or
+    // Omarchy's own where the user has none), and whether it is Better
+    // Layouts' copy, which has the menu's button and only pinned apps.
+    property var dockConfig: ({})
+    property var dockDefaults: ({})
+    property bool dockCopied: false
+    readonly property string dockPosition: String(dockConfig.position || dockDefaults.position || "bottom")
+    // As in the dock's DockWindow.qml.
+    readonly property int dockSlotSize: iconSize + Style.spacing.md * 2
+    readonly property int dockDepth: dockSlotSize + Style.spacing.xs
+    // Around a dock that is out, a margin of this keeps it out, and takes the
+    // pointer.
+    readonly property int dockMargin: Math.round(dockDepth / 2)
+
+    // Always visible, Better Layouts' copy keeps room for itself and for the
+    // bubbles beside it (make_dock_copy in hypr/service.sh: keep the two in
+    // step), and no window reaches down there.
+    readonly property int dockRoom: bubbleSize + Style.spacing.xs * 2
+    readonly property int dockEdge: ["left", "top", "right", "bottom"].indexOf(dockPosition)
+
+    function dockKeepsRoom(kept) {
+        return dockCopied && String(dockConfig.visibility || dockDefaults.visibility || "") === "always"
+            && dockEdge >= 0 && kept[dockEdge] >= dockRoom;
+    }
+
+    function reservedOn(monitor) {
+        return monitor && monitor.lastIpcObject && monitor.lastIpcObject.reserved ? monitor.lastIpcObject.reserved : [0, 0, 0, 0];
+    }
+
+    // The dock may take or give back its room without a window event.
+    onDockConfigChanged: roomSettled.restart()
+    onDockCopiedChanged: roomSettled.restart()
+
+    Timer {
+        id: roomSettled
+        interval: 400
+        onTriggered: refreshNow.restart()
+    }
+
+    // How many slots the dock has: the button for all apps, the pinned apps that
+    // are installed, and the other open ones.
+    readonly property int dockSlots: {
+        if (dockConfig.visibility === "off")
+            return 0;
+        var installed = DesktopEntries.applications.values.length;
+        var seen = {};
+        var pinned = Array.isArray(dockConfig.pinned) ? dockConfig.pinned : Array.isArray(dockDefaults.pinned) ? dockDefaults.pinned : [];
+        for (var i = 0; i < pinned.length; i++) {
+            var id = String(pinned[i]).replace(/\.desktop$/, "");
+            if (DesktopEntries.byId(id))
+                seen[id] = true;
+        }
+        if (!dockCopied) {
+            var all = Hyprland.toplevels.values;
+            for (var j = 0; j < all.length; j++) {
+                var appId = all[j] && all[j].wayland ? String(all[j].wayland.appId || "") : "";
+                if (!appId)
+                    continue;
+                var entry = DesktopEntries.heuristicLookup(appId);
+                seen[entry ? entry.id : appId] = true;
+            }
+        }
+        return 1 + Object.keys(seen).length + (dockCopied ? 1 : 0);
+    }
+
+    // Where the row runs on a screen this big: how many bubbles fit before the
+    // dock and after it, where each part starts, and how far it stands from
+    // the bottom. "reserved" is what the bar and the dock keep for themselves
+    // on each edge.
+    function rowOn(width, height, reserved) {
+        var keepsRoom = dockKeepsRoom(reserved);
+        // Without the dock's: what the bar keeps.
+        var kept = reserved.map(function (room, i) { return keepsRoom && i === dockEdge ? room - dockRoom : room; });
+        var first = kept[0] + edgeGap;
+        var last = width - kept[2] - edgeGap;
+        // Beside a dock that keeps its room, in that room.
+        var bottom = kept[3] + (keepsRoom && dockPosition === "bottom" ? Style.spacing.xs : edgeGap);
+        var dockLength = dockSlots * dockSlotSize;
+        function fit(from, to) {
+            return Math.max(0, Math.floor((to - from + bubbleGap) / bubbleStep));
+        }
+        if (dockSlots > 0 && dockPosition === "bottom") {
+            // The dock is centred between the edges the bar leaves.
+            var middle = (kept[0] + width - kept[2]) / 2;
+            var before = Math.floor(middle - dockLength / 2) - dockMargin;
+            var after = Math.ceil(middle + dockLength / 2) + dockMargin;
+            var right = fit(after, last);
+            // Up against the right edge, as the first part is against the left.
+            if (fit(first, before) + right >= 4)
+                return { left: fit(first, before), right: right, leftX: first, rightX: last + bubbleGap - right * bubbleStep, bottom: bottom };
+            // Hardly any room beside it: above it.
+            bottom += dockDepth + dockMargin;
+        } else if (dockSlots > 0 && (dockPosition === "left" || dockPosition === "right")) {
+            // At a side, it is only in the way when it reaches this far down.
+            var end = (kept[1] + height - kept[3] + dockLength) / 2 + dockMargin;
+            if (end > height - bottom - bubbleSize) {
+                if (dockPosition === "left")
+                    first += dockDepth + dockMargin;
+                else
+                    last -= dockDepth + dockMargin;
+            }
+        }
+        return { left: Math.max(1, fit(first, last)), right: 0, leftX: first, rightX: 0, bottom: bottom };
+    }
+
+    // The place of a bubble by its number: its left edge, and its top from the
+    // bottom of the screen.
+    function placeIn(row, index) {
+        var each = row.left + row.right;
+        var column = index % each;
+        return Qt.point(column < row.left ? row.leftX + column * bubbleStep : row.rightX + (column - row.left) * bubbleStep,
+            row.bottom + Math.floor(index / each) * bubbleStep + bubbleSize);
+    }
+
+    FileView {
+        path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                shelf.dockDefaults = JSON.parse(String(text() || "{}")).dock || ({});
+            } catch (error) {}
+        }
+    }
 
     FileView {
         id: shellConfig
@@ -69,9 +192,11 @@ Item {
         onLoaded: {
             try {
                 var value = JSON.parse(String(text() || "{}"));
-                shelf.dockPosition = value && value.dock && value.dock.position ? String(value.dock.position) : "bottom";
+                shelf.dockCopied = JSON.stringify(value.plugins || []).indexOf("\"hamilton-jr.better-layouts-dock\"") >= 0
+                    && (value.disabledPlugins || []).indexOf("omarchy.dock") >= 0;
+                shelf.dockConfig = value.dock || ({});
             } catch (error) {
-                shelf.dockPosition = "bottom";
+                // Caught half written: it keeps what it had.
             }
         }
     }
@@ -302,7 +427,26 @@ Item {
         return toplevel ? hiddenBubbles[key(toplevel.address)] === true : false;
     }
 
+    // The bubbles' windows in the order they came: Hyprland's own order changes
+    // as windows come forward.
+    property var lined: []
+
+    function lineUp() {
+        var left = minimized.slice();
+        var next = [];
+        for (var i = 0; i < lined.length; i++) {
+            for (var j = 0; j < left.length; j++) {
+                if (left[j].toplevel === lined[i].toplevel) {
+                    next.push(left.splice(j, 1)[0]);
+                    break;
+                }
+            }
+        }
+        lined = next.concat(left);
+    }
+
     onMinimizedChanged: {
+        lineUp();
         if (!animate)
             return;
         var now = Date.now();
@@ -328,13 +472,26 @@ Item {
             justMinimized = left;
     }
 
-    // A workspace shown on a monitor, without a fullscreen window over it.
+    // Whether a window covers the bubbles: a fullscreen one, and a maximized one
+    // unless the dock keeps room for them.
+    function covered(workspace, monitor) {
+        if (!workspace || !workspace.hasFullscreen)
+            return false;
+        if (dockPosition !== "bottom" || !dockKeepsRoom(reservedOn(monitor)))
+            return true;
+        return Hyprland.toplevels.values.some(function (toplevel) {
+            var info = toplevel ? toplevel.lastIpcObject : null;
+            return !!info && !!toplevel.workspace && toplevel.workspace.id === workspace.id && info.fullscreen >= 2;
+        });
+    }
+
+    // A workspace shown on a monitor, with its bubbles in view.
     function inView(workspaceId) {
         var monitors = Hyprland.monitors.values;
         for (var i = 0; i < monitors.length; i++) {
             var ws = monitors[i].activeWorkspace;
             if (ws && ws.id === workspaceId)
-                return !ws.hasFullscreen;
+                return !covered(ws, monitors[i]);
         }
         return false;
     }
@@ -440,7 +597,8 @@ Item {
                     shelf.armed();
                 }
             }
-            if (shelf.windowEvents[name] === true || (name === "custom" && String(event.data) === "better-layouts-minimized"))
+            if (shelf.windowEvents[name] === true || (name === "custom" && String(event.data) === "better-layouts-minimized")
+                || (name === "openlayer" && String(event.data) === "omarchy-dock"))
                 refreshNow.restart();
             if (name === "configreloaded")
                 shelf.readLook();
@@ -464,29 +622,21 @@ Item {
 
                 readonly property var monitor: Hyprland.monitorFor(screenScope.modelData)
                 readonly property var workspace: monitor ? monitor.activeWorkspace : null
-                // Last first, so the column grows upwards from the first one.
                 readonly property var bubbles: {
                     var id = workspace ? workspace.id : -1;
-                    return shelf.minimized.filter(function (item) { return item.from === id; })
-                        .reverse().map(function (item) { return item.toplevel; });
+                    return shelf.lined.filter(function (item) { return item.from === id; })
+                        .map(function (item) { return item.toplevel; });
                 }
+                readonly property var row: shelf.rowOn(screenScope.modelData.width, screenScope.modelData.height, shelf.reservedOn(monitor))
 
-                // A bubble's box on the screen (the panel sits in its corner), or
-                // the corner itself before the bubble is laid out.
+                // A bubble's box on the screen, where it stands or is sliding to.
                 function bubbleRect(toplevel) {
-                    var size = shelf.bubbleSize;
-                    var x = shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - size : shelf.edgeGap;
-                    var bottom = screenScope.modelData.height - shelf.edgeGap;
-                    for (var i = 0; i < bubbleRepeater.count; i++) {
-                        var item = bubbleRepeater.itemAt(i);
-                        if (item && item.toplevel === toplevel)
-                            return Qt.rect(x, bottom - column.implicitHeight + item.y, size, size);
-                    }
-                    return Qt.rect(x, bottom - size, size, size);
+                    var place = shelf.placeIn(row, Math.max(0, bubbles.indexOf(toplevel)));
+                    return Qt.rect(place.x, screenScope.modelData.height - place.y, shelf.bubbleSize, shelf.bubbleSize);
                 }
 
                 screen: screenScope.modelData
-                visible: bubbles.length > 0 && !(workspace && workspace.hasFullscreen)
+                visible: bubbles.length > 0 && !shelf.covered(workspace, monitor)
                 // Also read again each time it shows up, for a look changed
                 // without a config reload (hyprctl eval).
                 onVisibleChanged: if (visible) shelf.readLook()
@@ -496,23 +646,41 @@ Item {
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 exclusionMode: ExclusionMode.Ignore
-                mask: Region { item: column }
+                // Only the bubbles take the pointer.
+                mask: Region { regions: bubbleRegions.instances }
+
+                Variants {
+                    id: bubbleRegions
+                    model: panel.bubbles.map(function (toplevel, index) { return index; })
+
+                    Region {
+                        required property var modelData
+                        readonly property point place: shelf.placeIn(panel.row, modelData)
+                        x: place.x
+                        y: panel.height - place.y
+                        width: shelf.bubbleSize
+                        height: shelf.bubbleSize
+                    }
+                }
 
                 anchors {
-                    left: !shelf.onRight
-                    right: shelf.onRight
+                    left: true
+                    right: true
                     bottom: true
                 }
-                // Wider and taller than the bubbles, for a title beside one and
-                // for one that has grown; only the bubbles take the pointer.
-                implicitWidth: shelf.edgeGap + shelf.bubbleSize + shelf.bubbleGap * 2 + shelf.titleMaxWidth
-                implicitHeight: Math.max(1, column.implicitHeight + shelf.edgeGap * 2)
+                // Taller than the bubbles, for the title above one.
+                implicitHeight: shelf.placeIn(row, Math.max(0, bubbles.length - 1)).y + shelf.bubbleGap * 2 + titleSize.implicitHeight + Style.spacing.controlPaddingY * 2
 
-                Column {
-                    id: column
-                    x: shelf.onRight ? parent.width - width - shelf.edgeGap : shelf.edgeGap
-                    y: parent.height - height - shelf.edgeGap
-                    spacing: shelf.bubbleGap
+                Text {
+                    id: titleSize
+                    visible: false
+                    text: "0"
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                }
+
+                Item {
+                    anchors.fill: parent
 
                     Repeater {
                         id: bubbleRepeater
@@ -523,14 +691,28 @@ Item {
                         Item {
                             id: bubble
                             required property var modelData
+                            required property int index
                             readonly property var toplevel: modelData
+                            readonly property point place: shelf.placeIn(panel.row, index)
                             readonly property bool away: shelf.bubbleHidden(bubble.toplevel)
                             // Shrinking away, to be put out of sight.
                             property bool leaving: false
                             readonly property bool hovered: area.containsMouse && !away && !leaving
 
+                            // The row closes up; a new one is there at once.
+                            property bool settled: false
+                            Component.onCompleted: Qt.callLater(function () { settled = true; })
+
+                            x: place.x
+                            y: panel.height - place.y
+                            z: hovered ? 1 : 0
                             width: shelf.bubbleSize
                             height: shelf.bubbleSize
+
+                            Behavior on x {
+                                enabled: bubble.settled
+                                NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
+                            }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -556,15 +738,14 @@ Item {
                                 }
                             }
 
-                            // The window's title, on the side away from the
-                            // screen's edge.
+                            // The window's title, above it and within the screen.
                             Rectangle {
                                 id: title
                                 readonly property real pad: Style.spacing.controlPaddingX
                                 width: Math.min(shelf.titleMaxWidth, Math.ceil(label.implicitWidth) + pad * 2)
                                 height: Math.ceil(label.implicitHeight) + Style.spacing.controlPaddingY * 2
-                                x: shelf.onRight ? -width - shelf.bubbleGap : bubble.width + shelf.bubbleGap
-                                y: Math.round((bubble.height - height) / 2)
+                                x: Math.max(shelf.edgeGap, Math.min(panel.width - shelf.edgeGap - width, Math.round(bubble.x + (bubble.width - width) / 2))) - bubble.x
+                                y: -height - shelf.bubbleGap
                                 radius: height / 2
                                 color: shelf.barColor
                                 border.width: Math.max(1, shelf.borderSize)

@@ -398,9 +398,11 @@ Item {
             readonly property real size: 0.8
             readonly property real wider: 1.2
             x: Math.round(box.x + box.w * (1 - size * wider) / 2)
-            y: Math.round(box.y + box.h * (1 - size) / 2)
+            y: Math.max(0, Math.round(box.y + (box.h - height) / 2))
             width: Math.round(box.w * size * wider)
-            height: Math.round(box.h * size)
+            // Taller where its content wouldn't fit, as on a small screen with
+            // a dock that keeps its room.
+            height: Math.min(panel.height, Math.max(Math.round(box.h * size), Math.ceil(body.implicitHeight * body.zoom + Style.space(24) * 2)))
             radius: Style.cornerRadius
             color: Commons.Color.popups.background
             borderSpec: Border.flat(Commons.Color.popups.border, Style.normalBorderWidth)
@@ -675,7 +677,7 @@ Item {
                         stateTexts: welcome.answerWords
                         label: "Dock Only Launches Apps?"
                         hintScale: body.zoom
-                        hint: "YES makes the dock a plain app launcher, for every app:\n\n  left click     always opens a new window, on the workspace you're on\n  middle click   goes to the app's open window, or opens the app\n\nMinimized windows stay out of the dock:\n\n  floating       wait as bubbles in the bottom-right corner; a click brings\n                 one back to the middle, wheel up maximized, wheel down\n                 hides it\n  tiled          are hidden, with a small dot under the bar button's icon;\n                 SUPER + PAGE UP brings them back\n\nOnly the apps you pinned show in the dock, open or not, and Omarchy's logo at\nits end opens the Omarchy menu.\n\nNO leaves the dock as Omarchy has it."
+                        hint: "YES makes the dock a plain app launcher, for every app:\n\n  left click     always opens a new window, on the workspace you're on\n  middle click   goes to the app's open window, or opens the app\n\nMinimized windows stay out of the dock:\n\n  floating       wait as bubbles from the bottom-left corner; a click brings\n                 one back to the middle, wheel up maximized, wheel down\n                 hides it\n  tiled          are hidden, with a small dot under the bar button's icon;\n                 SUPER + PAGE UP brings them back\n\nOnly the apps you pinned show in the dock, open or not, and Omarchy's logo at\nits end opens the Omarchy menu. A dock set to always visible keeps its room:\nwindows end above it.\n\nNO leaves the dock as Omarchy has it."
                         checked: welcome.dockLauncher
                         hasCursor: welcome.cursor === 4
                         hintOpen: welcome.hintRow === 4

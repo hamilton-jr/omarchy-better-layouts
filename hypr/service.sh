@@ -225,6 +225,46 @@ if all(text.count(old) == 1 for old, _ in button):
     open(path, "w", encoding="utf-8").write(text)
 else:
     print("better-layouts: no room for the menu's button in this dock", file=sys.stderr)
+
+# Always visible, the dock keeps its room: windows end where it starts, a
+# maximized one too, so the dock stays out beside that one. The room is for the
+# bubbles of minimized windows as well (ui/MinimizedShelf.qml, dockRoom: keep
+# the two in step). All of it or nothing: where it doesn't fit, windows go
+# under the dock, as Omarchy has it.
+room = {
+    "Dock.qml": [
+        ("  readonly property bool vertical: DockModel.isVertical(position)\n",
+         """  readonly property bool vertical: DockModel.isVertical(position)
+  // Better Layouts: the room the dock keeps for itself on its edge.
+  readonly property int roomKept: visibility === "always" ? Math.round(Math.round(36 * Style.fontScale) * 1.5) + Style.spacing.xs * 2 : 0
+  // The reserved room (left, top, right, bottom) without the dock's own.
+  function reservedByOthers(reserved) {
+    var edge = ["left", "top", "right", "bottom"].indexOf(position)
+    return [0, 1, 2, 3].map(function(i) { return Math.max(0, (reserved[i] || 0) - (i === edge ? roomKept : 0)) })
+  }
+"""),
+    ],
+    "DockWindow.qml": [
+        ('(dock.visibility === "hidden" || fullscreenMode === 1 ||',
+         '(dock.visibility === "hidden" || (fullscreenMode === 1 && dock.roomKept === 0) ||'),
+        ("    var left = reserved[0] || 0, top = reserved[1] || 0,",
+         "    if (dock) reserved = dock.reservedByOthers(reserved)\n    var left = reserved[0] || 0, top = reserved[1] || 0,"),
+        ("  exclusiveZone: 0\n", "  exclusiveZone: dock ? dock.roomKept : 0\n"),
+    ],
+    "DockMovePreview.qml": [
+        ("  readonly property var reserved: monitor && monitor.lastIpcObject && monitor.lastIpcObject.reserved ? monitor.lastIpcObject.reserved : [0, 0, 0, 0]\n",
+         "  readonly property var allReserved: monitor && monitor.lastIpcObject && monitor.lastIpcObject.reserved ? monitor.lastIpcObject.reserved : [0, 0, 0, 0]\n"
+         "  readonly property var reserved: dock ? dock.reservedByOthers(allReserved) : allReserved\n"),
+    ],
+}
+texts = {name: open(f"{sys.argv[1]}/{name}", encoding="utf-8").read() for name in room}
+if all(texts[name].count(old) == 1 for name, changes in room.items() for old, _ in changes):
+    for name, changes in room.items():
+        for old, new in changes:
+            texts[name] = texts[name].replace(old, new)
+        open(f"{sys.argv[1]}/{name}", "w", encoding="utf-8").write(texts[name])
+else:
+    print("better-layouts: this dock can't keep its room", file=sys.stderr)
 PY
   jq --arg id "$DOCK_ID" --arg entry "$2/Dock.qml" '
     .id = $id | .name = "Dock (Better Layouts)"

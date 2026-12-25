@@ -159,7 +159,10 @@ minimized windows stay out of it. It works for every app, Terminal and the AI
 agents too. All apps on the left, yours in the middle, and on the right
 Omarchy's logo, which opens the Omarchy menu.
 
-![The dock as a launcher: a click on the dock opens a calculator, another opens the file manager; both shrink into bubbles in the bottom-right corner, a bubble shows its title and a click brings its window back, and the logo at the end of the dock opens the Omarchy menu](docs/dock.gif)
+**Set to Always Visible, the dock keeps its own room**: windows end above it,
+maximized ones too, and the bubbles of minimized windows wait beside it.
+
+![The dock as a launcher: a click on the dock opens a calculator, another opens the file manager; both shrink into bubbles in the bottom-left corner, a bubble shows its title, a click brings its window back, the logo at the end of the dock opens the Omarchy menu, and the wheel up on the other bubble brings its window back maximized](docs/dock.gif)
 
 | Mouse | Does |
 |---|---|
@@ -169,7 +172,7 @@ Omarchy's logo, which opens the Omarchy menu.
 
 | Minimized window | Waits |
 |---|---|
-| **Floating** | As a bubble with its app's icon in the bottom-right corner |
+| **Floating** | As a bubble with its app's icon, in a row from the bottom-left corner |
 | **Tiled** | Hidden, with a small dot under the bar button's icon; `SUPER + PAGE_UP` brings it back |
 
 | Mouse on a bubble | Does |
