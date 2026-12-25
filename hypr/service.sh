@@ -160,10 +160,11 @@ dock_clicks() { # on <depth> | off
 
 # Omarchy's dock also shows every open app, pinned or not, and has no setting
 # to leave those out. While the dock only launches apps, a copy of it that
-# shows only the pinned ones takes its place, the way `omarchy plugin clone`
-# replaces a built-in. The copy is made from the dock that is installed, and
-# made again after an Omarchy update. If the dock has changed so much that the
-# edits don't fit, or the copy doesn't answer, Omarchy's own stays.
+# shows only the pinned ones, with a button for the Omarchy menu at the end,
+# takes its place, the way `omarchy plugin clone` replaces a built-in. The copy
+# is made from the dock that is installed, and made again after an Omarchy
+# update. If the dock has changed so much that the edits don't fit, or the copy
+# doesn't answer, Omarchy's own stays.
 DOCK_ID="$ID-dock"
 DOCK_COPY="$HOME/.config/omarchy/plugins/$DOCK_ID"
 DOCK_SOURCE="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/dock"
@@ -181,7 +182,7 @@ DOCK_FAILED="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/dock-copy-failed"
 # loaded, so a new version needs a new path.
 make_dock_copy() { # <folder> <version>
   mkdir -p "$1/$2" && cp -L "$DOCK_SOURCE"/*.qml "$DOCK_SOURCE"/*.js "$DIR/../dock/DockHost.qml" "$1/$2/" || return 1
-  python3 -I - "$1/$2" <<'PY' || return 1
+  python3 -I - "$1/$2" "$DIR/../dock/MenuSlot.qmlpart" <<'PY' || return 1
 import sys
 edits = {
     "Dock.qml": [
@@ -205,6 +206,25 @@ for name, changes in edits.items():
             sys.exit(f"{name}: Omarchy's dock has changed, the copy can't be made")
         text = text.replace(old, new)
     open(path, "w", encoding="utf-8").write(text)
+
+# The Omarchy menu's button at the end. Where it doesn't fit, the copy does
+# without it.
+path = f"{sys.argv[1]}/DockWindow.qml"
+text = open(path, encoding="utf-8").read()
+button = [
+    ("      columns: window.vertical ? 1 : appRepeater.count + 1\n",
+     "      columns: window.vertical ? 1 : appRepeater.count + 2\n"),
+    ("        delegate: AppSlot {}\n      }\n",
+     "        delegate: AppSlot {}\n      }\n\n      MenuSlot {}\n"),
+    ("  component AppSlot: Slot {\n",
+     open(sys.argv[2], encoding="utf-8").read() + "  component AppSlot: Slot {\n"),
+]
+if all(text.count(old) == 1 for old, _ in button):
+    for old, new in button:
+        text = text.replace(old, new)
+    open(path, "w", encoding="utf-8").write(text)
+else:
+    print("better-layouts: no room for the menu's button in this dock", file=sys.stderr)
 PY
   jq --arg id "$DOCK_ID" --arg entry "$2/Dock.qml" '
     .id = $id | .name = "Dock (Better Layouts)"
@@ -234,7 +254,7 @@ dock_copy() { # on|off
     return
   fi
   local version stage
-  version="v$(cat "$DOCK_SOURCE"/* "$DIR/../dock/DockHost.qml" "$DIR/service.sh" 2>/dev/null | md5sum | cut -c1-12)"
+  version="v$(cat "$DOCK_SOURCE"/* "$DIR"/../dock/* "$DIR/service.sh" 2>/dev/null | md5sum | cut -c1-12)"
   if [[ -d $DOCK_COPY/$version ]] && plugin_on "$DOCK_ID"; then
     return 0
   fi

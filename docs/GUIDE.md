@@ -592,6 +592,11 @@ app in it:
   other dock setting are the same ones. If an update changes the dock so much
   that the copy can't be made or doesn't load, Omarchy's own comes back, open
   apps included. A dock you turned off or cloned yourself is left alone.
+- **The Omarchy menu's button.** Omarchy's logo is always the last thing in
+  the dock (on the right, or at the bottom with the dock on a side), in the
+  colour of the apps button at the other end. A click opens the Omarchy menu
+  and another closes it; a right click opens the dock's own options, as on the
+  apps button. It isn't an app: it can't be dragged or removed on its own.
 - Minimized windows wait on `special:better-layouts-minimized` instead of
   Omarchy's `special:minimized`, so other plugins that list minimized windows
   don't see them. Switching the option off, or disabling or uninstalling
@@ -842,7 +847,7 @@ a script that is gone, so run
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master (and the maximize button's move there) |
 | `hypr/focus.lua` | The main window of Scroll and Tile (and the maximize button's move there) |
 | `hypr/cursor.lua` | The hidden cursor after a layout change, and after the maximize button moves a window to the main spot |
-| `ui/DockLauncher.qml`, `hypr/minimized.lua`, `dock/DockHost.qml` | The dock only launches apps: its clicks, where minimized windows wait, and what the copy of the dock (made by `hypr/service.sh`) needs from the shell |
+| `ui/DockLauncher.qml`, `hypr/minimized.lua`, `dock/` | The dock only launches apps: its clicks, where minimized windows wait, and what goes into the copy of the dock that `hypr/service.sh` makes (its settings, the menu's button) |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |

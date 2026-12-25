@@ -156,7 +156,8 @@ you're working in:
 
 **The dock only launches apps**: it shows just the ones you pinned, and
 minimized windows stay out of it. It works for every app, Terminal and the AI
-agents too:
+agents too. All apps on the left, yours in the middle, and on the right
+Omarchy's logo, which opens the Omarchy menu:
 
 | Mouse | Does |
 |---|---|
