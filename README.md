@@ -157,7 +157,9 @@ you're working in:
 **The dock only launches apps**: it shows just the ones you pinned, and
 minimized windows stay out of it. It works for every app, Terminal and the AI
 agents too. All apps on the left, yours in the middle, and on the right
-Omarchy's logo, which opens the Omarchy menu:
+Omarchy's logo, which opens the Omarchy menu.
+
+![The dock as a launcher: a click on the dock opens a calculator, another opens the file manager; both shrink into bubbles in the bottom-right corner, a bubble shows its title and a click brings its window back, and the logo at the end of the dock opens the Omarchy menu](docs/dock.gif)
 
 | Mouse | Does |
 |---|---|
