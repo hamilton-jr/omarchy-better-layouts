@@ -1,4 +1,5 @@
-  // Better Layouts: the Omarchy menu's button, always the dock's last, a pair
+  // Better Layouts: the Omarchy menu's button, for a dock whose middle has no
+  // room for the wordmark (CenterSlot.qmlpart): always the dock's last, a pair
   // with the apps button at the other end. hypr/service.sh puts this into the
   // copy of the dock (DockWindow.qml), whose Slot it builds on.
   component MenuSlot: Slot {

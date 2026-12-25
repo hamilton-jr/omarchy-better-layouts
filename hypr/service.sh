@@ -181,8 +181,8 @@ DOCK_FAILED="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/dock-copy-failed"
 # Files go in a folder named after their contents: the shell keeps QML it has
 # loaded, so a new version needs a new path.
 make_dock_copy() { # <folder> <version>
-  mkdir -p "$1/$2" && cp -L "$DOCK_SOURCE"/*.qml "$DOCK_SOURCE"/*.js "$DIR/../dock/DockHost.qml" "$1/$2/" || return 1
-  python3 -I - "$1/$2" "$DIR/../dock/MenuSlot.qmlpart" <<'PY' || return 1
+  mkdir -p "$1/$2" && cp -L "$DOCK_SOURCE"/*.qml "$DOCK_SOURCE"/*.js "$DIR"/../dock/*.qml "$1/$2/" || return 1
+  python3 -I - "$1/$2" "$DIR/../dock/MenuSlot.qmlpart" "$DIR/../dock/CenterSlot.qmlpart" <<'PY' || return 1
 import sys
 edits = {
     "Dock.qml": [
@@ -191,7 +191,8 @@ edits = {
         ("  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})\n",
          "  readonly property var dockConfig: host.dockConfig\n"),
         ("  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})\n",
-         "  readonly property var defaultDockConfig: host.defaultDockConfig\n"),
+         "  readonly property var defaultDockConfig: host.defaultDockConfig\n"
+         "  readonly property string logoLook: host.logoLook\n  function logoClicked(middle) { host.logoClicked(middle) }\n"),
     ],
     "DockModel.js": [
         ("    if (isDockWindow(window)) itemFor(window.key, false).windows.push(window)\n",
@@ -207,10 +208,74 @@ for name, changes in edits.items():
         text = text.replace(old, new)
     open(path, "w", encoding="utf-8").write(text)
 
-# The Omarchy menu's button at the end. Where it doesn't fit, the copy does
-# without it.
+# One button in the middle for the Omarchy menu and all apps, with the apps on
+# both sides (CenterSlot.qmlpart). All of it or nothing: where it doesn't fit,
+# the dock keeps its button for all apps at the start and gets the menu's at
+# the end (MenuSlot.qmlpart); where that doesn't fit either, it does without.
+CENTER = 2
 path = f"{sys.argv[1]}/DockWindow.qml"
 text = open(path, encoding="utf-8").read()
+center = [
+    ("""    Grid {
+      id: slots
+      anchors.centerIn: parent
+      columns: window.vertical ? 1 : appRepeater.count + 1
+
+      AppsSlot {}
+
+      Repeater {
+        id: appRepeater
+        model: window.dock ? window.dock.itemModel : null
+
+        delegate: AppSlot {}
+      }
+    }
+""", """    Item {
+      id: slots
+      anchors.centerIn: parent
+      implicitWidth: (window.sideSlots * 2 + window.centerSlots) * window.slotSize
+      implicitHeight: window.slotSize + window.gap
+      width: implicitWidth
+      height: implicitHeight
+
+      AppsSlot { visible: window.fillsIn }
+
+      CenterSlot { x: window.sideSlots * window.slotSize }
+
+      Repeater {
+        id: appRepeater
+        model: window.dock ? window.dock.itemModel : null
+
+        delegate: AppSlot { x: window.slotX(index) }
+      }
+    }
+"""),
+    ("""  // The slot a point along the dock falls before, counting from the first app,
+  // which comes after the apps button.
+  function slotIndexAt(point) {
+    var along = window.vertical ? point.y : point.x
+    var first = window.slotSize
+    var count = window.dock ? window.dock.itemModel.count : 0
+    return Math.max(0, Math.min(count, Math.round((along - first) / window.slotSize)))
+  }
+""", ""),
+    ("    property real displayedShift: window.insertIndex >= 0 ? -window.slotSize / 2 : 0\n",
+     "    property real displayedShift: window.insertIndex >= 0 && !window.insertAfter ? -window.slotSize : 0\n"),
+    ("    readonly property real shift: window.insertIndex >= 0 ? (index >= window.insertIndex ? 1 : -1) * window.slotSize / 2\n",
+     "    readonly property real shift: window.insertIndex >= 0 ? (window.insertAfter ? (index >= window.insertIndex ? window.slotSize : 0) : (index < window.insertIndex ? -window.slotSize : 0))\n"),
+    ("(window.dragIndex < index && index <= window.dropIndex) ? -window.slotSize\n",
+     "(window.dragIndex < index && index <= window.dropIndex) ? window.slotX(index - 1) - window.slotX(index)\n"),
+    ("(window.dropIndex <= index && index < window.dragIndex) ? window.slotSize\n",
+     "(window.dropIndex <= index && index < window.dragIndex) ? window.slotX(index + 1) - window.slotX(index)\n"),
+    ("window.dropIndex = DockModel.dropIndex(appSlot.index, delta, window.slotSize, appRepeater.count)\n",
+     "window.dropIndex = window.dropIndexFor(appSlot.index, delta)\n"),
+    ("window.dock.moveEdge = DockModel.nearestEdge(point.x, point.y, window.screen.width, window.screen.height, window.barEdge)\n",
+     "window.dock.moveEdge = window.edgeAt(point)\n"),
+    ('visible: window.openSubmenu === "position" && modelData[0] !== window.barEdge\n',
+     'visible: window.openSubmenu === "position" && (modelData[0] === "top" || modelData[0] === "bottom")\n'),
+    ("  component AppSlot: Slot {\n",
+     open(sys.argv[3], encoding="utf-8").read().replace("@SLOTS@", str(CENTER)) + "  component AppSlot: Slot {\n"),
+]
 button = [
     ("      columns: window.vertical ? 1 : appRepeater.count + 1\n",
      "      columns: window.vertical ? 1 : appRepeater.count + 2\n"),
@@ -219,8 +284,14 @@ button = [
     ("  component AppSlot: Slot {\n",
      open(sys.argv[2], encoding="utf-8").read() + "  component AppSlot: Slot {\n"),
 ]
-if all(text.count(old) == 1 for old, _ in button):
-    for old, new in button:
+centered = all(text.count(old) == 1 for old, _ in center)
+if not centered:
+    print("better-layouts: no room for one button in the middle of this dock", file=sys.stderr)
+    center = button
+# ui/MinimizedShelf.qml reads from the manifest how long the dock is.
+open(f"{sys.argv[1]}/center", "w").write(str(CENTER if centered else 0))
+if all(text.count(old) == 1 for old, _ in center):
+    for old, new in center:
         text = text.replace(old, new)
     open(path, "w", encoding="utf-8").write(text)
 else:
@@ -266,11 +337,11 @@ if all(texts[name].count(old) == 1 for name, changes in room.items() for old, _ 
 else:
     print("better-layouts: this dock can't keep its room", file=sys.stderr)
 PY
-  jq --arg id "$DOCK_ID" --arg entry "$2/Dock.qml" '
+  jq --arg id "$DOCK_ID" --arg entry "$2/Dock.qml" --argjson center "$(cat "$1/$2/center")" '
     .id = $id | .name = "Dock (Better Layouts)"
     | .description = "Made by Better Layouts while the dock only launches apps; it goes away with that setting"
     | .entryPoints.service = $entry
-    | .omarchy = ((.omarchy // {}) + { clonedFrom: "omarchy.dock" })
+    | .omarchy = ((.omarchy // {}) + { clonedFrom: "omarchy.dock", centerSlots: $center })
   ' "$DOCK_SOURCE/manifest.json" >"$1/manifest.json"
 }
 

@@ -592,8 +592,8 @@ app in it:
 |---|---|
 | left click | Opens a new window on the workspace you're on |
 | middle click | Goes to the app's open window (again: the next one), or opens the app when it has none |
-| right click | The dock's menu, unchanged |
-| left drag | Moves the icon, unchanged |
+| right click | The app's menu, unchanged |
+| left drag | Moves the icon, over the logo to the other side too |
 
 - **Minimized windows stay out of the dock.** One that was floating waits as
   a [bubble](#minimized-loose-windows), and a click there brings it back to the
@@ -607,23 +607,40 @@ app in it:
   no setting to leave those out, so a copy of it takes its place, listed as
   "Dock (Better Layouts)" (`hamilton-jr.better-layouts-dock`), the way
   `omarchy plugin clone` replaces a built-in. It is made from the dock on your
-  computer and made again after an Omarchy update; pins, position and every
-  other dock setting are the same ones. If an update changes the dock so much
+  computer and made again after an Omarchy update; pins, visibility and every
+  other dock setting are the same ones, except that it takes no side of the
+  screen (below). If an update changes the dock so much
   that the copy can't be made or doesn't load, Omarchy's own comes back, open
   apps included. A dock you turned off or cloned yourself is left alone.
 - **Always visible, the dock keeps its room.** With the dock's own visibility
-  set to always (its right-click menu, or `omarchy dock visibility always`),
-  windows end where the dock starts, on whichever edge it is, instead of going
+  set to always (Appearance > Dock in the Omarchy menu, or `omarchy dock
+  visibility always`), windows end where the dock starts instead of going
   under it as they do with Omarchy's. A maximized window ends there too, and
   the dock stays out beside it; only a fullscreen one covers it. At the bottom,
   the bubbles of minimized windows wait in that same room, over no window. A
   floating window can still be dragged over it. The dock's other visibility
   settings keep no room.
-- **The Omarchy menu's button.** Omarchy's logo is always the last thing in
-  the dock (on the right, or at the bottom with the dock on a side), in the
-  colour of the apps button at the other end. A click opens the Omarchy menu
-  and another closes it; a right click opens the dock's own options, as on the
-  apps button. It isn't an app: it can't be dragged or removed on its own.
+- **The logo in the middle.** One button, as wide as two, takes the place of
+  the apps button and always stands at the exact middle of the dock. A click
+  opens the Omarchy menu and another closes it, a right click opens the app
+  launcher, and a middle click changes its look: the theme's text colour, its
+  accent colour, and each of those in the splash screen's shaded bands
+  (`dock_logo`). Dragging it moves the whole dock. It can't be removed on its
+  own.
+- **As many apps on each side.** With an odd number of apps, the button for
+  all apps fills in as the first one on the left, and goes when the number is
+  even again. A new pin goes to the end, so an app may change sides to keep
+  them even. That button does what it does in Omarchy's dock: a click opens
+  the launcher, a right click the dock's own options. Without it, those are in
+  the Omarchy menu, under Appearance > Dock.
+- **Top or bottom only.** The logo is too wide for a dock at a side, so this
+  dock doesn't go there: dragged or set to a side, it stays where it is. If
+  Omarchy's dock was at a side when you switched this one on, this one starts
+  at the bottom. For a dock at a side, switch the option off: Omarchy's own
+  comes back and goes anywhere.
+- If an Omarchy update changes the dock so that the logo doesn't fit in the
+  middle, the dock keeps its apps button on the left and gets a button for the
+  Omarchy menu on the right.
 - Minimized windows wait on `special:better-layouts-minimized` instead of
   Omarchy's `special:minimized`, so other plugins that list minimized windows
   don't see them. Switching the option off, or disabling or uninstalling
@@ -656,6 +673,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | `widget_compact` | `false` | `true`: the bar widget shows only its icon, not the layout's name. Set from the settings card; the widget follows the file at once |
 | `floating_button` | `false` | `true`: floating windows (Layout Float's too) get the Smart Window Button in place of Omarchy's title bar (not while `window_buttons` is `false`). Set from the settings card; by hand, run `hyprctl reload` after |
 | `dock_launcher` | `false` | `true`: the dock only launches apps: a left click opens a new window, a middle click goes to the open one, only pinned apps show, and minimized windows stay out of it ([Dock as a Launcher](#dock-as-a-launcher)). Set from the welcome or settings card; applies at once |
+| `dock_logo` | `"text"` | The look of the logo in the middle of that dock: `"text"`, `"accent"`, `"text-bands"` or `"accent-bands"`. A middle click on the logo steps through them; applies at once |
 | `window_buttons` | `true` | The [Smart Window Button](#smart-window-button) on tiled windows: `true` on hover, `"always"` shown all the time (a right double click still puts it away), `false` none | For example:
 
 ```json
@@ -874,7 +892,7 @@ a script that is gone, so run
 | `hypr/stage.lua` | The Stage layout, the Master step, entering and leaving Stage from any layout, and the main window of Stage and Master (and the maximize button's move there) |
 | `hypr/focus.lua` | The main window of Scroll and Tile (and the maximize button's move there) |
 | `hypr/cursor.lua` | The hidden cursor after a layout change, and after the maximize button moves a window to the main spot |
-| `ui/DockLauncher.qml`, `hypr/minimized.lua`, `dock/` | The dock only launches apps: its clicks, where minimized windows wait, and what goes into the copy of the dock that `hypr/service.sh` makes (its settings, the menu's button) |
+| `ui/DockLauncher.qml`, `hypr/minimized.lua`, `dock/` | The dock only launches apps: its clicks, where minimized windows wait, and what goes into the copy of the dock that `hypr/service.sh` makes (its settings, the logo in the middle) |
 | `hypr/other-windows.lua` | Close, minimize or bring back the workspace's other windows |
 | `hypr/open-behind.lua` | Open behind: new windows without focus and off the main spot, per workspace |
 | `hypr/scroll.lua` | Scroll's lone window on the right column: a wide left gap on the workspace while it has one tiled window |

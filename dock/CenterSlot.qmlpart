@@ -1,0 +1,124 @@
+  // ---- Better Layouts: the button in the middle ----
+  //
+  // hypr/service.sh puts this into the copy of the dock (DockWindow.qml). One
+  // wide button with the omarchy wordmark, always at the dock's exact middle,
+  // and as many slots on one side of it as on the other: with an odd number of
+  // apps, the button for all apps fills in as the first slot.
+  readonly property int centerSlots: @SLOTS@
+  readonly property int appCount: dock ? dock.itemModel.count : 0
+  readonly property bool fillsIn: appCount % 2 === 1
+  readonly property int sideSlots: Math.ceil(appCount / 2)
+  // The apps before the button.
+  readonly property int appsBefore: sideSlots - (fillsIn ? 1 : 0)
+  // Whether an app dragged in from the app grid would land after the button.
+  property bool insertAfter: false
+
+  function slotX(index) {
+    var cell = index + (fillsIn ? 1 : 0)
+    return (cell + (cell >= sideSlots ? centerSlots : 0)) * slotSize
+  }
+
+  // The slot a point along the dock falls before, counting from the first app.
+  function slotIndexAt(point) {
+    window.insertAfter = point.x >= (sideSlots + centerSlots / 2) * slotSize
+    if (!window.insertAfter)
+      return Math.max(0, Math.min(appsBefore, Math.round(point.x / slotSize) - (fillsIn ? 1 : 0)))
+    return appsBefore + Math.max(0, Math.min(appCount - appsBefore, Math.round(point.x / slotSize) - sideSlots - centerSlots))
+  }
+
+  // Where an app dragged this far along the dock would land: the nearest slot.
+  function dropIndexFor(index, delta) {
+    var x = slotX(index) + delta
+    var best = index
+    for (var i = 0; i < appCount; i++)
+      if (Math.abs(slotX(i) - x) < Math.abs(slotX(best) - x)) best = i
+    return best
+  }
+
+  // The dock stands at the top (below the bar, when that is there) or the
+  // bottom, so a drag to a side moves nothing.
+  function edgeAt(point) {
+    return point.y < window.screen.height / 2 ? "top" : "bottom"
+  }
+
+  // A click opens the Omarchy menu, a right click the grid of all apps, and a
+  // middle click changes its look. Dragged, it moves the whole dock, as the
+  // button for all apps does.
+  component CenterSlot: Slot {
+    id: centerSlot
+
+    property point pressPoint
+    property bool dragged: false
+
+    width: window.centerSlots * window.slotSize
+    mouse.cursorShape: window.movingDock ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+    function screenPoint(event) {
+      var at = window.origin()
+      var point = centerSlot.mapToItem(window.contentItem, event.x, event.y)
+      return Qt.point(at.x + point.x, at.y + point.y)
+    }
+
+    mouse.onPressed: function(event) {
+      if (!window.movingDock) centerSlot.dragged = false
+      if (event.button === Qt.LeftButton) centerSlot.pressPoint = Qt.point(event.x, event.y)
+    }
+
+    mouse.onPositionChanged: function(event) {
+      if (!(centerSlot.mouse.pressedButtons & Qt.LeftButton)) return
+      if (!window.movingDock) {
+        if (Math.hypot(event.x - centerSlot.pressPoint.x, event.y - centerSlot.pressPoint.y) < Style.space(6)) return
+        window.closeMenu()
+        centerSlot.dragged = true
+        window.movingDock = true
+      }
+      window.trackMove(centerSlot.screenPoint(event))
+    }
+
+    mouse.onReleased: function(event) {
+      if (!window.movingDock || event.button !== Qt.LeftButton) return
+      window.trackMove(centerSlot.screenPoint(event))
+      var edge = window.dock ? window.dock.moveEdge : ""
+      window.endMove()
+      if (edge && edge !== window.position) window.moveTo(edge)
+      else if (window.autohide) hideTimer.restart()
+    }
+
+    mouse.onCanceled: {
+      window.endMove()
+      if (window.autohide) hideTimer.restart()
+    }
+
+    mouse.onClicked: function(event) {
+      // A drag ends in a release over the button, which is not a click on it.
+      if (centerSlot.dragged) {
+        centerSlot.dragged = false
+        return
+      }
+      window.closeMenu()
+      if (!window.dock) return
+      if (event.button === Qt.RightButton) window.dock.openApps()
+      else window.dock.logoClicked(event.button === Qt.MiddleButton)
+    }
+
+    Wordmark {
+      id: wordmark
+
+      readonly property string look: window.dock ? window.dock.logoLook : "text"
+      property color tint: look.indexOf("accent") === 0 ? Commons.Color.accent : Commons.Color.bar.text
+
+      Behavior on tint { ColorAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
+
+      width: Math.round(Math.min(centerSlot.width - window.iconInset * 2, window.iconSize * sourceWidth / sourceHeight))
+      height: Math.round(width * sourceHeight / sourceWidth)
+      x: Math.round((centerSlot.width - width) / 2)
+      y: window.topInset + window.iconInset + Math.round((window.iconSize - height) / 2)
+      color: tint
+      shaded: look.indexOf("-bands") > 0
+      scale: centerSlot.hovered ? 1.06 : 1
+      transformOrigin: window.popOrigin
+
+      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+    }
+  }
+

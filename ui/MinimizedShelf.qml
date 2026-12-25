@@ -65,7 +65,34 @@ Item {
     property var dockConfig: ({})
     property var dockDefaults: ({})
     property bool dockCopied: false
-    readonly property string dockPosition: String(dockConfig.position || dockDefaults.position || "bottom")
+    // The copy's button in the middle, in slots (0: a dock without it).
+    property int dockCenter: 0
+    property string dockPosition: "bottom"
+    property bool dockPlaced: false
+
+    // The copy never stands at a side (dock/DockHost.qml, place: keep the two in
+    // step).
+    function placeDock(barPosition) {
+        var wanted = String(dockConfig.position || dockDefaults.position || "bottom");
+        if (!dockCopied || wanted === "top" || wanted === "bottom")
+            dockPosition = wanted;
+        else if (!dockPlaced || dockEdge % 2 === 0)
+            dockPosition = barPosition === "bottom" ? "top" : "bottom";
+        dockPlaced = true;
+    }
+
+    FileView {
+        id: copyManifest
+        path: Quickshell.env("HOME") + "/.config/omarchy/plugins/hamilton-jr.better-layouts-dock/manifest.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                shelf.dockCenter = JSON.parse(String(text())).omarchy.centerSlots || 0;
+            } catch (error) {
+                shelf.dockCenter = 0;
+            }
+        }
+    }
     // As in the dock's DockWindow.qml.
     readonly property int dockSlotSize: iconSize + Style.spacing.md * 2
     readonly property int dockDepth: dockSlotSize + Style.spacing.xs
@@ -121,7 +148,11 @@ Item {
                 seen[entry ? entry.id : appId] = true;
             }
         }
-        return 1 + Object.keys(seen).length + (dockCopied ? 1 : 0);
+        var apps = Object.keys(seen).length;
+        // As many slots on each side of the button in the middle.
+        if (dockCopied && dockCenter > 0)
+            return apps + apps % 2 + dockCenter;
+        return 1 + apps + (dockCopied ? 1 : 0);
     }
 
     // Where the row runs on a screen this big: how many bubbles fit before the
@@ -195,6 +226,8 @@ Item {
                 shelf.dockCopied = JSON.stringify(value.plugins || []).indexOf("\"hamilton-jr.better-layouts-dock\"") >= 0
                     && (value.disabledPlugins || []).indexOf("omarchy.dock") >= 0;
                 shelf.dockConfig = value.dock || ({});
+                shelf.placeDock(value.bar ? value.bar.position : "");
+                copyManifest.reload();
             } catch (error) {
                 // Caught half written: it keeps what it had.
             }
@@ -597,6 +630,8 @@ Item {
                     shelf.armed();
                 }
             }
+            if (name === "openlayer" && String(event.data) === "omarchy-dock")
+                copyManifest.reload();
             if (shelf.windowEvents[name] === true || (name === "custom" && String(event.data) === "better-layouts-minimized")
                 || (name === "openlayer" && String(event.data) === "omarchy-dock"))
                 refreshNow.restart();

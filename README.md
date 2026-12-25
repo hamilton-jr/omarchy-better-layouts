@@ -156,19 +156,29 @@ you're working in:
 
 **The dock only launches apps**: it shows just the ones you pinned, and
 minimized windows stay out of it. It works for every app, Terminal and the AI
-agents too. All apps on the left, yours in the middle, and on the right
-Omarchy's logo, which opens the Omarchy menu.
+agents too.
+
+**The omarchy logo is the button in the middle**, with your apps on both
+sides, as many on one as on the other. With an odd number of apps, the button
+for all apps fills in on the left.
+
+| Mouse on the logo | Does |
+|---|---|
+| **Left click** | Opens the Omarchy menu |
+| **Right click** | Opens the app launcher |
+| **Middle click** | Changes its look: the theme's text or accent colour, plain or shaded |
+| **Drag** | Moves the dock to the top or the bottom of the screen |
 
 **Set to Always Visible, the dock keeps its own room**: windows end above it,
 maximized ones too, and the bubbles of minimized windows wait beside it.
 
-![The dock as a launcher: a click on the dock opens a calculator, another opens the file manager; both shrink into bubbles in the bottom-left corner, a bubble shows its title, a click brings its window back, the logo at the end of the dock opens the Omarchy menu, and the wheel up on the other bubble brings its window back maximized](docs/dock.gif)
+![The dock as a launcher: a click on the dock opens a calculator, another opens the file manager; both shrink into bubbles in the bottom-left corner, a bubble shows its title, a click brings its window back, a click on the logo in the middle of the dock opens the Omarchy menu, a right click the app launcher, a middle click changes its look, and the wheel up on the other bubble brings its window back maximized](docs/dock.gif)
 
-| Mouse | Does |
+| Mouse on an app | Does |
 |---|---|
 | **Left click** | Opens a new window on this workspace |
 | **Middle click** | Goes to the app's open window |
-| **Right click** | The dock's menu, as before |
+| **Right click** | The app's menu, as before |
 
 | Minimized window | Waits |
 |---|---|
@@ -180,6 +190,9 @@ maximized ones too, and the bubbles of minimized windows wait beside it.
 | **Click** | Brings the window back to the middle |
 | **Wheel up** | Brings it back maximized |
 | **Wheel down** | Hides the bubble, leaving only the dot |
+
+This dock stands at the top or the bottom of the screen. For one at a side,
+switch the option off and Omarchy's own dock is back.
 
 It's one of the welcome card's questions, and can be switched on or off in
 the settings. [All about it](docs/GUIDE.md#dock-as-a-launcher).
