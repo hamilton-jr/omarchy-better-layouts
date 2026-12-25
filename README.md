@@ -123,7 +123,7 @@ actions:
 | **Left click** | Closes the window |
 | **Left click and hold** | Moves the window |
 | **Wheel up** | Tiled windows go to the main spot, then maximize |
-| **Wheel down** | Minimizes it to a tab |
+| **Wheel down** | Minimizes it to a bubble |
 | **Right click** | Toggles tiled or floating |
 | **Right double click** | Hides the button |
 
@@ -144,7 +144,7 @@ you're working in:
 | `SUPER + DELETE` | Close all the other windows |
 | `SUPER + PAGE_DOWN` | Minimize all the other windows |
 | `SUPER + PAGE_UP` | Bring back the minimized windows |
-| `SUPER + INSERT` | Turn the minimized tiled windows into tabs |
+| `SUPER + INSERT` | Turn the minimized tiled windows into bubbles |
 | **Wheel up** on the bar button | Same as `SUPER + PAGE_UP` |
 | **Wheel down** on the bar button | Same as `SUPER + INSERT` |
 
@@ -167,7 +167,7 @@ Omarchy's logo, which opens the Omarchy menu:
 
 | Minimized window | Waits |
 |---|---|
-| **Floating** | As a tab in the bottom-right corner; a click brings it back to the middle |
+| **Floating** | As a bubble with its app's icon in the bottom-right corner; a click brings it back to the middle |
 | **Tiled** | Hidden, with a small dot under the bar button's icon; `SUPER + PAGE_UP` brings it back |
 
 It's one of the welcome card's questions, and can be switched on or off in

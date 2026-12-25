@@ -25,7 +25,7 @@ import qs.Commons as Commons
 //                    with Omarchy's title bar (hypr/float.lua, focus.lua,
 //                    stage.lua)
 //   wheel down       minimize: comes loose, then to the dock (Omarchy's
-//                    minimize), so it waits as a tab on the shelf of
+//                    minimize), so it waits as a bubble on the shelf of
 //                    minimized loose windows; a maximized floating window
 //                    goes back to Float's spot and size instead
 //   right click      let it float (SUPER + T); on a floating window, tile
@@ -302,7 +302,7 @@ Item {
                 "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
                 + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
         // Comes loose first (hypr/float.lua), then to the dock: it waits as a
-        // tab on the shelf of minimized loose windows. Without a dock Omarchy
+        // bubble on the shelf of minimized loose windows. Without a dock Omarchy
         // doesn't minimize, so then the window stays as it is. A maximized
         // floating window isn't minimized: it goes back to Float's spot and
         // size, in the middle (float.unmaximize).

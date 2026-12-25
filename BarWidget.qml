@@ -10,7 +10,7 @@ import "ui"
 // Better Layouts' button on the bar: the workspace's layout (and which way
 // new windows open), a keyboard-driven layout menu on a left click, open
 // behind on a right click, the settings card on a middle click, and the
-// minimized windows back (or into tabs) with the wheel. Hidden, it waits in
+// minimized windows back (or into bubbles) with the wheel. Hidden, it waits in
 // the tray; taken off the bar, Better Layouts turns off with it.
 BarWidget {
   id: root
@@ -509,7 +509,7 @@ BarWidget {
   }
 
   // The wheel over the button, for this workspace's minimized windows: up
-  // brings them back (SUPER + PAGE_UP), down turns the tiled ones into tabs
+  // brings them back (SUPER + PAGE_UP), down turns the tiled ones into bubbles
   // (SUPER + INSERT). One turn acts once, however many notches it has; a
   // touchpad's small steps add up to a notch first.
   property real wheelTurn: 0

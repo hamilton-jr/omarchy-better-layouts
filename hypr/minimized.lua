@@ -1,7 +1,7 @@
 -- Where minimized windows wait. Omarchy keeps them on special:minimized, and
 -- its dock shows every window there. With "dock_launcher" on (the dock only
 -- launches apps) they wait on a special workspace of Better Layouts' own
--- instead, which the dock leaves out: loose ones as tabs (MinimizedShelf.qml),
+-- instead, which the dock leaves out: loose ones as bubbles (MinimizedShelf.qml),
 -- tiled ones out of sight, with a dot on the bar button (BarWidget.qml).
 -- Turned off, they all go back to Omarchy's.
 --

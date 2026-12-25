@@ -8,11 +8,12 @@ import qs.Commons as Commons
 
 // The shelf of minimized loose windows: a window that was floating when it was
 // minimized (let loose with SUPER + T or the window buttons, or one of Float's)
-// waits as a small tab in the bottom-right corner of its workspace's monitor,
-// with its app's icon and its title. The tabs stack upwards, the first one
-// minimized at the bottom, in a column no wider than 240 px, so however many
-// there are they never reach the dock in the middle of the bottom edge (they
-// share its layer, and the shell doesn't tell where the dock is). The
+// waits as a bubble in the bottom-right corner of its workspace's monitor: a
+// circle with its app's icon, as big as in the dock. With the pointer over it,
+// it grows a little, as the dock's icons do, and its title shows beside it.
+// The bubbles stack upwards, the first one minimized at the bottom, so however
+// many there are they never reach the dock in the middle of the bottom edge
+// (they share its layer, and the shell doesn't tell where the dock is). The
 // bottom-left corner is left free for what matters more there; with the dock
 // on the right edge, they stack in the bottom-left corner instead.
 //
@@ -21,15 +22,15 @@ import qs.Commons as Commons
 // The dock still lists it too, unless it only launches apps ("dock_launcher",
 // hypr/minimized.lua).
 //
-// Only the tabs of the workspace in view are shown, and none behind a
-// fullscreen window. Tiled windows minimized get no tab: they go back through
+// Only the bubbles of the workspace in view are shown, and none behind a
+// fullscreen window. Tiled windows minimized get no bubble: they go back through
 // the dock, or with SUPER + PAGE_UP.
 //
-// A window minimized in view shrinks and slides into its tab, and a click on
-// a tab grows the window out of it back to the middle: a box in the title
-// bars' colour, the window's size at one end and the tab's at the other,
+// A window minimized in view shrinks and slides into its bubble, and a click on
+// a bubble grows the window out of it back to the middle: a box in the title
+// bars' colour, the window's size at one end and the bubble's at the other,
 // flies between the two on a click-through layer over the screen, while the
-// tab waits hidden. No picture of the window: capturing one as it is
+// bubble waits hidden. No picture of the window: capturing one as it is
 // minimized made Hyprland drop the shell once. Off with Hyprland's animations
 // (Style.reduceMotion).
 //
@@ -42,13 +43,13 @@ Item {
     readonly property string hiddenWorkspace: "special:better-layouts-minimized"
     readonly property string fromTag: "omarchy-minimized-from-"
 
-    // Omarchy's title bar: 30 high, 10 padding, its colours.
-    readonly property int tabHeight: 30
-    readonly property int tabPadding: 10
-    readonly property int iconSize: 16
-    readonly property int tabMaxWidth: 240
+    // The icon as big as the dock's (DockWindow.qml), and a circle around it
+    // with room for a square icon's corners.
+    readonly property int iconSize: Math.round(36 * Style.fontScale)
+    readonly property int bubbleSize: Math.round(iconSize * 1.5)
+    readonly property int titleMaxWidth: Math.round(280 * Style.fontScale)
     readonly property int edgeGap: 10
-    readonly property int tabGap: 6
+    readonly property int bubbleGap: 8
 
     // Omarchy's dock position (shell.json), to keep out of its way.
     property string dockPosition: "bottom"
@@ -75,9 +76,10 @@ Item {
     readonly property color hoverColor: Qt.tint(barColor, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.14))
     readonly property color pressColor: Qt.tint(barColor, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.26))
 
-    // A tab looks like a window put away: Hyprland's rounding and the border
-    // of a window without focus (its first colour, when it is a gradient),
-    // read again whenever Hyprland reloads its config or the tabs show up.
+    // A bubble has the border of a window without focus (its first colour,
+    // when it is a gradient), and a window's rounding is where its flight
+    // starts from: read again whenever Hyprland reloads its config or the
+    // bubbles show up.
     property int rounding: 0
     property int borderSize: 0
     property color borderColor: "transparent"
@@ -161,7 +163,7 @@ Item {
     }
 
     // Put back in the dock from hiddenWorkspace: minimized all along, so it
-    // doesn't fly into its tab again.
+    // doesn't fly into its bubble again.
     function wasHidden(address) {
         var all = Hyprland.toplevels.values;
         for (var i = 0; i < all.length; i++) {
@@ -220,9 +222,9 @@ Item {
             "if better_layouts and better_layouts.float and better_layouts.float.restore then better_layouts.float.restore(\"" + selector + "\") end"]);
     }
 
-    // ---- The flight between a window and its tab ----
+    // ---- The flight between a window and its bubble ----
 
-    // Into the tab a little slower, so the eye follows the window there.
+    // Into the bubble a little slower, so the eye follows the window there.
     readonly property int flightInDuration: 450
     readonly property int flightOutDuration: 300
     readonly property bool animate: !Style.reduceMotion
@@ -232,27 +234,27 @@ Item {
     }
 
     // Windows just sent to special:minimized, by address, with the time: only
-    // those fly into their tab (not a window SUPER + INSERT lets loose while
+    // those fly into their bubble (not a window SUPER + INSERT lets loose while
     // it is minimized, which was never in view).
     property var justMinimized: ({})
-    // Tabs kept hidden while a window flies into or out of them.
-    property var hiddenTabs: ({})
+    // Bubbles kept hidden while a window flies into or out of them.
+    property var hiddenBubbles: ({})
 
     signal flyIn(var item)
     // Maps the flight layers ahead, so the first frame isn't late.
     signal armed()
 
-    function hideTab(toplevel, hidden) {
-        var copy = Object.assign({}, hiddenTabs);
+    function hideBubble(toplevel, hidden) {
+        var copy = Object.assign({}, hiddenBubbles);
         if (hidden)
             copy[key(toplevel.address)] = true;
         else
             delete copy[key(toplevel.address)];
-        hiddenTabs = copy;
+        hiddenBubbles = copy;
     }
 
-    function tabHidden(toplevel) {
-        return toplevel ? hiddenTabs[key(toplevel.address)] === true : false;
+    function bubbleHidden(toplevel) {
+        return toplevel ? hiddenBubbles[key(toplevel.address)] === true : false;
     }
 
     onMinimizedChanged: {
@@ -274,7 +276,7 @@ Item {
             changed = true;
             if (!inView(item.from))
                 continue;
-            hideTab(item.toplevel, true);
+            hideBubble(item.toplevel, true);
             flyIn(item);
         }
         if (changed || Object.keys(left).length !== Object.keys(pending).length)
@@ -404,40 +406,28 @@ Item {
                 readonly property var monitor: Hyprland.monitorFor(screenScope.modelData)
                 readonly property var workspace: monitor ? monitor.activeWorkspace : null
                 // Last first, so the column grows upwards from the first one.
-                readonly property var tabs: {
+                readonly property var bubbles: {
                     var id = workspace ? workspace.id : -1;
-                    return shelf.minimized.filter(function (item) { return item.from === id; }).reverse();
-                }
-                // Every tab as wide as the widest, up to tabMaxWidth.
-                readonly property real tabWidth: {
-                    var widest = 0;
-                    for (var i = 0; i < tabRepeater.count; i++) {
-                        var item = tabRepeater.itemAt(i);
-                        if (item)
-                            widest = Math.max(widest, item.naturalWidth);
-                    }
-                    return Math.min(shelf.tabMaxWidth, Math.ceil(widest));
+                    return shelf.minimized.filter(function (item) { return item.from === id; })
+                        .reverse().map(function (item) { return item.toplevel; });
                 }
 
-                // A tab's box on the screen (the panel sits in its corner), or
-                // the corner itself before the tab is laid out.
-                function tabRect(toplevel) {
-                    var x = shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - implicitWidth : shelf.edgeGap;
-                    var y = screenScope.modelData.height - shelf.edgeGap - implicitHeight;
-                    for (var i = 0; i < tabRepeater.count; i++) {
-                        var item = tabRepeater.itemAt(i);
-                        if (item && item.toplevel === toplevel) {
-                            var at = item.mapToItem(column, 0, 0);
-                            return Qt.rect(x + at.x, y + at.y, item.width, item.height);
-                        }
+                // A bubble's box on the screen (the panel sits in its corner), or
+                // the corner itself before the bubble is laid out.
+                function bubbleRect(toplevel) {
+                    var size = shelf.bubbleSize;
+                    var x = shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - size : shelf.edgeGap;
+                    var bottom = screenScope.modelData.height - shelf.edgeGap;
+                    for (var i = 0; i < bubbleRepeater.count; i++) {
+                        var item = bubbleRepeater.itemAt(i);
+                        if (item && item.toplevel === toplevel)
+                            return Qt.rect(x, bottom - column.implicitHeight + item.y, size, size);
                     }
-                    var width = Math.max(120, panel.tabWidth);
-                    return Qt.rect(shelf.onRight ? screenScope.modelData.width - shelf.edgeGap - width : shelf.edgeGap,
-                        screenScope.modelData.height - shelf.edgeGap - shelf.tabHeight, width, shelf.tabHeight);
+                    return Qt.rect(x, bottom - size, size, size);
                 }
 
                 screen: screenScope.modelData
-                visible: tabs.length > 0 && !(workspace && workspace.hasFullscreen)
+                visible: bubbles.length > 0 && !(workspace && workspace.hasFullscreen)
                 // Also read again each time it shows up, for a look changed
                 // without a config reload (hyprctl eval).
                 onVisibleChanged: if (visible) shelf.readLook()
@@ -454,62 +444,87 @@ Item {
                     right: shelf.onRight
                     bottom: true
                 }
-                margins.left: shelf.onRight ? 0 : shelf.edgeGap
-                margins.right: shelf.onRight ? shelf.edgeGap : 0
-                margins.bottom: shelf.edgeGap
-                implicitWidth: Math.max(1, panel.tabWidth)
-                implicitHeight: Math.max(1, column.implicitHeight)
+                // Wider and taller than the bubbles, for a title beside one and
+                // for one that has grown; only the bubbles take the pointer.
+                implicitWidth: shelf.edgeGap + shelf.bubbleSize + shelf.bubbleGap * 2 + shelf.titleMaxWidth
+                implicitHeight: Math.max(1, column.implicitHeight + shelf.edgeGap * 2)
 
                 Column {
                     id: column
-                    spacing: shelf.tabGap
+                    x: shelf.onRight ? parent.width - width - shelf.edgeGap : shelf.edgeGap
+                    y: parent.height - height - shelf.edgeGap
+                    spacing: shelf.bubbleGap
 
                     Repeater {
-                        id: tabRepeater
-                        model: panel.tabs
+                        id: bubbleRepeater
+                        // Keeps the bubbles there are when the list is made
+                        // anew, which any window's title does.
+                        model: ScriptModel { values: panel.bubbles }
 
-                        Rectangle {
-                            id: tab
+                        Item {
+                            id: bubble
                             required property var modelData
-                            readonly property var toplevel: modelData.toplevel
+                            readonly property var toplevel: modelData
+                            readonly property bool away: shelf.bubbleHidden(bubble.toplevel)
+                            readonly property bool hovered: area.containsMouse && !away
 
-                            readonly property real naturalWidth: shelf.tabPadding * 2 + shelf.iconSize + 8 + label.implicitWidth
-                            height: shelf.tabHeight
-                            width: panel.tabWidth
-                            opacity: shelf.tabHidden(tab.toplevel) ? 0 : 1
-                            color: area.pressed ? shelf.pressColor : area.containsMouse ? shelf.hoverColor : shelf.barColor
-                            // Hyprland rounds the window inside its border; the
-                            // tab's edge is the border's outer edge.
-                            radius: shelf.rounding > 0 ? shelf.rounding + shelf.borderSize : 0
-                            border.width: shelf.borderSize
-                            border.color: shelf.borderColor
+                            width: shelf.bubbleSize
+                            height: shelf.bubbleSize
 
-                            Image {
-                                id: icon
-                                anchors.left: parent.left
-                                anchors.leftMargin: shelf.tabPadding
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: shelf.iconSize
-                                height: shelf.iconSize
-                                sourceSize.width: shelf.iconSize * 2
-                                sourceSize.height: shelf.iconSize * 2
-                                source: shelf.iconFor(tab.toplevel)
-                                asynchronous: true
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: bubble.away ? 0 : 1
+                                radius: width / 2
+                                color: area.pressed ? shelf.pressColor : bubble.hovered ? shelf.hoverColor : shelf.barColor
+                                border.width: Math.max(1, shelf.borderSize)
+                                border.color: shelf.borderColor
+                                scale: bubble.hovered ? 1.1 : 1
+
+                                Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: shelf.iconSize
+                                    height: shelf.iconSize
+                                    sourceSize: Qt.size(shelf.iconSize * 2, shelf.iconSize * 2)
+                                    source: shelf.iconFor(bubble.toplevel)
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    smooth: true
+                                    mipmap: true
+                                }
                             }
 
-                            Text {
-                                id: label
-                                anchors.left: icon.right
-                                anchors.leftMargin: 8
-                                anchors.right: parent.right
-                                anchors.rightMargin: shelf.tabPadding
-                                anchors.verticalCenter: parent.verticalCenter
-                                textFormat: Text.PlainText
-                                text: shelf.titleFor(tab.toplevel)
-                                elide: Text.ElideRight
-                                color: shelf.textColor
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
+                            // The window's title, on the side away from the
+                            // screen's edge.
+                            Rectangle {
+                                id: title
+                                readonly property real pad: Style.spacing.controlPaddingX
+                                width: Math.min(shelf.titleMaxWidth, Math.ceil(label.implicitWidth) + pad * 2)
+                                height: Math.ceil(label.implicitHeight) + Style.spacing.controlPaddingY * 2
+                                x: shelf.onRight ? -width - shelf.bubbleGap : bubble.width + shelf.bubbleGap
+                                y: Math.round((bubble.height - height) / 2)
+                                radius: height / 2
+                                color: shelf.barColor
+                                border.width: Math.max(1, shelf.borderSize)
+                                border.color: shelf.borderColor
+                                opacity: bubble.hovered && label.text !== "" ? 1 : 0
+                                visible: opacity > 0
+
+                                Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+
+                                Text {
+                                    id: label
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: title.pad
+                                    width: title.width - title.pad * 2
+                                    textFormat: Text.PlainText
+                                    text: shelf.titleFor(bubble.toplevel)
+                                    elide: Text.ElideRight
+                                    color: shelf.textColor
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
                             }
 
                             MouseArea {
@@ -517,14 +532,14 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: flight.flyOut(tab.toplevel, panel.workspace ? panel.workspace.id : -1)
+                                onClicked: flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1)
                             }
                         }
                     }
                 }
             }
 
-            // The flight: a box between the window's place and its tab, on a
+            // The flight: a box between the window's place and its bubble, on a
             // click-through layer over the whole screen, mapped only while it
             // flies (and a moment before, see armed).
             PanelWindow {
@@ -534,17 +549,17 @@ Item {
                 readonly property var workspace: monitor ? monitor.activeWorkspace : null
 
                 property var toplevel: null
-                // "in": window → tab (minimize); "out": tab → window (restore).
+                // "in": window → bubble (minimize); "out": bubble → window (restore).
                 property string direction: ""
                 property bool waiting: false
                 property bool flying: false
                 property bool landing: false
                 property bool primed: false
-                property rect tabBox: Qt.rect(0, 0, 0, 0)
+                property rect bubbleBox: Qt.rect(0, 0, 0, 0)
                 property rect windowBox: Qt.rect(0, 0, 0, 0)
                 property real barHeight: 0
                 property real progress: 0
-                // 1 while it is still the window, 0 once it is the tab.
+                // 1 while it is still the window, 0 once it is the bubble.
                 readonly property real shape: direction === "in" ? 1 - progress : progress
 
                 function lerp(a, b, t) {
@@ -565,20 +580,20 @@ Item {
                     flight.direction = direction;
                     flight.barHeight = shelf.hasTitleBar(toplevel) ? shelf.titleBarHeight : 0;
                     flight.windowBox = windowRect(box, flight.barHeight);
-                    flight.tabBox = panel.tabRect(toplevel);
+                    flight.bubbleBox = panel.bubbleRect(toplevel);
                     flight.progress = 0;
                     flight.waiting = true;
-                    // Off on the next frame, once a new tab is laid out.
+                    // Off on the next frame, once a new bubble is laid out.
                     layoutTick.restart();
                 }
 
-                // The tabs are laid out: take off.
+                // The bubbles are laid out: take off.
                 function takeOff() {
                     if (!waiting)
                         return;
                     waiting = false;
                     layoutTick.stop();
-                    tabBox = panel.tabRect(toplevel);
+                    bubbleBox = panel.bubbleRect(toplevel);
                     flying = true;
                     travel.restart();
                 }
@@ -601,7 +616,7 @@ Item {
                     layoutTick.stop();
                     landTimeout.stop();
                     if (toplevel)
-                        shelf.hideTab(toplevel, false);
+                        shelf.hideBubble(toplevel, false);
                     waiting = false;
                     flying = false;
                     landing = false;
@@ -615,7 +630,7 @@ Item {
                         shelf.restore(toplevel);
                         return;
                     }
-                    shelf.hideTab(toplevel, true);
+                    shelf.hideBubble(toplevel, true);
                     begin(toplevel, "out", spot);
                 }
 
@@ -626,7 +641,7 @@ Item {
                             return;
                         var info = item.toplevel ? item.toplevel.lastIpcObject : null;
                         if (!info || !info.at || !info.size) {
-                            shelf.hideTab(item.toplevel, false);
+                            shelf.hideBubble(item.toplevel, false);
                             return;
                         }
                         flight.begin(item.toplevel, "in", Qt.rect(info.at[0], info.at[1], info.size[0], info.size[1]));
@@ -700,57 +715,34 @@ Item {
                 }
 
                 // Shaped like the window (with its title bar) at one end and
-                // like its tab at the other, in the title bars' colour and the
-                // border of a window without focus; the tab's icon and title
-                // fade in as it nears the tab.
+                // like its bubble at the other, in the title bars' colour and
+                // the border of a window without focus; the app's icon fades
+                // in as it nears the bubble.
                 Rectangle {
                     id: ghost
                     visible: flight.toplevel !== null
                     opacity: flight.waiting ? 0 : 1
-                    x: flight.lerp(flight.tabBox.x, flight.windowBox.x, flight.shape)
-                    y: flight.lerp(flight.tabBox.y, flight.windowBox.y, flight.shape)
-                    width: flight.lerp(flight.tabBox.width, flight.windowBox.width, flight.shape)
-                    height: flight.lerp(flight.tabBox.height, flight.windowBox.height, flight.shape)
+                    x: flight.lerp(flight.bubbleBox.x, flight.windowBox.x, flight.shape)
+                    y: flight.lerp(flight.bubbleBox.y, flight.windowBox.y, flight.shape)
+                    width: flight.lerp(flight.bubbleBox.width, flight.windowBox.width, flight.shape)
+                    height: flight.lerp(flight.bubbleBox.height, flight.windowBox.height, flight.shape)
                     color: shelf.barColor
-                    radius: shelf.rounding > 0 ? shelf.rounding + shelf.borderSize : 0
-                    border.width: shelf.borderSize
+                    radius: Math.min(width, height, flight.lerp(shelf.bubbleSize, shelf.rounding > 0 ? (shelf.rounding + shelf.borderSize) * 2 : 0, flight.shape)) / 2
+                    border.width: Math.max(1, shelf.borderSize)
                     border.color: shelf.borderColor
                     clip: true
 
-                    readonly property real header: flight.lerp(shelf.tabHeight, flight.barHeight, flight.shape)
-
-
-                    Item {
-                        width: ghost.width
-                        height: ghost.header
+                    Image {
+                        anchors.centerIn: parent
                         opacity: flight.clamp01((0.5 - flight.shape) / 0.4)
-
-                        Image {
-                            id: ghostIcon
-                            anchors.left: parent.left
-                            anchors.leftMargin: shelf.tabPadding
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: shelf.iconSize
-                            height: shelf.iconSize
-                            sourceSize.width: shelf.iconSize * 2
-                            sourceSize.height: shelf.iconSize * 2
-                            source: flight.toplevel ? shelf.iconFor(flight.toplevel) : ""
-                            asynchronous: true
-                        }
-
-                        Text {
-                            anchors.left: ghostIcon.right
-                            anchors.leftMargin: 8
-                            anchors.right: parent.right
-                            anchors.rightMargin: shelf.tabPadding
-                            anchors.verticalCenter: parent.verticalCenter
-                            textFormat: Text.PlainText
-                            text: flight.toplevel ? shelf.titleFor(flight.toplevel) : ""
-                            elide: Text.ElideRight
-                            color: shelf.textColor
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
+                        width: shelf.iconSize
+                        height: shelf.iconSize
+                        sourceSize: Qt.size(shelf.iconSize * 2, shelf.iconSize * 2)
+                        source: flight.toplevel ? shelf.iconFor(flight.toplevel) : ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
                     }
                 }
             }

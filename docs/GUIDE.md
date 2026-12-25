@@ -176,8 +176,8 @@ because you let them: with `SUPER + T` or the Smart Window Button in Tile, Scrol
 Master or Stage, or by tiling some windows of a Float workspace. Dialogs and
 apps that float on their own account (a file picker, a popup) don't count,
 nor do minimized windows: a loose window minimized into its
-[tab](#minimized-loose-windows) leaves the workspace, so minimizing the last
-loose one ends Semi, and bringing it back from its tab starts it again.
+[bubble](#minimized-loose-windows) leaves the workspace, so minimizing the last
+loose one ends Semi, and bringing it back from its bubble starts it again.
 
 Semi is a state, not a layout you can pick: the bar button shows
 **Semi** in place of the layout's name, and nothing else changes.
@@ -188,35 +188,36 @@ workspace (or the one given) when it is Semi.
 ### Minimized Loose Windows
 
 A window that was floating when you minimized it (let loose in Semi, or on a
-Float workspace) waits as a small tab in the bottom-right corner of the screen,
-with its app's icon and its title, while you are on the workspace it came
-from. Click a tab and the window comes back where `SUPER + T` lets a window
-loose: in the middle, at Float's size (stepped down and right when the middle
-is taken), in front of the others and focused.
+Float workspace) waits as a bubble in the bottom-right corner of the screen,
+while you are on the workspace it came from. Click a bubble and the window
+comes back where `SUPER + T` lets a window loose: in the middle, at Float's
+size (stepped down and right when the middle is taken), in front of the others
+and focused.
 
-- The tabs stack upwards from the corner, the first one minimized at the
-  bottom, in a column no wider than 240 px, so they never reach the dock in
-  the middle. With the dock on the right edge they stack in the bottom-left
-  corner instead.
-- They look like a window put away: the title bars' colours, the border of a
-  window without focus (Hyprland's `general:border_size` and the first colour
-  of `general:col.inactive_border`) and the windows' rounded corners
-  (`decoration:rounding`), following Hyprland's settings when they change.
-  They are hidden behind a fullscreen window.
+- **What it looks like:** a circle with the app's icon, as big as the dock's
+  icons. With the pointer over it, it grows a little and the window's title
+  shows beside it, to tell two windows of one app apart.
+- The bubbles stack upwards from the corner, the first one minimized at the
+  bottom, so they never reach the dock in the middle. With the dock on the
+  right edge they stack in the bottom-left corner instead.
+- They have the title bars' colours and the border of a window without focus
+  (Hyprland's `general:border_size` and the first colour of
+  `general:col.inactive_border`), following Hyprland's settings when they
+  change. They are hidden behind a fullscreen window.
 - **It flies there:** a window minimized while you watch shrinks into its
-  tab, and a click on a tab grows the window back out of it to the middle.
+  bubble, and a click on a bubble grows the window back out of it to the middle.
   What flies is a plain box in the title bars' colour (no picture of the
-  window), from the window's size and place to the tab's: 450 ms into the
-  tab, 300 ms back out. With Hyprland's animations turned off
-  (`omarchy toggle animations`) the tabs just appear and the windows come
+  window), from the window's size and place to the bubble's: 450 ms into the
+  bubble, 300 ms back out. With Hyprland's animations turned off
+  (`omarchy toggle animations`) the bubbles just appear and the windows come
   straight back.
 - The dock still lists the window too, and brings it back the dock's way,
   unless [it only launches apps](#dock-as-a-launcher).
 - The Smart Window Button's minimize (the wheel down) lets a tiled window float first, so it gets a
-  tab too. Tiled windows minimized another way (a key, Omarchy's minimize)
-  get no tab; the dock (or `SUPER + PAGE_UP`) brings them back as before.
+  bubble too. Tiled windows minimized another way (a key, Omarchy's minimize)
+  get no bubble; the dock (or `SUPER + PAGE_UP`) brings them back as before.
   `SUPER + INSERT` turns the workspace's minimized tiled windows into loose
-  ones: they stay minimized, and get a tab each.
+  ones: they stay minimized, and get a bubble each.
 
 ### AI Agent Badges
 
@@ -291,7 +292,7 @@ when the pointer leaves it. Everything is done on it with the mouse:
 | click | Closes the window (a plain click: press and let go without moving) |
 | press and drag | Moves the window as with `SUPER` + drag ([Dragging in Tile, Master and Scroll](#dragging-in-tile-master-and-scroll), and Stage's three drop areas), so its place stays empty and each layout's drop rules apply, until you let go. It stays tiled |
 | wheel up | Maximize: moves the window to the layout's [main spot](#the-layouts) and focuses it: Tile's biggest window, Scroll's last column (out of its column, alone), Stage's middle (a thumbnail swaps with the middle window), Master's master (it swaps with the master). On the window already there, it lets it float, then maximizes it: it fills the workspace in front of the others, with Omarchy's title bar. The title bar's `□` (or a double click on it) brings it back to the middle at Float's size, still floating; its `◫` tiles it back into the main spot |
-| wheel down | Minimize: lets the window float first, then sends it to the dock, so it [waits as a tab](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then. On a maximized floating window (maximized with the wheel up, in Semi for one) it doesn't minimize: the window goes back to Float's spot and size, in the middle, still floating |
+| wheel down | Minimize: lets the window float first, then sends it to the dock, so it [waits as a bubble](#minimized-loose-windows) and comes back loose in the middle at Float's size. With the dock turned off it does nothing, as Omarchy doesn't minimize then. On a maximized floating window (maximized with the wheel up, in Semi for one) it doesn't minimize: the window goes back to Float's spot and size, in the middle, still floating |
 | right click | Lets the window float (as `SUPER + T`), in the middle at Float's size (see [Floating a window outside Float](#floating-a-window-outside-float)); floating, it has Omarchy's title bar, whose `◫` tiles it back. It waits a moment (a third of a second) to tell it from a double click |
 | right double click | Puts the button away, to reach the app under it, until you focus another window (or switch workspaces) and come back |
 
@@ -345,7 +346,7 @@ close-button plugin, keep one of the two.
 | `SUPER + PAGE_UP` | Bring back every window minimized from the workspace |
 | `SUPER + END` | [Open behind](#open-behind) on or off, on this workspace |
 | `SUPER + T` | Float or tile the focused window; it floats [in the middle, at Float's size](#floating-a-window-outside-float) |
-| `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as tabs](#minimized-loose-windows) |
+| `SUPER + INSERT` | The windows minimized from this workspace that were tiled become loose, and [wait as bubbles](#minimized-loose-windows) |
 | `SUPER + ALT + F` | Maximize the focused window as the Smart Window Button's [maximize](#smart-window-button) (the wheel up) does: a tiled window goes to the layout's [main spot](#the-layouts); already there, it floats and is maximized. A floating window is maximized or brought back, as in Omarchy |
 
 The menu key opens the [bar button's menu](#the-bar-buttons-menu), or Omarchy's
@@ -359,7 +360,7 @@ layout keys, see [Configuration](#configuration).
 Control the other windows on screen, to clear the view around the one you're
 working in: `SUPER + DELETE` closes them, `SUPER + PAGE_DOWN` minimizes them,
 `SUPER + PAGE_UP` brings them back and `SUPER + INSERT` turns the minimized
-tiled ones into [tabs](#minimized-loose-windows).
+tiled ones into [bubbles](#minimized-loose-windows).
 
 They work in every layout. They do nothing when the focus is not on the
 workspace (for example on the scratchpad), so a whole workspace is never
@@ -407,7 +408,7 @@ they open in front (the default), the back one filled when
 | Click | Open the layout menu |
 | Right click | Open behind on or off, on this workspace (as `SUPER + END`) |
 | Wheel up | Bring back every window minimized from this workspace (as `SUPER + PAGE_UP`) |
-| Wheel down | Turn this workspace's minimized tiled windows into [tabs](#minimized-loose-windows) (as `SUPER + INSERT`) |
+| Wheel down | Turn this workspace's minimized tiled windows into [bubbles](#minimized-loose-windows) (as `SUPER + INSERT`) |
 | Middle click | Open the [settings card](#welcome-card-and-workspace-layouts) |
 
 The button keeps one width whichever name it shows, so the bar doesn't shift
@@ -578,10 +579,10 @@ app in it:
 | left drag | Moves the icon, unchanged |
 
 - **Minimized windows stay out of the dock.** One that was floating waits as
-  a [tab](#minimized-loose-windows), and a click there brings it back to the
+  a [bubble](#minimized-loose-windows), and a click there brings it back to the
   middle. One that was tiled is hidden: a small dot under the bar button's
   icon says the workspace you're on has some. `SUPER + PAGE_UP` brings them
-  back tiled, and `SUPER + INSERT` turns them into tabs.
+  back tiled, and `SUPER + INSERT` turns them into bubbles.
 - The middle click only goes to windows that aren't minimized; when all of
   an app's windows are, it opens a new one.
 - **Only pinned apps show.** Omarchy's dock also shows every open app and has
@@ -653,7 +654,7 @@ After changing a key or `alone_on_main_spot`, run `hyprctl reload` to apply;
 | `restore_minimized` | `SUPER + PAGE_UP` | Bring back the workspace's minimized windows | none, the key is free in Omarchy |
 | `open_behind` | `SUPER + END` | Open behind on or off, on this workspace | none, the key is free in Omarchy |
 | `float` | `SUPER + T` | Float or tile the focused window, floating in the middle at Float's size | Omarchy's "Toggle window floating/tiling", same key |
-| `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a tab each | none, the key is free in Omarchy |
+| `loosen_minimized` | `SUPER + INSERT` | The workspace's minimized tiled windows become loose ones, with a bubble each | none, the key is free in Omarchy |
 | `maximize` | `SUPER + ALT + F` | Maximize the focused window as the maximize button does (a tiled window goes to the layout's main spot first) | Omarchy's "Full width", same key |
 
 A key you leave out of the file keeps its default, and `""` leaves it unbound.
@@ -839,7 +840,7 @@ a script that is gone, so run
 | `BarWidget.qml`, `i18n/en.json` | The [bar button](#the-bar-button) and its menu, and their words |
 | `ui/Welcome.qml`, `ui/WelcomeToggle.qml`, `ui/KeyButton.qml`, `ui/PixelTitle.qml`, `ui/PixelFont.js` | The welcome and settings card, its question rows, its key-like buttons, and its title in the Omarchy logo's letters |
 | `ui/WindowButtons.qml` | The Smart Window Button (Omarchy's logo) in the corner of tiled windows outside Float |
-| `ui/MinimizedShelf.qml` | The tabs of minimized loose windows in the bottom-right corner, and the flight between a window and its tab |
+| `ui/MinimizedShelf.qml` | The bubbles of minimized loose windows in the bottom-right corner, and the flight between a window and its bubble |
 | `ui/AgentBadges.qml`, `ui/AgentBadge.qml` | The AI agent badges on windows off their layout's main spot, and how one badge looks |
 | `hooks/` | The AI agent hooks: `agent-status.py` records a state, `install-agent-hooks.py` adds or removes the hooks, `pi-better-layouts.ts` is the Pi extension |
 | `hypr/preload.lua` | What the `hyprland.lua` line runs: loads Better Layouts while the plugin is enabled |
@@ -944,7 +945,7 @@ And these, which Stage has nothing like:
   maximized and takes the main spot, rather than staying in front.
 - [Semi](#semi): a workspace with tiled and loose windows is named so on the
   bar button.
-- [Minimized loose windows](#minimized-loose-windows) wait as tabs in the
+- [Minimized loose windows](#minimized-loose-windows) wait as bubbles in the
   bottom-right corner, shrinking into them and growing back out, and
   `SUPER + INSERT` turns minimized tiled windows into loose ones.
 - [AI agent badges](#ai-agent-badges) for Claude Code, Codex and Pi, with
