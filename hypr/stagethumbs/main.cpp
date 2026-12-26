@@ -78,6 +78,7 @@ extern "C" {
 #include <expected>
 #include <ranges>
 #include <format>
+#include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <initializer_list>
@@ -703,35 +704,89 @@ static void maTakeOut(CMasterAlgorithm* self, const SP<Layout::ITarget>& target)
     hkMaCalculate(self);
 }
 
+// The main window's width set by hand (a drag, the resize keys), workspace ->
+// share of the room. Hyprland keeps it in the windows' nodes, so it is gone
+// with the last of them, and on each config reload, which makes the layouts
+// anew. Lua keeps it on disk (hypr/master.lua) and hands it back.
+static std::unordered_map<int64_t, float> g_mainShare;
+static int64_t                            g_shareSet = 0; // the workspace whose width a drag is changing
+static UP<SEventLoopDoLaterLock>          g_shareReport;
+static bool                               g_masterWaits = false; // a layout pass would come too soon
+
+static int64_t workspaceNumber(const PHLWORKSPACE& ws) {
+    return ws ? static_cast<int64_t>(ws->numberedID().value_or(0)) : 0;
+}
+
+static float mainShare(CMasterAlgorithm* self) {
+    const auto& nodes = masterNodes(self);
+    for (const auto& n : nodes) {
+        if (n->isMaster)
+            return n->percMaster;
+    }
+    return nodes.empty() ? 0.F : nodes.front()->percMaster;
+}
+
+static void reportShare() {
+    if (g_shareSet <= 0)
+        return;
+    g_shareReport = g_pEventLoopManager->doLaterLock([id = g_shareSet] {
+        const auto it = g_mainShare.find(id);
+        if (it == g_mainShare.end())
+            return;
+        HyprlandAPI::invokeHyprctlCommand(
+            "eval", std::format("local b = _G.better_layouts; if b and b.master and b.master.keep_share then b.master.keep_share({}, {:.5f}) end", id, it->second));
+    });
+    g_shareSet = 0;
+}
+
 // A window that comes in takes the empty spot, at the width it had. Dropped
-// there by a drag, only if it was let go over it.
+// there by a drag, only if it was let go over it. The first window of a
+// workspace gets the width set there by hand.
 static void hkMaAdd(CMasterAlgorithm* self, SP<Layout::ITarget> target, bool firstMap) {
     const auto& nodes   = masterNodes(self);
+    const bool  first   = nodes.empty();
     const bool  noMain  = std::ranges::none_of(nodes, [](const auto& n) { return n->isMaster; });
     const bool  empty   = mainIsEmpty(self);
-    const float share   = empty ? nodes.front()->percMaster : 0.F;
     const auto  window  = target ? target->window() : nullptr;
+    const auto  kept    = first && target ? g_mainShare.find(workspaceNumber(target->workspace())) : g_mainShare.end();
+    const float share   = empty ? nodes.front()->percMaster : kept != g_mainShare.end() ? kept->second : 0.F;
     const bool  dragged = !firstMap && window && window == g_dragged.lock();
-    const bool  onSpot  = !dragged || inEmptyMain(self, g_pInputManager->getMouseCoordsInternal());
+    const bool  onSpot  = !dragged || first || inEmptyMain(self, g_pInputManager->getMouseCoordsInternal());
     if (windowAddress(target) == g_masterLeft)
         g_masterLeft = 0;
 
+    // One pass, once the window is where it goes: its app is told one size.
+    g_masterWaits = share > 0;
     ((maAddFn)g_hkMaAdd->m_original)(self, target, firstMap);
+    g_masterWaits = false;
 
-    const auto node = self->getNodeFromTarget(target);
-    if (!node)
-        return; // too big to tile: Hyprland let it float
-    g_masterFilled = noMain && onSpot ? windowAddress(target) : 0;
-    if (!empty || (node->isMaster == onSpot && node->percMaster == share))
+    const auto node = self->getNodeFromTarget(target); // none: too big to tile, Hyprland let it float
+    if (node)
+        g_masterFilled = noMain && onSpot ? windowAddress(target) : 0;
+    if (share <= 0)
         return;
-    node->isMaster = onSpot;
-    setMainShare(self, share);
+    if (node) {
+        node->isMaster = onSpot;
+        setMainShare(self, share);
+    }
     hkMaCalculate(self);
 }
 
 static void hkMaResize(CMasterAlgorithm* self, const Vector2D& delta, SP<Layout::ITarget> target, Layout::eRectCorner corner) {
-    SEmptyMain empty(self);
-    ((maResizeFn)g_hkMaResize->m_original)(self, delta, target, corner);
+    const float before = mainShare(self);
+    {
+        SEmptyMain empty(self);
+        ((maResizeFn)g_hkMaResize->m_original)(self, delta, target, corner);
+    }
+    const float share = mainShare(self);
+    const auto  id    = target ? workspaceNumber(target->workspace()) : 0;
+    if (id <= 0 || share == before)
+        return;
+    g_mainShare[id] = share;
+    g_shareSet      = id;
+    // A drag is kept once it ends (g_dragEndedListener).
+    if (!g_layoutManager->dragController()->target())
+        reportShare();
 }
 
 // The main window closed: the focus goes to the window of the stack used last.
@@ -786,6 +841,8 @@ static void hkMaRemove(CMasterAlgorithm* self, SP<Layout::ITarget> target) {
 }
 
 static void hkMaCalculate(CMasterAlgorithm* self) {
+    if (g_masterWaits)
+        return;
     SLayoutPass pass;
     SEmptyMain  empty(self);
     ((maCalcFn)g_hkMaCalc->m_original)(self);
@@ -1421,6 +1478,27 @@ static int luaMasterMain(lua_State* L) {
     return 1;
 }
 
+// master_share(workspace id, share): the main window's width kept from before,
+// for the windows to come and those there.
+static int luaMasterShare(lua_State* L) {
+    const auto id    = static_cast<int64_t>(luaL_checknumber(L, 1));
+    const auto share = static_cast<float>(luaL_checknumber(L, 2));
+    if (!g_keepMainEmpty || id <= 0 || share < 0.05F || share > 0.95F)
+        return 0;
+    g_mainShare[id] = share;
+    for (const auto& w : Desktop::viewState()->windows()) {
+        const auto algo = w && workspaceNumber(w->m_workspace) == id ? masterOf(w->m_workspace) : nullptr;
+        if (!algo)
+            continue;
+        if (!masterNodes(algo).empty() && std::abs(mainShare(algo) - share) > 0.0005F) {
+            setMainShare(algo, share);
+            algo->recalculate();
+        }
+        break;
+    }
+    return 0;
+}
+
 // master_left(address): whether the window was the main one when it last left
 // a Master layout; nil when another one left since, or it is back.
 static int luaMasterLeft(lua_State* L) {
@@ -1548,6 +1626,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "dock", luaDock);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_empty", luaMasterEmpty);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_main", luaMasterMain);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_share", luaMasterShare);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_left", luaMasterLeft);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_filled", luaMasterFilled);
 
@@ -1558,7 +1637,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             g_placeholderCleanup = g_pEventLoopManager->doLaterLock([] { dropPlaceholder(); });
     });
     // Every drag ends here, also one Hyprland refuses as it starts.
-    g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] { clearDragTag(); });
+    g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] {
+        clearDragTag();
+        reportShare();
+    });
     g_buttonListener    = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
         if (onDockButton(e)) {
             info.cancelled = true;
@@ -1577,6 +1659,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     endButtonDrag(); // while the hooks are still in
     dropPlaceholder();
     g_masterFocus.reset();
+    g_shareReport.reset();
     fillEmptyMains();
     g_keyListener.reset();
     g_closeListener.reset();
@@ -1595,6 +1678,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_left", "master_filled"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

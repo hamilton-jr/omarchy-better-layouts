@@ -46,6 +46,40 @@ function M.was_main(address)
   return ask("master_left", address)
 end
 
+-- The main window's width set by hand (a drag, the resize keys), a workspace,
+-- as a share of the room; kept as Stage keeps its middle's (stage.lua), also
+-- after logout. The plugin tells of each change.
+local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/hypr-stage"
+local share_file = state_dir .. "/master"
+local shares = {}
+do
+  local file = io.open(share_file, "r")
+  for line in file and file:lines() or function() end do
+    local id, share = line:match("^(%d+)%s+([%d.]+)$")
+    if id then
+      shares[tonumber(id)] = tonumber(share)
+    end
+  end
+  if file then
+    file:close()
+  end
+end
+
+function M.keep_share(id, share)
+  shares[id] = share
+  local file = io.open(share_file, "w")
+  if not file then
+    os.execute("mkdir -p '" .. state_dir .. "'")
+    file = io.open(share_file, "w")
+  end
+  if file then
+    for ws, value in pairs(shares) do
+      file:write(string.format("%d %.5f\n", ws, value))
+    end
+    file:close()
+  end
+end
+
 -- A config reload (each layout change makes one, on any workspace) drops the
 -- workspaces' layouts for a moment: the windows go through Tile, and Master
 -- takes them back with the last one as the main window. The main window, or its
@@ -149,6 +183,9 @@ function M.loaded()
   local ok, all = pcall(hl.get_workspaces)
   if not ok or #all == 0 then
     return -- Hyprland only checking the config, or just starting
+  end
+  for id, share in pairs(shares) do
+    ask("master_share", id, share)
   end
   local file = io.open(order_file, "r")
   local noted = {}
