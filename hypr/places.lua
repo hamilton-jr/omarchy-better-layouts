@@ -2,7 +2,8 @@
 -- there: a click in the bar button's list (minimized.lua, put_back) and all of
 -- them at once (other-windows.lua, restore).
 --
---   Master  its place in the order, the master's too
+--   Master  its place in the order, the master's too, and its height
+--           next to the others of the stack
 --   Scroll  its place in the row, at its width, and where it was on screen,
 --           when the row is the same again
 --   Stage   its slot (stage.lua keeps the slots), a thumbnail without the focus
@@ -151,6 +152,7 @@ hl.on("window.move_to_workspace", function(window)
   -- it takes the window out, so an empty main spot was so already.
   if place.layout == "master" then
     local master = _G.better_layouts.master
+    place.stack = master.stack_with(window, id)
     place.main = master.was_main(window.address)
     if place.main == nil then
       place.main = not master.empty(ws) and place.order[1] == window.address
@@ -239,7 +241,7 @@ local settle = {}
 -- window there, sent to the end of the stack, or empty (master.filled). The
 -- main window keeps it, sending the one there to the stack; any other goes
 -- back to its place in the stack, and the spot is as it was, also empty.
-settle["master"] = function(address, place, before)
+settle["master"] = function(address, place, before, _, _, heights)
   local master = _G.better_layouts.master
   local stack = {}
   for _, r in ipairs(before) do
@@ -291,6 +293,7 @@ settle["master"] = function(address, place, before)
       end
     end
   end
+  master.settle_heights(place.ws, heights, address, place.stack)
 end
 
 -- The row back where it was on screen, with the same windows in it as then.
@@ -565,6 +568,7 @@ function M.back(windows, done)
     end
     local plan
     local before = place and tiled(place.ws, item.address)
+    local heights = place and place.layout == "master" and _G.better_layouts.master.heights(place.ws)
     if place and place.layout == "dwindle" then
       plan = tile_plan(item.address, place)
       if plan.target then
@@ -582,7 +586,7 @@ function M.back(windows, done)
     in_place(hl.dsp.window.move({ workspace = item.ws, follow = false, window = "address:" .. item.address }))
     local function settle_it()
       if place and settle[place.layout] and find(item.address) then
-        local ok, err = pcall(settle[place.layout], item.address, place, before, plan, #list > 1)
+        local ok, err = pcall(settle[place.layout], item.address, place, before, plan, #list > 1, heights)
         if not ok then
           print("better-layouts places: " .. tostring(err))
         end

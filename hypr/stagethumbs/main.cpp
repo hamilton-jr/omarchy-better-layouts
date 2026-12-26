@@ -1805,6 +1805,83 @@ static int luaMasterShare(lua_State* L) {
     return 0;
 }
 
+static CMasterAlgorithm* masterOn(int64_t id) {
+    for (const auto& w : Desktop::viewState()->windows()) {
+        if (w && !w->isFloating() && workspaceNumber(w->m_workspace) == id) {
+            if (const auto algo = masterOf(w->m_workspace))
+                return algo;
+        }
+    }
+    return nullptr;
+}
+
+// The stack in its order, and whether its windows are side by side (the main
+// window above or below) and not one above the other. Empty with the main
+// window in the centre, which has a stack on each side.
+static std::vector<SP<SMasterNodeData>> stackOf(CMasterAlgorithm* self, bool& sideways) {
+    std::vector<SP<SMasterNodeData>> stack;
+    for (const auto& n : masterNodes(self)) {
+        if (!n->isMaster)
+            stack.push_back(n);
+    }
+    const auto same = [&](auto get) { return std::ranges::all_of(stack, [&](const auto& n) { return std::abs(get(n) - get(stack.front())) < 1; }); };
+    sideways        = stack.size() > 1 && !same([](const auto& n) { return n->position.x; });
+    if (sideways && !same([](const auto& n) { return n->position.y; }))
+        stack.clear();
+    return stack;
+}
+
+// master_stack(workspace id): each window of a Master workspace's stack, in
+// order, as its address and its share of the stack's height.
+static int luaMasterStack(lua_State* L) {
+    const auto algo = masterOn(static_cast<int64_t>(luaL_checknumber(L, 1)));
+    if (!algo)
+        return 0;
+    bool       sideways = false;
+    const auto stack    = stackOf(algo, sideways);
+    double     total    = 0;
+    for (const auto& n : stack)
+        total += sideways ? n->size.x : n->size.y;
+    if (total <= 0 || !lua_checkstack(L, static_cast<int>(stack.size()) * 2))
+        return 0;
+    int count = 0;
+    for (const auto& n : stack) {
+        lua_pushstring(L, std::format("0x{:x}", windowAddress(n->pTarget.lock())).c_str());
+        lua_pushnumber(L, (sideways ? n->size.x : n->size.y) / total);
+        count += 2;
+    }
+    return count;
+}
+
+// master_heights(workspace id, share, ...): the stack's shares of the height,
+// one a window, in its order. Returns whether they were set.
+static int luaMasterHeights(lua_State* L) {
+    static const auto   SMART    = CConfigValue<Config::INTEGER>("master:smart_resizing");
+    const auto          algo     = masterOn(static_cast<int64_t>(luaL_checknumber(L, 1)));
+    bool                sideways = false;
+    const auto          stack    = algo ? stackOf(algo, sideways) : std::vector<SP<SMasterNodeData>>{};
+    std::vector<double> shares;
+    double              total = 0;
+    for (int i = 2; i <= lua_gettop(L); ++i) {
+        shares.push_back(std::max(0.02, static_cast<double>(luaL_checknumber(L, i))));
+        total += shares.back();
+    }
+    const bool fits = stack.size() > 1 && shares.size() == stack.size();
+    if (fits) {
+        // Hyprland counts in windows: 1 is an even share, of the whole height,
+        // or without smart_resizing of what the windows above leave.
+        double left = 1;
+        for (size_t i = 0; i < stack.size(); ++i) {
+            const double share  = shares[i] / total;
+            stack[i]->percSize  = static_cast<float>(*SMART ? share * stack.size() : share * (stack.size() - i) / std::max(left, 0.01));
+            left               -= share;
+        }
+        algo->recalculate();
+    }
+    lua_pushboolean(L, fits);
+    return 1;
+}
+
 // master_left(address): whether the window was the main one when it last left
 // a Master layout; nil when another one left since, or it is back.
 static int luaMasterLeft(lua_State* L) {
@@ -1972,6 +2049,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_empty", luaMasterEmpty);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_main", luaMasterMain);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_share", luaMasterShare);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_stack", luaMasterStack);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_heights", luaMasterHeights);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_left", luaMasterLeft);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_filled", luaMasterFilled);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "from_below", luaFromBelow);
@@ -2041,6 +2120,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled", "from_below", "zones", "marked"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_stack", "master_heights", "master_left", "master_filled", "from_below", "zones", "marked"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

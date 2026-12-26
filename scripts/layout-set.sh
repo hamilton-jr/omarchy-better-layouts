@@ -41,6 +41,8 @@ workspace_id=$(hyprctl activeworkspace -j | jq -r '.id // empty')
 # A lone window on Scroll keeps to the right through a wide left gap
 # (hypr/scroll.lua); the gap goes first, so the next layout never sees it.
 hyprctl eval '_G.better_layouts.scroll.release()' >/dev/null 2>&1 || true
+# Master's stack heights set by hand are put away, for when it is back.
+hyprctl eval '_G.better_layouts.master.release()' >/dev/null 2>&1 || true
 
 # A layout change rewrites the workspace's saved file under
 # ~/.local/state/omarchy/workspace-layouts, which Hyprland watches: it reloads
@@ -107,6 +109,12 @@ case "$target" in
     # has applied by then.
     if [[ $target == master ]]; then
       hyprctl eval '_G.omarchy_stage.promote_master()' >/dev/null 2>&1 || true
+      # Its stack has the heights set by hand again (hypr/master.lua); a config
+      # reload may be under way, or the layout not on yet.
+      for ((i = 0; i < 40; i++)); do
+        hyprctl eval "assert(_G.better_layouts.loaded and _G.better_layouts.master.again($workspace_id))" 2>/dev/null | grep -qx ok && break
+        sleep 0.05
+      done
     fi
     ;;
   stage)

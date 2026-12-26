@@ -133,6 +133,7 @@ end
 local function float_open(window)
   local selector = "address:" .. window.address
   _G.better_layouts.scroll.note_loose(window)
+  _G.better_layouts.master.note_loose(window)
   -- Tagged before it floats, so whoever hears of the float sees the tag.
   set_floated(selector, true)
   hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
@@ -247,6 +248,7 @@ function M.tile(selector)
   end
   _G.better_layouts.auto_float.before_tile(window)
   _G.better_layouts.scroll.before_tile(window.workspace)
+  _G.better_layouts.master.before_tile(window.workspace)
   set_floated(target, false)
   hl.dispatch(hl.dsp.window.float({ action = "off", window = target }))
   _G.better_layouts.scroll.tiled_again(window.address)
@@ -481,6 +483,7 @@ hl.on("window.update_state", function(window, state)
       if point and (w.fullscreen or 0) == 0 then
         land_at(w, point)
       end
+      _G.better_layouts.master.tiled_again(w)
       return
     end
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = target }))
