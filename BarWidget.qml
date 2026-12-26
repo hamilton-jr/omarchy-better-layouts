@@ -67,18 +67,39 @@ BarWidget {
   // While the dock only launches apps (dock_launcher in the settings file), a
   // tiled window minimized shows nowhere, nor does a loose one put out of
   // sight (the wheel down on its bubble): a dot under the icon says this
-  // workspace has some (SUPER + PAGE_UP brings them back). The window list is
+  // workspace has some (SUPER + PAGE_UP brings them back), and the pointer
+  // resting on the button lists them (ui/HiddenList.qml). The window list is
   // kept fresh by ui/MinimizedShelf.qml.
   property bool dockLauncher: false
-  readonly property bool hiddenHere: {
-    if (!root.dockLauncher || root.workspaceId < 1) return false
+  // Every hidden window, from any workspace: { toplevel, address, tags, used }.
+  readonly property var hiddenWindows: {
+    var out = []
+    if (!root.dockLauncher) return out
+    var all = Hyprland.toplevels.values
+    for (var i = 0; i < all.length; i++) {
+      var info = all[i] ? all[i].lastIpcObject : null
+      if (!info || !all[i].workspace || all[i].workspace.name !== "special:better-layouts-minimized") continue
+      var tags = (info.tags || []).map(function(tag) { return String(tag).replace(/\*$/, "") })
+      if (!info.floating || tags.indexOf("better-layouts-hidden") >= 0)
+        out.push({ toplevel: all[i], address: String(all[i].address).replace(/^0x/, ""), tags: tags, used: info.focusHistoryID || 0 })
+    }
+    return out
+  }
+  // Their addresses, the last one hidden first. Several at once (the shell
+  // just started) go by which was used last.
+  property var hiddenOrder: []
+  onHiddenWindowsChanged: {
+    var now = root.hiddenWindows.map(function(window) { return window.address })
+    var kept = root.hiddenOrder.filter(function(address) { return now.indexOf(address) >= 0 })
+    var added = root.hiddenWindows.filter(function(window) { return kept.indexOf(window.address) < 0 })
+      .sort(function(a, b) { return a.used - b.used }).map(function(window) { return window.address })
+    if (added.length > 0 || kept.length !== root.hiddenOrder.length) root.hiddenOrder = added.concat(kept)
+  }
+  readonly property var hiddenHere: {
     var from = "omarchy-minimized-from-" + root.workspaceId
-    return Hyprland.toplevels.values.some(function(toplevel) {
-      var info = toplevel ? toplevel.lastIpcObject : null
-      if (!info || !toplevel.workspace || toplevel.workspace.name !== "special:better-layouts-minimized") return false
-      function has(name) { return (info.tags || []).some(function(tag) { return tag === name || tag === name + "*" }) }
-      return has(from) && (!info.floating || has("better-layouts-hidden"))
-    })
+    var order = root.hiddenOrder
+    return root.hiddenWindows.filter(function(window) { return root.workspaceId > 0 && window.tags.indexOf(from) >= 0 })
+      .sort(function(a, b) { return order.indexOf(a.address) - order.indexOf(b.address) })
   }
 
   // Condensed (widget_compact in the settings file): the icon alone.
@@ -692,11 +713,15 @@ BarWidget {
     horizontalMargin: 6
     verticalPadding: 6
     onPressed: function(mouseButton) {
+      hiddenList.close()
       if (mouseButton === Qt.RightButton) root.toggleOpenBehind()
       else if (mouseButton === Qt.MiddleButton) root.openSettings()
       else root.toggle()
     }
-    onWheelMoved: function(delta) { root.turnWheel(delta) }
+    onWheelMoved: function(delta) {
+      hiddenList.close()
+      root.turnWheel(delta)
+    }
 
     // The layout's name, at the start of the blank room kept for it (the
     // button centres its text, so the text's own start), lined up with the
@@ -747,7 +772,7 @@ BarWidget {
 
     // Hidden windows here (hiddenHere).
     Rectangle {
-      visible: root.hiddenHere
+      visible: root.hiddenHere.length > 0
       width: Math.max(3, Math.round(button.fontSize / 4))
       height: width
       radius: width / 2
@@ -755,6 +780,15 @@ BarWidget {
       x: Math.round((root.iconApart ? directionIcon.x + directionIcon.width / 2 : button.width / 2) - width / 2)
       y: Math.round(Math.min(button.height - height - 1, root.iconApart ? directionIcon.y + directionIcon.height + 2 : button.height))
     }
+  }
+
+  HiddenList {
+    id: hiddenList
+    anchorItem: root
+    bar: root.bar
+    pointed: button.tooltipHovered
+    blocked: root.menuOpen
+    windows: root.hiddenHere
   }
 
   FontMetrics {

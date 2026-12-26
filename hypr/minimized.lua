@@ -26,13 +26,14 @@ function M.is(window)
   return name == DOCK or name == OWN
 end
 
-local function has_origin(window)
+-- The workspace it was minimized from, or nil.
+local function origin(window)
   for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
-    if tag:match("^omarchy%-minimized%-from%-%d+%*?$") then
-      return true
+    local id = tag:match("^omarchy%-minimized%-from%-(%d+)%*?$")
+    if id then
+      return id
     end
   end
-  return false
 end
 
 function M.is_hidden(window)
@@ -80,7 +81,7 @@ local function settle()
     from, to = DOCK, OWN
   end
   for _, w in ipairs(hl.get_windows()) do
-    if w.workspace and w.workspace.name == from and (not M.launcher or has_origin(w)) then
+    if w.workspace and w.workspace.name == from and (not M.launcher or origin(w)) then
       hl.dispatch(hl.dsp.window.move({ workspace = to, follow = false, window = "address:" .. w.address }))
     end
   end
@@ -119,6 +120,31 @@ function M.bring_back(addresses)
   local target = "address:" .. last.address
   _G.better_layouts.float.loosen(target)
   _G.better_layouts.float.restore(target, false, true)
+end
+
+-- A click on a hidden window in the bar button's list (ui/HiddenList.qml): it
+-- goes back to its workspace as it was, tiled or floating, as SUPER + PAGE_UP
+-- brings them all, and gets the focus.
+function M.put_back(address)
+  local window
+  for _, w in ipairs(hl.get_windows()) do
+    if w.address == address and M.is(w) then
+      window = w
+    end
+  end
+  local workspace = window and origin(window)
+  if not workspace then
+    return
+  end
+  local target = "address:" .. address
+  hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))
+  if window.floating then
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = target }))
+  end
+  -- Focused once it is in place (float.lua, restore).
+  hl.timer(function()
+    hl.dispatch(hl.dsp.focus({ window = target }))
+  end, { type = "oneshot", timeout = 30 })
 end
 
 -- The event comes mid-change; the move waits a tick.
