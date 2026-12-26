@@ -47,7 +47,7 @@ local function save()
 end
 
 local function selector(ws)
-  return ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name)
+  return ws.id and ws.id > 0 and tostring(ws.id) or ("name:" .. ws.name)
 end
 
 local function config(name, fallback)
@@ -160,12 +160,16 @@ local function update(ws)
 end
 
 -- Look again on every workspace with windows, and the ones narrowed before.
+-- Special workspaces are skipped: they have no id, and one is there as long as
+-- a window is minimized (hypr/minimized.lua).
 function M.refresh()
   local seen, changed = {}, false
   local ok, list = pcall(hl.get_workspaces)
   for _, ws in ipairs(ok and list or {}) do
-    seen[selector(ws)] = true
-    changed = update(ws) or changed
+    if not ws.special then
+      seen[selector(ws)] = true
+      changed = update(ws) or changed
+    end
   end
   -- A workspace gone empty and removed: its rule waits for it, put back.
   for key in pairs(narrowed) do
