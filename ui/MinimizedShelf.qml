@@ -24,6 +24,8 @@ import qs.Commons as Commons
 // The wheel over a bubble goes on from the window buttons' wheel: up brings
 // the window back maximized, down puts it out of sight, with only the dot on
 // the bar button left (hypr/minimized.lua, hide), one step for each turn.
+// A right click closes the window; one that asks something first comes back to
+// the middle (hypr/minimized.lua, close).
 // The dock still lists it too, unless it only launches apps ("dock_launcher",
 // hypr/minimized.lua).
 //
@@ -314,6 +316,13 @@ Item {
     function putOutOfSight(toplevel) {
         Quickshell.execDetached(["hyprctl", "eval",
             "if better_layouts and better_layouts.minimized and better_layouts.minimized.hide then better_layouts.minimized.hide(\"" + selector(toplevel) + "\") end"]);
+    }
+
+    // Closes it (hypr/minimized.lua, close).
+    function closeWindow(toplevel) {
+        Quickshell.execDetached(["hyprctl", "eval",
+            "if better_layouts and better_layouts.minimized and better_layouts.minimized.close then better_layouts.minimized.close(\"" + selector(toplevel) + "\") "
+            + "else hl.dispatch(hl.dsp.window.close({ window = \"" + selector(toplevel) + "\" })) end"]);
     }
 
     // The wheel, for all the bubbles together: one step for each turn, until
@@ -726,8 +735,19 @@ Item {
                                 id: area
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (!bubble.leaving) flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1, false)
+                                onClicked: function (mouse) {
+                                    if (bubble.away || bubble.leaving)
+                                        return;
+                                    if (mouse.button === Qt.RightButton) {
+                                        bubble.leaving = true;
+                                        stayed.restart();
+                                        shelf.closeWindow(bubble.toplevel);
+                                        return;
+                                    }
+                                    flight.flyOut(bubble.toplevel, panel.workspace ? panel.workspace.id : -1, false);
+                                }
                                 onWheel: function (wheel) {
                                     var step = shelf.turnWheel(wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y);
                                     if (step === 0 || bubble.away || bubble.leaving)
@@ -750,7 +770,7 @@ Item {
                             // Still here: Hyprland didn't do it.
                             Timer {
                                 id: stayed
-                                interval: 1500
+                                interval: 2500
                                 onTriggered: bubble.leaving = false
                             }
                         }

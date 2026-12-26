@@ -61,6 +61,55 @@ function M.hide(selector)
   end
 end
 
+-- A right click on a bubble (MinimizedShelf.qml): closes the window. One that
+-- is still there after a moment is likely asking something ("Save changes?")
+-- out of sight: it comes back to the middle, with the window it opened to ask,
+-- if any, in front of it.
+function M.close(selector)
+  local address = tostring(selector):gsub("^address:", "")
+  local target = "address:" .. address
+  local before = {}
+  for _, w in ipairs(hl.get_windows()) do
+    before[w.address] = true
+  end
+  if not before[address] then
+    return
+  end
+  hl.dispatch(hl.dsp.window.close({ window = target }))
+  hl.timer(function()
+    local windows = hl.get_windows()
+    local window
+    for _, w in ipairs(windows) do
+      if w.address == address then
+        window = w
+      end
+    end
+    if not window or not M.is(window) then
+      return
+    end
+    local home = origin(window)
+    local asking
+    for _, w in ipairs(windows) do
+      if not before[w.address] and w.mapped and w.pid == window.pid then
+        asking = w
+      end
+    end
+    _G.better_layouts.float.restore(target)
+    if not asking then
+      return
+    end
+    local question = "address:" .. asking.address
+    if home and asking.workspace and tostring(asking.workspace.id) ~= home then
+      hl.dispatch(hl.dsp.window.move({ workspace = home, follow = false, window = question }))
+    end
+    -- Once the window behind it has the focus (float.restore).
+    hl.timer(function()
+      hl.dispatch(hl.dsp.focus({ window = question }))
+      hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = question }))
+    end, { type = "oneshot", timeout = 80 })
+  end, { type = "oneshot", timeout = 2000 })
+end
+
 function M.show(window)
   if M.is_hidden(window) then
     mark(window, false)
