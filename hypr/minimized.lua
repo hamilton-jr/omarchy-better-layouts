@@ -123,8 +123,10 @@ function M.bring_back(addresses)
 end
 
 -- A click on a hidden window in the bar button's list (ui/HiddenList.qml): it
--- goes back to its workspace as it was, tiled or floating, as SUPER + PAGE_UP
--- brings them all, and gets the focus.
+-- goes back to its workspace and gets the focus. A tiled one takes its place in
+-- the layout again; a loose one comes back in the middle, as from its bubble:
+-- where it was may be partly off the screen (let loose only to be minimized,
+-- it was never placed).
 function M.put_back(address)
   local window
   for _, w in ipairs(hl.get_windows()) do
@@ -137,10 +139,11 @@ function M.put_back(address)
     return
   end
   local target = "address:" .. address
-  hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))
   if window.floating then
-    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = target }))
+    _G.better_layouts.float.restore(target)
+    return
   end
+  hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))
   -- Focused once it is in place (float.lua, restore).
   hl.timer(function()
     hl.dispatch(hl.dsp.focus({ window = target }))

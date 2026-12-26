@@ -7,9 +7,10 @@ import qs.Ui
 
 // The hidden windows of the workspace, listed under the bar button while the
 // pointer rests on it: minimized tiled ones, and loose ones whose bubble was
-// put away. The last one hidden comes first. A click on one brings it back to
-// its place as it was (hypr/minimized.lua, put_back); the list goes when the
-// pointer leaves it, or on a click or a turn of the wheel on the button.
+// put away. The last one hidden comes first. A click on one brings it back:
+// a tiled one to its place, a loose one to the middle (hypr/minimized.lua,
+// put_back). The list goes when the pointer leaves it, or on a click or a turn
+// of the wheel on the button.
 Item {
     id: list
 

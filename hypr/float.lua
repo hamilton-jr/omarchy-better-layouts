@@ -111,6 +111,22 @@ local function place_open(window)
   hl.dispatch(hl.dsp.window.move({ x = origin.x + step, y = origin.y + step, relative = false, window = selector }))
 end
 
+-- A floating window that isn't all on its monitor goes to Float's opening size
+-- and place; one that is stays where it is.
+function M.keep_on_screen(selector)
+  local window = find(selector)
+  local monitor = window and window.monitor
+  if not monitor or not monitor.width or not monitor.scale or not window.floating
+    or (window.fullscreen or 0) ~= 0 or not window.at or not window.size then
+    return
+  end
+  local box = monitor_box(monitor)
+  if window.at.x < box.x or window.at.y < box.y or window.at.x + window.size.x > box.x + box.width
+    or window.at.y + window.size.y > box.y + box.height then
+    place_open(window)
+  end
+end
+
 -- Float a tiled window at Float's opening size and place.
 local function float_open(window)
   local selector = "address:" .. window.address

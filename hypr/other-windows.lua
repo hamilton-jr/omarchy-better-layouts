@@ -63,7 +63,9 @@ local function minimize_others()
 end
 
 -- Bring back every window minimized from this workspace, without moving the
--- focus. Windows minimized from other workspaces stay minimized.
+-- focus. Windows minimized from other workspaces stay minimized. A floating one
+-- comes back where it was, or in the middle when part of it would be off the
+-- screen.
 local function restore_minimized()
   local ws = hl.get_active_workspace()
   local active = hl.get_active_window()
@@ -74,6 +76,7 @@ local function restore_minimized()
   for _, w in ipairs(hl.get_windows()) do
     if _G.better_layouts.minimized.is(w) and has_tag(w, MINIMIZED_FROM .. ws.id) then
       hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), follow = false, window = "address:" .. w.address }))
+      _G.better_layouts.float.keep_on_screen("address:" .. w.address)
       back = back + 1
     end
   end
