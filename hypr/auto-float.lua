@@ -1,7 +1,9 @@
 -- A workspace left with nothing but windows you let loose (SUPER + T, the
 -- window buttons, a bubble brought back) becomes Layout Float: the bar says so
 -- and new windows open floating. The way back is scripts/float-settle.sh: once
--- they are all tiled, it is the layout it was before again.
+-- they are all tiled, it is the layout it was before again. So it is with no
+-- window left in view: closed, moved away or minimized. A Float you picked
+-- yourself stays.
 --
 -- Only windows in view count. Dialogs and apps that float on their own don't
 -- make a workspace Float, nor do pinned windows, which Omarchy never tiles.
@@ -140,8 +142,10 @@ function M.check()
   end
   local loose = {}
   local new = false
+  local empty = true
   for _, w in ipairs(hl.get_workspace_windows(id)) do
     if w.mapped then
+      empty = false
       if not w.floating or has_tag(w, DRAG_TAG) then
         return
       end
@@ -150,6 +154,13 @@ function M.check()
         new = new or not has_tag(w, FLOAT_WORKSPACE_TAG)
       end
     end
+  end
+  if empty then
+    local finish = M.leave(id)
+    if finish then
+      finish()
+    end
+    return
   end
   -- Float already (Omarchy tags every window there), of its own accord: one
   -- let loose elsewhere and brought here is handed over too.
