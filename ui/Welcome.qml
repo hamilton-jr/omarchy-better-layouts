@@ -641,7 +641,7 @@ Item {
                         stateTexts: welcome.answerWords
                         label: "Smart Window Button:"
                         hintScale: body.zoom
-                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  drag           move the window (like SUPER + drag), the mouse jumping to\n                 its middle; the place it lands in is marked\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, minimize it to a bubble, where wheel up\n                 fills the screen again\n  wheel down     minimize it: floating, it waits as a bubble; tiled, out of\n                 sight, under the dot on the bar button, and comes back\n                 tiled; maximized and floating, back to the middle at\n                 Float's size\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
+                        hint: "A button with Omarchy's logo in the top-right corner of each window\n(of floating windows too, when Floating Windows above says BUTTON).\nHOVER shows it while the mouse is in that corner; ALWAYS ON keeps it\nshown; NEVER turns it off.\n\n  click          close the window\n  hold           pick the window up: the mouse jumps to its middle, then\n                 drag it; the place it lands in is marked\n  wheel up       to the layout's main spot; already there, fill the\n                 screen; filled, minimize it to a bubble, where wheel up\n                 fills the screen again\n  wheel down     minimize it: floating, it waits as a bubble; tiled, out of\n                 sight, under the dot on the bar button, and comes back\n                 tiled; maximized and floating, back to the middle at\n                 Float's size\n  right click    float it in the middle (like SUPER + T); on a floating\n                 window, tile it back\n  right double   hide the button, to reach the app under it; it comes\n                 back once you focus another window"
                         checked: welcome.buttonsMode !== "off"
                         options: ["HOVER", "ALWAYS ON", "NEVER"]
                         selected: Math.max(0, welcome.buttonModes.indexOf(welcome.buttonsMode))
@@ -677,7 +677,7 @@ Item {
                         // in the monospace font; single line spacing so the
                         // lines join.
                         textFormat: Text.PlainText
-                        text: "       ┌─▸ left button: click to close or drag to move\nMouse ─┼─▸ wheel: roll up to maximize or down to minimize\n       └─▸ right button: click to float/tile or double click to hide"
+                        text: "       ┌─▸ left button: click to close or hold to move\nMouse ─┼─▸ wheel: roll up to maximize or down to minimize\n       └─▸ right button: click to float/tile or double click to hide"
                         color: welcome.dim
                         font.family: Style.font.family
                         font.pixelSize: Style.font.bodySmall

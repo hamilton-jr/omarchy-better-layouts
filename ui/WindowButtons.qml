@@ -14,10 +14,13 @@ import qs.Commons as Commons
 //
 //   click            close the window (a plain click: press and let go,
 //                    without moving)
-//   press and drag   move it as SUPER + drag does (its place stays empty,
-//                    each layout's drop rules), through the thumbnails
-//                    plugin (hl.plugin.stagethumbs.move), until the left
-//                    button is let go
+//   press and hold   pick it up: after a moment (holdTime) the pointer jumps
+//                    to the window's middle, and from there it moves as
+//                    SUPER + drag does (its place stays empty, each layout's
+//                    drop rules), through the thumbnails plugin
+//                    (hl.plugin.stagethumbs.move), until the left button is
+//                    let go. Moving before that does nothing; let go without
+//                    moving after it, the window stays where it was
 //   wheel up         maximize: takes its layout's main spot (Tile's biggest
 //                    window, Scroll's last column, Stage's middle, Master's
 //                    master) and the focus; a window already there comes
@@ -45,7 +48,7 @@ import qs.Commons as Commons
 //
 // Kept from accidents: a click in the first moment after the button shows
 // (the pointer was on its way to the app's own corner) does nothing, nor does
-// a long press let go without moving; a wheel turned in that first moment is
+// a press that moved and was let go too soon; a wheel turned in that first moment is
 // taken for scrolling the app and does nothing until it stops; and one turn of the
 // wheel does one thing, however long it goes on (a touchpad sends many
 // steps), also when it ends up over another window's button. No tooltip: the
@@ -170,7 +173,7 @@ Item {
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
     readonly property int settleTime: 350 // after showing, before a click or the wheel counts
-    readonly property int longPress: 600 // held longer, a press let go does nothing
+    readonly property int holdTime: 400 // held this long, a press picks the window up
     readonly property int wheelRest: 700 // one wheel action, then quiet this long
     readonly property int wheelStop: 300 // and until the wheel has stopped this long
     property double wheelActedAt: 0
@@ -184,7 +187,7 @@ Item {
         wheelTurnedAt = now;
         return same;
     }
-    readonly property int dragStart: 6 // pixels moved before a press is a drag
+    readonly property int clickSlack: 6 // pixels a click may move
     readonly property int doubleClick: 300 // a second right click this soon: a double click
 
     // Settings: the button is on unless the file says "window_buttons": false,
@@ -734,7 +737,22 @@ Item {
                     property bool dragging: false
                     property real fromX: 0
                     property real fromY: 0
-                    property double pressedAt: 0
+                    property bool moved: false
+
+                    // Held long enough: the window is picked up, and the
+                    // thumbnails plugin carries it until the left button is
+                    // let go.
+                    Timer {
+                        id: hold
+                        interval: buttons.holdTime
+                        onTriggered: {
+                            if (!(press.pressedButtons & Qt.LeftButton))
+                                return;
+                            press.dragging = true;
+                            bar.open = false;
+                            buttons.move(bar.modelData);
+                        }
+                    }
 
                     onPressed: function (mouse) {
                         // Right: a second click soon after puts the button
@@ -752,24 +770,21 @@ Item {
                         dragging = false;
                         fromX = mouse.x;
                         fromY = mouse.y;
-                        pressedAt = Date.now();
+                        moved = false;
+                        hold.restart();
                     }
-                    // Moved while held: a drag, which the thumbnails plugin
-                    // carries on until the left button is let go.
                     onPositionChanged: function (mouse) {
-                        if (!pressed || dragging || !(pressedButtons & Qt.LeftButton))
-                            return;
-                        if (Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) < buttons.dragStart)
-                            return;
-                        dragging = true;
-                        bar.open = false;
-                        buttons.move(bar.modelData);
+                        if ((pressedButtons & Qt.LeftButton) && Math.abs(mouse.x - fromX) + Math.abs(mouse.y - fromY) >= buttons.clickSlack)
+                            moved = true;
                     }
-                    // Let go without moving: a click, which closes the window.
+                    onCanceled: hold.stop()
+                    // Let go before that, without moving: a click, which
+                    // closes the window.
                     onReleased: function (mouse) {
-                        if (mouse.button !== Qt.LeftButton || dragging)
+                        if (mouse.button !== Qt.LeftButton)
                             return;
-                        if (!bar.settled() || Date.now() - pressedAt > buttons.longPress)
+                        hold.stop();
+                        if (dragging || moved || !bar.settled())
                             return;
                         bar.open = false;
                         buttons.run("close", bar.modelData);

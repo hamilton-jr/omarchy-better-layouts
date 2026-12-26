@@ -1639,6 +1639,8 @@ static int luaMove(lua_State* L) {
         g_buttonDrag = began;
         if (!began)
             Pointer::mgr()->warpTo(from);
+        else // marked from the start, before the pointer moves
+            g_markLater = g_pEventLoopManager->doLaterLock([] { markTarget(); });
     }
     lua_pushboolean(L, began);
     return 1;
