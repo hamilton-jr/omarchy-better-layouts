@@ -46,7 +46,7 @@ import qs.Commons as Commons
 // Kept from accidents: a click in the first moment after the button shows
 // (the pointer was on its way to the app's own corner) does nothing, nor does
 // a long press let go without moving; a wheel turned in that first moment is
-// taken for scrolling the app and puts the button away; and one turn of the
+// taken for scrolling the app and does nothing until it stops; and one turn of the
 // wheel does one thing, however long it goes on (a touchpad sends many
 // steps), also when it ends up over another window's button. No tooltip: the
 // welcome and settings card explain it (the ? by Smart Window Button).
@@ -460,7 +460,7 @@ Item {
             readonly property bool landing: buttons.droppedAddress !== "" && !!modelData
                 && buttons.droppedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
             property double openedAt: 0
-            // Put away (right click, an early wheel) until the focus moves on.
+            // Put away (a right double click) until the focus moves on.
             property bool dismissed: false
             property string dismissedWith: ""
 
@@ -668,8 +668,10 @@ Item {
                             return;
                         if (buttons.sameTurn())
                             return;
+                        // Turning as the pointer came by: nothing, nor the
+                        // rest of this turn (sameTurn), until it stops.
                         if (!bar.settled()) {
-                            bar.dismiss();
+                            buttons.wheelActedAt = Date.now() - buttons.wheelRest;
                             return;
                         }
                         buttons.wheelActedAt = Date.now();
