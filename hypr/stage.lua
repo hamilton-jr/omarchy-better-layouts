@@ -859,14 +859,20 @@ hl.on("window.open_early", guarded(function(window)
   if behind or not active_ws or active_ws.id ~= ws.id then
     return
   end
+  local jumping = {}
   for _, w in ipairs(tiled_windows(ws)) do
     if w.address ~= window.address then
+      jumping[#jumping + 1] = w.address
       local target = "address:" .. w.address
       hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = target }))
       hl.timer(guarded(function()
         hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = target }))
       end), { type = "oneshot", timeout = 600 })
     end
+  end
+  -- Their window buttons go along at once too (WindowButtons.qml).
+  if #jumping > 0 then
+    hl.dispatch(hl.dsp.event("better-layouts:jump " .. table.concat(jumping, ",")))
   end
 end))
 

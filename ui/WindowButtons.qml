@@ -100,6 +100,15 @@ Item {
         interval: 170
         onTriggered: buttons.droppedAddress = ""
     }
+    // Windows about to go to another place at once, without animation (Stage,
+    // as a new window takes the middle): "0x...,0x...", for as long as that
+    // takes. Their buttons do the same (bar.follow).
+    property string jumping: ""
+    Timer {
+        id: jumped
+        interval: 600
+        onTriggered: buttons.jumping = ""
+    }
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -419,7 +428,10 @@ Item {
             var data = name === "custom" ? String(event.data) : "";
             if (data.indexOf("better-layouts:drag ") === 0)
                 buttons.draggedAddress = "0x" + data.slice("better-layouts:drag ".length).replace(/^0x/, "");
-            else if (data === "better-layouts:drop") {
+            else if (data.indexOf("better-layouts:jump ") === 0) {
+                buttons.jumping = data.slice("better-layouts:jump ".length);
+                jumped.restart();
+            } else if (data === "better-layouts:drop") {
                 buttons.droppedAddress = buttons.draggedAddress;
                 landed.restart();
                 buttons.draggedAddress = "";
@@ -479,8 +491,34 @@ Item {
                 && topEdge >= 0 && topEdge + buttons.boxSize <= targetScreen.height
                 && !buttons.covered(info))
 
+            // Where the button's surface goes.
+            readonly property int leftMargin: showable ? Math.min(targetScreen.width, rightEdge + buttons.borderSize) - buttons.boxSize : 0
+            readonly property int topMargin: showable ? Math.max(0, topEdge - buttons.borderSize) : 0
+            property int lastLeft: 0
+            property int lastTop: 0
+            // Hyprland slides a surface to its new place. When the window
+            // jumped there, the surface goes away and comes back at the new
+            // corner instead. A shift of a few pixels isn't worth it.
+            property bool jumpingOver: false
+            function follow() {
+                var far = Math.abs(leftMargin - lastLeft) + Math.abs(topMargin - lastTop) > buttons.boxSize;
+                lastLeft = leftMargin;
+                lastTop = topMargin;
+                if (far && modelData && buttons.jumping.split(",").indexOf("0x" + String(modelData.address).replace(/^0x/, "")) >= 0) {
+                    jumpingOver = true;
+                    jumpOver.restart();
+                }
+            }
+            onLeftMarginChanged: follow()
+            onTopMarginChanged: follow()
+            Timer {
+                id: jumpOver
+                interval: 30
+                onTriggered: bar.jumpingOver = false
+            }
+
             screen: targetScreen
-            visible: showable && !landing
+            visible: showable && !landing && !jumpingOver
             color: "transparent"
 
             WlrLayershell.namespace: "better-layouts-window-buttons"
@@ -504,8 +542,8 @@ Item {
                 left: true
                 top: true
             }
-            margins.left: showable ? Math.min(targetScreen.width, rightEdge + buttons.borderSize) - buttons.boxSize : 0
-            margins.top: showable ? Math.max(0, topEdge - buttons.borderSize) : 0
+            margins.left: leftMargin
+            margins.top: topMargin
 
             function dismiss() {
                 dismissed = true;
