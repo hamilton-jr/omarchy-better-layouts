@@ -1006,6 +1006,12 @@ local function soon(fn)
   hl.timer(guarded(fn), { timeout = 1, type = "oneshot" })
 end
 
+-- Where Master's empty main spot is, or nil (master.lua).
+local function master_empty(ws)
+  local master = _G.better_layouts and _G.better_layouts.master
+  return master and master.empty(ws)
+end
+
 -- Master: the focused window becomes the master and keeps focus. focusmaster
 -- tells which window is the master now; swapwithmaster, from the focused
 -- window, puts it there ("master" leaves focus on it). A floating window or
@@ -1017,6 +1023,10 @@ function M.promote_master()
   end
   local f = hl.get_active_window()
   if not f or f.floating or not f.workspace or f.workspace.id ~= ws.id then
+    return
+  end
+  if master_empty(ws) then
+    _G.better_layouts.master.take(f.address)
     return
   end
   hl.dispatch(hl.dsp.layout("focusmaster master"))
@@ -1049,7 +1059,7 @@ hl.on("window.active", guarded(function(_, reason)
     end
     if is_stage(ws) then
       stage_settle(true)
-    elseif ws.tiled_layout == "master" then
+    elseif ws.tiled_layout == "master" and not master_empty(ws) then
       hl.dispatch(hl.dsp.layout("focusmaster master"))
     end
   end)
@@ -1279,6 +1289,16 @@ function M.swap(dir)
   return function()
     local ws = stage_focused()
     local current = hl.get_active_window()
+    -- Master: toward the empty main spot, the window goes there.
+    local spot = current and not current.floating and master_empty(current.workspace)
+    if spot and current.at and current.size then
+      local at, size = current.at, current.size
+      if dir == "l" and spot.x + spot.w <= at.x + 1 or dir == "r" and spot.x >= at.x + size.x - 1
+        or dir == "u" and spot.y + spot.h <= at.y + 1 or dir == "d" and spot.y >= at.y + size.y - 1 then
+        _G.better_layouts.master.take(current.address)
+        return
+      end
+    end
     if not ws or not current or current.floating or not current.stable_id then
       hl.dispatch(hl.dsp.window.swap({ direction = dir }))
       return
@@ -1495,6 +1515,9 @@ function M.to_main(w)
     return false
   end
   hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+  if master_empty(ws) then
+    return _G.better_layouts.master.take(w.address)
+  end
   hl.dispatch(hl.dsp.layout("focusmaster master"))
   local m = hl.get_active_window()
   if not m or m.address == w.address then

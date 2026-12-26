@@ -141,6 +141,7 @@ if M.settings.alone_on_main_spot then
 end
 
 dofile(here .. "cursor.lua")
+M.master = dofile(here .. "master.lua")
 dofile(here .. "focus.lua")
 dofile(here .. "stage.lua")
 M.minimized = dofile(here .. "minimized.lua")
@@ -211,11 +212,16 @@ end
 
 M.keys = keys
 M.loaded = true
--- Everything is there: Scroll's rows as they were before a config reload.
+-- Everything is there: Scroll's rows and Master's windows as they were before
+-- a config reload.
 do
   local ok, err = pcall(M.scroll.loaded)
   if not ok then
     print("better-layouts scroll: " .. tostring(err))
+  end
+  ok, err = pcall(M.master.loaded)
+  if not ok then
+    print("better-layouts master: " .. tostring(err))
   end
 end
 return M

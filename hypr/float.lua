@@ -384,6 +384,19 @@ local function land_at(w, point)
     end, { type = "oneshot", timeout = 150 })
     return
   end
+  -- Master with its main spot empty: tiled, the window took it. Over another
+  -- window it belongs in the stack, and the spot stays empty.
+  local master = _G.better_layouts.master
+  if ws.tiled_layout == "master" and master.filled(w.address) then
+    local over = point.under
+    for _, other in ipairs(not point.order and tiled_in_order(ws, w.address) or {}) do
+      over = over or inside(other, point) and other.address
+    end
+    if over then
+      master.leave(w.address)
+      w = find("address:" .. w.address) or w
+    end
+  end
   if ws.tiled_layout == "master" and point.order and point.under and land_in_master(w, point) then
     return
   end

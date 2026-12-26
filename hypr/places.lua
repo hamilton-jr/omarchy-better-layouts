@@ -147,6 +147,15 @@ hl.on("window.move_to_workspace", function(window)
   for i, r in ipairs(all) do
     place.order[i] = r.address
   end
+  -- Master: whether it was the main window. Hyprland tells of the move before
+  -- it takes the window out, so an empty main spot was so already.
+  if place.layout == "master" then
+    local master = _G.better_layouts.master
+    place.main = master.was_main(window.address)
+    if place.main == nil then
+      place.main = not master.empty(ws) and place.order[1] == window.address
+    end
+  end
   -- Scroll: its column's width, when set by hand.
   if place.layout == "scrolling" then
     place.share = _G.better_layouts.scroll.width_of(ws, window.address, place.w, #before == 0)
@@ -226,23 +235,51 @@ end
 
 local settle = {}
 
--- `before` is the order without it: coming in, it takes the master's place and
--- sends that one to the end.
+-- `before` is the order without it. Coming in, it took the main spot: from the
+-- window there, sent to the end of the stack, or empty (master.filled). The
+-- main window keeps it, sending the one there to the stack; any other goes
+-- back to its place in the stack, and the spot is as it was, also empty.
 settle["master"] = function(address, place, before)
-  local now, others = {}, {}
+  local master = _G.better_layouts.master
+  local stack = {}
+  for _, r in ipairs(before) do
+    stack[#stack + 1] = r.address
+  end
+  local main
+  if not master.filled(address) then
+    main = table.remove(stack, 1)
+  end
+  local joins, known = address, {}
+  for _, a in ipairs(place.order) do
+    known[a] = true
+  end
+  local was_main = place.main
+  if was_main == nil then
+    was_main = place.order[1] == address
+  end
+  if was_main then
+    main, joins = address, main
+  elseif not main then
+    master.leave(address)
+  end
+  if joins and not known[joins] then
+    stack[#stack + 1] = joins -- opened since
+  elseif joins then
+    table.insert(stack, position(place, joins, function(other)
+      for k, a in ipairs(stack) do
+        if a == other then
+          return k
+        end
+      end
+    end, #stack), joins)
+  end
+  local now, others = {}, { main }
   for _, r in ipairs(tiled(place.ws)) do
     now[#now + 1] = r.address
   end
-  for _, r in ipairs(before) do
-    others[#others + 1] = r.address
+  for _, a in ipairs(stack) do
+    others[#others + 1] = a
   end
-  table.insert(others, position(place, address, function(other)
-    for k, a in ipairs(others) do
-      if a == other then
-        return k
-      end
-    end
-  end, #others), address)
   for i, wanted in ipairs(others) do
     if now[i] ~= wanted then
       for k = i + 1, #now do

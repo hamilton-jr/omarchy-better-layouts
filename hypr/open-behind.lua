@@ -5,7 +5,8 @@
 --
 --   Stage   it takes the next free thumbnail place (stage.lua places it);
 --           with the middle empty, it takes the middle, and the focus
---   Master  it joins the stack; the master stays the master
+--   Master  it joins the stack; the master stays the master. With the main
+--           spot empty, it takes the spot, and the focus
 --   Scroll  its column goes before yours, which stays on screen
 --   Tile    it takes the right / bottom half of your window's split
 --   Float   it opens behind your window
@@ -169,14 +170,21 @@ local function focus_first(window, ws)
   return true
 end
 
--- Stage with its middle empty (that window closed or minimized): the new one
--- took it, with nothing there to stay behind, so it gets the focus from the
--- thumbnail that had it. Not from a floating window, nor out of view.
-local function focus_middle(window, ws, active)
+-- Whether the new window took Stage's empty middle, or Master's empty main
+-- spot (that window was closed or minimized).
+local function took_main(window, ws)
+  if ws.tiled_layout == "master" then
+    return _G.better_layouts.master.filled(window.address)
+  end
   local stage = _G.omarchy_stage
+  return stage and stage.middle and stage.middle(ws) == window.address
+end
+
+-- With nothing there to stay behind, it gets the focus from the window beside
+-- it that had it. Not from a floating window, nor out of view.
+local function focus_main(window, ws, active)
   local shown = hl.get_active_workspace()
-  if window.floating or (active and active.floating) or not shown or shown.id ~= ws.id
-    or not stage or not stage.middle or stage.middle(ws) ~= window.address then
+  if window.floating or (active and active.floating) or not shown or shown.id ~= ws.id or not took_main(window, ws) then
     return false
   end
   _G.better_layouts.minimized.focus_in_place(window.address)
@@ -194,7 +202,7 @@ hl.on("window.open", function(window)
   if not active and focus_first(window, ws) then
     return
   end
-  if focus_middle(window, ws, active) then
+  if focus_main(window, ws, active) then
     return
   end
   -- Focus went to the new window (a dialog) or is on another workspace.
