@@ -63,7 +63,8 @@ local function minimize_others()
 end
 
 -- Bring back every window minimized from this workspace, without moving the
--- focus; with nothing focused, the one of them used last gets it. Windows minimized from other workspaces stay minimized. A floating one
+-- focus; with nothing focused, the one of them used last gets it (on Stage, the
+-- one in the middle). Windows minimized from other workspaces stay minimized. A floating one
 -- comes back where it was, or in the middle when part of it would be off the
 -- screen.
 local function restore_minimized()
@@ -72,34 +73,45 @@ local function restore_minimized()
   if not ws or ws.id <= 0 or (active and active.workspace and active.workspace.id ~= ws.id) then
     return
   end
-  local back, last = 0, nil
+  local last
+  local tiled = {}
   for _, w in ipairs(hl.get_windows()) do
     if _G.better_layouts.minimized.is(w) and has_tag(w, MINIMIZED_FROM .. ws.id) then
-      hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), follow = false, window = "address:" .. w.address }))
-      _G.better_layouts.float.keep_on_screen("address:" .. w.address)
-      back = back + 1
+      if w.floating then
+        hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), follow = false, window = "address:" .. w.address }))
+        _G.better_layouts.float.keep_on_screen("address:" .. w.address)
+      else
+        tiled[#tiled + 1] = w
+      end
       if not last or (w.focus_history_id or 0) < last.used then
         last = { address = w.address, used = w.focus_history_id or 0 }
       end
     end
   end
-  if back > 0 and active then
-    hl.dispatch(hl.dsp.focus({ window = "address:" .. active.address }))
-  elseif last then
-    -- Once they are in place: one that came back under the pointer may have
-    -- taken the focus. A loose one also goes in front of the others.
+  if not last then
+    return
+  end
+  -- The tiled ones where they were (places.lua); then the focus, once they are
+  -- in place: one that came back under the pointer may have taken it.
+  _G.better_layouts.places.back(tiled, function()
     hl.timer(function()
       local shown = hl.get_active_workspace()
       if not shown or shown.id ~= ws.id then
         return
       end
-      _G.better_layouts.minimized.focus_in_place(last.address)
+      if active then
+        _G.better_layouts.minimized.focus_in_place(active.address)
+        return
+      end
+      -- On Stage the one in the middle: a thumbnail would take its place.
+      local middle = #tiled > 0 and _G.omarchy_stage and _G.omarchy_stage.middle(shown)
+      _G.better_layouts.minimized.focus_in_place(middle or last.address)
       local now = hl.get_active_window()
       if now and now.address == last.address and now.floating then
         hl.dispatch(hl.dsp.window.bring_to_top())
       end
     end, { type = "oneshot", timeout = 30 })
-  end
+  end)
 end
 
 return { close = close_others, minimize = minimize_others, restore = restore_minimized }

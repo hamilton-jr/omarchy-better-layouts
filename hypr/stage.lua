@@ -219,6 +219,10 @@ local function swap_in(list, id)
   list[1], list[j] = list[j], list[1]
 end
 
+-- Changed from Stage: the slot each window had when it left, and the one a
+-- minimized window coming back is to have again (places.lua).
+local left, returning = {}, {}
+
 -- Make the slot list match the windows that are actually there.
 local function sync(list, windows, focused_id, ws_id)
   local present = {}
@@ -230,6 +234,9 @@ local function sync(list, windows, focused_id, ws_id)
   -- one too, so no other window moves.
   for i = 1, #list do
     if not present[list[i]] then
+      if list[i] ~= HOLE then
+        left[list[i]] = i
+      end
       list[i] = HOLE
     end
   end
@@ -266,7 +273,20 @@ local function sync(list, windows, focused_id, ws_id)
   local in_view = ws_id and active_ws and active_ws.id == ws_id
   for _, w in ipairs(windows) do
     if not index_of(list, w.stable_id) then
-      if behind and #list >= 2 and w.stable_id ~= focused_id then
+      local slot = returning[w.stable_id]
+      returning[w.stable_id] = nil
+      if slot and (slot == 1 or slot > #list or list[slot] == HOLE) then
+        for k = #list + 1, slot - 1 do
+          list[k] = HOLE
+        end
+        -- The middle: whichever took it goes back to the slot it left empty.
+        if slot == 1 and list[1] and list[1] ~= HOLE then
+          list[free_slot(list)] = list[1]
+        end
+        list[slot] = w.stable_id
+      elseif slot then
+        list[free_slot(list)] = w.stable_id
+      elseif behind and #list >= 2 and w.stable_id ~= focused_id then
         if list[2] ~= HOLE then
           list[free_slot(list)] = list[2]
         end
@@ -1570,6 +1590,29 @@ for key, dir in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
   local name = ({ l = "to the left", r = "to the right", u = "up", d = "down" })[dir]
   hl.unbind("SUPER + SHIFT + " .. key)
   o.bind("SUPER + SHIFT + " .. key, "Swap window " .. name, guarded(M.swap(dir)))
+end
+
+-- Changed from Stage: for places.lua and the windows it brings back.
+function M.slot_left(id)
+  return left[id]
+end
+
+function M.give_slot(id, slot)
+  returning[id] = slot
+end
+
+-- The workspace in view, if on Stage, laid out again in a moment, with the
+-- thumbnails' look.
+M.relayout = relayout_soon
+
+-- The address of the window in the middle of a Stage workspace, or nil.
+function M.middle(ws)
+  local id = is_stage(ws) and slots_for(ws.id)[1]
+  for _, w in ipairs(id and tiled_windows(ws) or {}) do
+    if w.stable_id == id then
+      return w.address
+    end
+  end
 end
 
 _G.omarchy_stage = M
