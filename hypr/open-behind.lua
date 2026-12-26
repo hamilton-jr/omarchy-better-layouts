@@ -3,7 +3,7 @@
 -- stays off the layout's main spot (the first window on an empty workspace has
 -- none to open behind, so it gets the focus as usual):
 --
---   Stage   it becomes the first thumbnail (stage.lua places it)
+--   Stage   it takes the next free thumbnail place (stage.lua places it)
 --   Master  it joins the stack; the master stays the master
 --   Scroll  its column goes before yours, which stays on screen
 --   Tile    it takes the right / bottom half of your window's split

@@ -261,8 +261,8 @@ local function sync(list, windows, focused_id, ws_id)
   end
 
   -- Changed from Stage: with open behind on (open-behind.lua), a new window
-  -- that didn't take focus becomes the first thumbnail; the one there moves
-  -- to the end, so no other window changes place.
+  -- that didn't take focus takes the first empty slot, left and right in
+  -- turn, so it opens where it stays and no window crosses to the other side.
   local behind = ws_id and _G.better_layouts and _G.better_layouts.open_behind
     and _G.better_layouts.open_behind.is_on(ws_id)
   -- Changed from Stage: a new window on the workspace in view goes straight
@@ -287,10 +287,7 @@ local function sync(list, windows, focused_id, ws_id)
       elseif slot then
         list[free_slot(list)] = w.stable_id
       elseif behind and #list >= 2 and w.stable_id ~= focused_id then
-        if list[2] ~= HOLE then
-          list[free_slot(list)] = list[2]
-        end
-        list[2] = w.stable_id
+        list[free_slot(list)] = w.stable_id
       elseif not behind and in_view and #list >= 1 then
         local k = free_slot(list)
         if k ~= 1 then
