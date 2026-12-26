@@ -1538,8 +1538,8 @@ end
 -- plugin tells which window is being dragged and reports the drop. A Stage workspace has three
 -- drop areas: the middle column, and the thumbnails on the left and on the
 -- right. Dropped in the middle, the window takes the middle; dropped on a
--- side, it swaps places with the thumbnail under the pointer, or with the
--- nearest thumbnail on that side. Either way it swaps with the window whose
+-- side, it swaps places with the thumbnail there, or with the nearest one on
+-- that side. x, y: the dragged window's middle (main.cpp, dropPoint). Either way it swaps with the window whose
 -- slot it takes, so nothing else moves.
 function M.drop(address, x, y)
   local w = window_at_address(address)

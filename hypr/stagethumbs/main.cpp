@@ -64,6 +64,7 @@
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/history/WindowHistoryTracker.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/pointer/PointerManager.hpp>
 #include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
@@ -335,13 +336,13 @@ struct SPrivate {
 // layout when it is dropped. In Layout Tile (dwindle), Layout Master and
 // Layout Scroll its place stays in the layout meanwhile, as a placeholder
 // that nothing is placed in, so the other windows don't move and the place
-// shows the wallpaper. On the drop, going by the layout as it is shown:
-//   - Tile: the window splits the window under the pointer;
-//   - Master: it swaps places with the window under the pointer, or takes the
-//     main spot when that is empty;
-//   - Scroll: Hyprland's own rules: near the left or right edge (30%) of the
-//     window under the pointer it opens a new column on that side, elsewhere
-//     it joins that window's column, above or below it.
+// shows the wallpaper. On the drop, going by the layout as it is shown and by
+// the middle of the dragged window (dropPoint):
+//   - Tile: the window splits the window under that point;
+//   - Master: it swaps places with the window there, or takes the main spot
+//     when that is empty;
+//   - Scroll: it gets a column of its own beside the window there, on the
+//     side of that one's middle the point is on.
 // Dropped on its own place, or where there's no window, it goes back there.
 using Layout::Tiled::CDwindleAlgorithm;
 using Layout::Tiled::SDwindleNodeData;
@@ -503,7 +504,80 @@ static void hkDwRecalc(SDwindleNodeData* self, bool force, bool horizontal, bool
     ((dwRecalcFn)g_hkDwRecalc->m_original)(self, force, horizontal, vertical);
 }
 
+// Where a dragged tiled window is dropped: at its own middle, which is what
+// you see over the other windows, wherever the pointer holds it. The pointer
+// reaches the screen's edges and the middle may not (a wide window held by its
+// top-right corner stops halfway), so in the pointer's last stretch before an
+// edge the point goes on from the middle to that edge. The stretch is a tenth
+// of the screen, or what there was when the window was grabbed: grabbed at the
+// top, the point starts out at the middle all the same.
+static constexpr double        EDGE_STRETCH = 0.1;
+static Vector2D                g_grabbedAt;
+static std::optional<Vector2D> g_dropPoint; // while Hyprland ends the drag
+
+static double dropAxis(double middle, double pointer, double grabbed, double from, double size) {
+    const double to = from + size;
+    const auto   stretch = [&](double room) { return room >= 0 ? std::min(room, size * EDGE_STRETCH) : size * EDGE_STRETCH; };
+    const double before = stretch(grabbed - from), after = stretch(to - grabbed);
+    double       at = middle;
+    if (before >= 1 && pointer < from + before)
+        at += (std::min(middle, from) - middle) * (from + before - pointer) / before;
+    else if (after >= 1 && pointer > to - after)
+        at += (std::max(middle, to) - middle) * (pointer - (to - after)) / after;
+    return std::clamp(at, from, to - 1);
+}
+
+static Vector2D dropPoint(const PHLWINDOW& window) {
+    const Vector2D mouse  = g_pInputManager->getMouseCoordsInternal();
+    const auto     target = window && window->isFloating() ? window->layoutTarget() : nullptr;
+    const auto     mon    = target && window->m_workspace ? window->m_workspace->m_monitor.lock() : nullptr;
+    if (!mon)
+        return mouse; // it never came loose
+    const auto middle = target->position().middle();
+    return {dropAxis(middle.x, mouse.x, g_grabbedAt.x, mon->m_position.x, mon->m_size.x),
+            dropAxis(middle.y, mouse.y, g_grabbedAt.y, mon->m_position.y, mon->m_size.y)};
+}
+
+// How far a point is from a box; a drop between two windows goes to the
+// nearer one, within DROP_GAP.
+static constexpr double DROP_GAP = 100; // the dock's room and a gap
+static double           away(const CBox& box, const Vector2D& p) {
+    return std::hypot(std::max({box.x - p.x, 0.0, p.x - (box.x + box.w)}), std::max({box.y - p.y, 0.0, p.y - (box.y + box.h)}));
+}
+
+struct SPointerPos {
+    using type = Vector2D Pointer::CPointerManager::*;
+    friend type privateMember(SPointerPos);
+};
+template struct SPrivate<SPointerPos, &Pointer::CPointerManager::m_pointerPos>;
+
+// Hyprland's layouts, and the hooks here, ask where the pointer is to place a
+// dropped window: while one does, that is the drop point.
+struct SPointerAtDrop {
+    std::optional<Vector2D> real;
+    SPointerAtDrop(const SP<Layout::ITarget>& target) {
+        const auto window = target ? target->window() : nullptr;
+        if (!g_dropPoint || !window || window != g_dragged.lock())
+            return;
+        real = pos();
+        pos() = *g_dropPoint;
+    }
+    ~SPointerAtDrop() {
+        if (real)
+            pos() = *real;
+    }
+    // onto the window it goes to, from the gap beside it
+    void into(const CBox& box) {
+        if (real && box.w > 2 && box.h > 2)
+            pos() = {std::clamp(pos().x, box.x + 1, box.x + box.w - 1), std::clamp(pos().y, box.y + 1, box.y + box.h - 1)};
+    }
+    static Vector2D& pos() {
+        return (*Pointer::mgr()).*privateMember(SPointerPos{});
+    }
+};
+
 static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
+    SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
         ((dwTargetFn)g_hkDwAdd->m_original)(self, target);
         return;
@@ -521,14 +595,17 @@ static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
     const auto ws     = target->workspace();
     const auto mouse  = g_pInputManager->getMouseCoordsInternal();
     PHLWINDOW  under;
+    double     nearest = away(node->box, mouse);
+    if (nearest > DROP_GAP)
+        nearest = DROP_GAP;
     for (const auto& w : Desktop::viewState()->windows()) {
-        if (w && w != window && w->mapped() && !w->isFloating() && w->m_workspace == ws && w->layoutBox().containsPoint(mouse)) {
-            under = w;
-            break;
+        if (w && w != window && w->mapped() && !w->isFloating() && w->m_workspace == ws && away(w->layoutBox(), mouse) < nearest) {
+            under   = w;
+            nearest = away(w->layoutBox(), mouse);
         }
     }
 
-    if (node->box.containsPoint(mouse) || !under) {
+    if (!under) {
         // back to its own place
         g_placeholder = {};
         self->recalculate();
@@ -538,6 +615,7 @@ static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
     // Split the window under the pointer. Dwindle looks for it by the layout
     // boxes, where the dragged window is still under the pointer: give it its
     // old place first so it isn't found instead.
+    at.into(under->layoutBox());
     g_placeholder = {};
     target->setPositionGlobal({node->box, node->box}, Layout::TARGET_UPDATE_NO_CLIENT_CONFIGURE);
     ((dwTargetFn)g_hkDwAdd->m_original)(self, target);
@@ -744,6 +822,7 @@ static void reportShare() {
 // there by a drag, only if it was let go over it. The first window of a
 // workspace gets the width set there by hand.
 static void hkMaAdd(CMasterAlgorithm* self, SP<Layout::ITarget> target, bool firstMap) {
+    SPointerAtDrop at(target);
     const auto& nodes   = masterNodes(self);
     const bool  first   = nodes.empty();
     const bool  noMain  = std::ranges::none_of(nodes, [](const auto& n) { return n->isMaster; });
@@ -850,6 +929,7 @@ static void hkMaCalculate(CMasterAlgorithm* self) {
 }
 
 static void hkMaMoved(CMasterAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
+    SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
         ((maMovedFn)g_hkMaMoved->m_original)(self, target, focalPoint);
         return;
@@ -864,24 +944,28 @@ static void hkMaMoved(CMasterAlgorithm* self, SP<Layout::ITarget> target, std::o
     }
 
     // Its node is still in the layout: swap it with the window under the
-    // pointer, put it on the empty main spot, or leave it where it is.
+    // drop point, put it on the empty main spot, or leave it where it is.
     g_placeholder    = {};
     const auto mouse = g_pInputManager->getMouseCoordsInternal();
     if (inEmptyMain(self, mouse))
         node->isMaster = true;
-    else if (!CBox{node->position, node->size}.containsPoint(mouse)) {
-        const auto window = target->window();
-        const auto ws     = target->workspace();
+    else {
+        const auto          window  = target->window();
+        const auto          ws      = target->workspace();
+        double              nearest = std::min(DROP_GAP, away(CBox{node->position, node->size}, mouse));
+        SP<Layout::ITarget> under;
         for (const auto& w : Desktop::viewState()->windows()) {
             if (!w || w == window || !w->mapped() || w->isFloating() || w->m_workspace != ws)
                 continue;
             const auto other = w->layoutTarget();
             const auto n     = other ? self->getNodeFromTarget(other) : nullptr;
-            if (n && n != node && CBox{n->position, n->size}.containsPoint(mouse)) {
-                self->swapTargets(target, other);
-                break;
+            if (n && n != node && away(CBox{n->position, n->size}, mouse) < nearest) {
+                under   = other;
+                nearest = away(CBox{n->position, n->size}, mouse);
             }
         }
+        if (under)
+            self->swapTargets(target, under);
     }
     self->recalculate();
 }
@@ -931,6 +1015,7 @@ static void ownColumn(CScrollingAlgorithm* self, const SP<Layout::ITarget>& targ
 }
 
 static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
+    SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
         ((scMovedFn)g_hkScMoved->m_original)(self, target, focalPoint);
         ownColumn(self, target);
@@ -949,19 +1034,16 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
     }
     g_placeholder = {};
 
-    // The window under the pointer, by the places the layout shows.
+    // The window under the drop point, by the places the layout shows.
     const auto               mouse = g_pInputManager->getMouseCoordsInternal();
     SP<SScrollingTargetData> under;
-    if (!data->layoutBox.containsPoint(mouse)) {
-        for (const auto& col : sd->columns) {
-            for (const auto& td : col->targetDatas) {
-                if (td && td != data && td->target && td->layoutBox.containsPoint(mouse)) {
-                    under = td;
-                    break;
-                }
+    double                   nearest = std::min(DROP_GAP, away(data->layoutBox, mouse));
+    for (const auto& col : sd->columns) {
+        for (const auto& td : col->targetDatas) {
+            if (td && td != data && td->target && away(td->layoutBox, mouse) < nearest) {
+                under   = td;
+                nearest = away(td->layoutBox, mouse);
             }
-            if (under)
-                break;
         }
     }
     const auto underColumn = under ? under->column.lock() : nullptr;
@@ -983,7 +1065,7 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
     ((scTargetFn)g_hkScRemove->m_original)(self, target);
 
     // In a column of its own, beside the one it was dropped on: on the side
-    // of that one's middle the pointer is on. A column holds one window.
+    // of that one's middle the drop point is on. A column holds one window.
     const auto columnIdx = sd->idx(underColumn);
     const auto into      = columnIdx < 0 ? sd->add(width) : sd->add(static_cast<int>(columnIdx) - (before ? 1 : 0), width);
     into->add(target);
@@ -996,8 +1078,8 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
 // again at once, so the window being dragged is recorded before that (the
 // placeholders above need it too): the layout asks for it with
 // hl.plugin.stagethumbs.dragging() and keeps its slot empty. After the drop
-// the layout gets _G.omarchy_stage.drop(address, x, y), with the pointer's
-// position, deferred to the event loop as for hover.
+// the layout gets _G.omarchy_stage.drop(address, x, y), with the drop point
+// (dropPoint), deferred to the event loop as for hover.
 static bool onStage(const PHLWINDOW& window) {
     if (!window || window->isFloating())
         return false;
@@ -1129,6 +1211,7 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     if (mode == MBIND_MOVE && window && !window->isFloating()) {
         const CBox     before = target->position();
         const Vector2D grab   = g_pInputManager->getMouseCoordsInternal();
+        g_grabbedAt           = grab;
         if (before.w >= 1 && before.h >= 1) {
             g_grabRel    = Vector2D{std::clamp((grab.x - before.x) / before.w, 0.0, 1.0), std::clamp((grab.y - before.y) / before.h, 0.0, 1.0)};
             g_grabTarget = target;
@@ -1179,10 +1262,12 @@ static bool hkEndDrag(Layout::CLayoutManager* self) {
         });
     }
     const auto window = g_dragged.lock();
-    const auto pos    = g_pInputManager->getMouseCoordsInternal();
+    const auto pos    = dropPoint(window);
+    g_dropPoint       = window ? std::optional<Vector2D>(pos) : std::nullopt;
     // Still reported as dragged while Hyprland puts it back in the layout,
     // so its slot is never given away.
     const auto result = ((endDragFn)g_hkDragEnd->m_original)(self);
+    g_dropPoint.reset();
     g_grabRel.reset();
     g_grabTarget.reset();
     if (g_dragAnnounced) {

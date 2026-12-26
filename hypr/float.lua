@@ -414,6 +414,27 @@ local function land_at(w, point)
   end
 end
 
+-- A dragged window was dropped by its middle, so the pointer, holding it by its
+-- corner, may be over another window now, which would get the focus. The one
+-- dropped has it, and the pointer waits hidden in its middle until the mouse
+-- moves (cursor.lua). Over the window as it is, the pointer stays.
+local function hold_dropped(address)
+  hl.timer(function()
+    local w = find("address:" .. address)
+    local pointer = hl.get_cursor_pos()
+    if not w or w.floating or not w.at or not w.size or not pointer or (w.workspace and not w.workspace.visible) then
+      return
+    end
+    if not inside(w, pointer) then
+      _G.better_layouts.cursor({ x = w.at.x + w.size.x / 2, y = w.at.y + w.size.y / 2 })
+    end
+    local active = hl.get_active_window()
+    if not active or active.address ~= address then
+      _G.better_layouts.minimized.focus_in_place(address)
+    end
+  end, { type = "oneshot", timeout = 80 }) -- Stage has placed it by then
+end
+
 -- The tiled window floating for a SUPER + drag, until it is dropped; by the
 -- time Hyprland tells of the drop, the drag is over.
 local dragged
@@ -434,9 +455,8 @@ hl.on("window.update_state", function(window, state)
   drop_points[window.address] = nil
   local cursor = hl.get_cursor_pos()
   local active = hl.get_active_window()
-  -- Dropped after a SUPER + drag: the thumbnails plugin has put it in its
-  -- place already. In Scroll the row then moves along, and the window under
-  -- the pointer by now is not the one it was dropped on.
+  -- Dropped after a drag: the thumbnails plugin has put it in its place
+  -- already, by the window's middle; the pointer may be over another one.
   local dropped = dragged == window.address
   dragged = nil
   tiled_batch[#tiled_batch + 1] = window.address
@@ -449,7 +469,8 @@ hl.on("window.update_state", function(window, state)
     end
     _G.better_layouts.scroll.tiled_again(w.address)
     if w.fullscreen ~= 1 then
-      if dropped and w.workspace and w.workspace.tiled_layout == "scrolling" then
+      if dropped then
+        hold_dropped(w.address)
         return
       end
       if not point and alone and cursor and active and active.address == w.address then
