@@ -265,6 +265,16 @@ function M.toggle(selector)
   end
 end
 
+-- Maximized, the window is there for the keyboard: the pointer waits hidden
+-- over its middle (cursor.lua) and shows from there once the mouse moves.
+local function hide_pointer_over(target)
+  local w = find(target)
+  local hide = _G.better_layouts.cursor
+  if hide and w and (w.fullscreen or 0) == 1 and w.at and w.size then
+    hide({ x = w.at.x + w.size.x / 2, y = w.at.y + w.size.y / 2 })
+  end
+end
+
 -- The window buttons' maximize button, and SUPER + ALT + F (the setting
 -- "maximize", Omarchy's "Full width" key) on the focused window. A tiled
 -- window off its layout's main spot goes there and takes the focus
@@ -289,9 +299,14 @@ function M.maximize(selector)
     hl.dispatch(hl.dsp.focus({ window = target }))
     M.on(target)
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
+    hide_pointer_over(target)
     return
   end
+  if (window.fullscreen or 0) == 0 then
+    hl.dispatch(hl.dsp.focus({ window = target }))
+  end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = target }))
+  hide_pointer_over(target)
 end
 
 -- The way back: a maximized floating window tiled again (the title bar's tile
@@ -525,6 +540,7 @@ function M.restore(selector, maximized, here)
     hl.dispatch(hl.dsp.focus({ window = target }))
     if maximized then
       hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = target }))
+      hide_pointer_over(target)
     end
   end, { type = "oneshot", timeout = 30 })
   hl.timer(function()
