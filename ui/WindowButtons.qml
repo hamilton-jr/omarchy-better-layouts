@@ -23,7 +23,8 @@ import qs.Commons as Commons
 //                    master) and the focus; a window already there comes
 //                    loose, then fills the workspace in front of the others,
 //                    with Omarchy's title bar (hypr/float.lua, focus.lua,
-//                    stage.lua)
+//                    stage.lua); a maximized floating window is minimized,
+//                    and the wheel up on its bubble maximizes it again
 //   wheel down       minimize (Omarchy's minimize), as it is: a floating
 //                    window waits as a bubble (MinimizedShelf.qml), a tiled
 //                    one out of sight, under the dot on the bar button, and
@@ -46,7 +47,8 @@ import qs.Commons as Commons
 // (the pointer was on its way to the app's own corner) does nothing, nor does
 // a long press let go without moving; a wheel turned in that first moment is
 // taken for scrolling the app and puts the button away; and one turn of the
-// wheel (a touchpad sends many steps) does one thing. No tooltip: the
+// wheel does one thing, however long it goes on (a touchpad sends many
+// steps), also when it ends up over another window's button. No tooltip: the
 // welcome and settings card explain it (the ? by Smart Window Button).
 //
 // The button leaves the corner to the app until the focus moves to another
@@ -95,6 +97,18 @@ Item {
     readonly property int settleTime: 350 // after showing, before a click or the wheel counts
     readonly property int longPress: 600 // held longer, a press let go does nothing
     readonly property int wheelRest: 700 // one wheel action, then quiet this long
+    readonly property int wheelStop: 300 // and until the wheel has stopped this long
+    property double wheelActedAt: 0
+    property double wheelTurnedAt: 0
+
+    // A step of the wheel, on any window's button: still the turn that did
+    // something?
+    function sameTurn() {
+        var now = Date.now();
+        var same = now - wheelActedAt < wheelRest || (wheelActedAt > 0 && now - wheelTurnedAt < wheelStop);
+        wheelTurnedAt = now;
+        return same;
+    }
     readonly property int dragStart: 6 // pixels moved before a press is a drag
     readonly property int doubleClick: 300 // a second right click this soon: a double click
 
@@ -284,10 +298,16 @@ Item {
             Hyprland.dispatch("hl.dsp.window.close({ window = \"" + selector(toplevel) + "\" })");
         // To its layout's main spot; already there, it floats first (as
         // below), then maximized: in front of the others, with its title bar.
+        // A maximized floating window is minimized, to its bubble; without a
+        // dock Omarchy doesn't minimize, and it goes back to its size.
         else if (action === "maximize")
-            Quickshell.execDetached(["hyprctl", "eval",
+            Quickshell.execDetached(["sh", "-c",
+                "[ \"$(hyprctl clients -j | jq -r --arg a \"$1\" \"$3\")\" = maximized ] && [ \"$(omarchy-dock visibility)\" != off ] "
+                + "&& exec omarchy-hyprland-window-minimize \"$1\"; exec hyprctl eval \"$2\" >/dev/null",
+                "sh", address,
                 "if better_layouts and better_layouts.float and better_layouts.float.maximize then better_layouts.float.maximize(\"" + selector(toplevel) + "\") "
-                + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end"]);
+                + "else hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\", window = \"" + selector(toplevel) + "\" })) end",
+                maximizedFloating]);
         // Like SUPER + T (hypr/float.lua): the window comes loose where Float
         // opens a new window, at its size.
         // Floating already: back into the layout, as the title bar's tile
@@ -312,8 +332,11 @@ Item {
                 + "exec omarchy-hyprland-window-minimize \"$1\"",
                 "sh", address,
                 "if better_layouts and better_layouts.float and better_layouts.float.unmaximize then better_layouts.float.unmaximize(\"" + selector(toplevel) + "\") end",
-                ".[] | select(.address == $a and .floating and .fullscreen == 1) | \"maximized\""]);
+                maximizedFloating]);
     }
+
+    // jq, over Hyprland's windows: "maximized" when window $a floats, maximized.
+    readonly property string maximizedFloating: ".[] | select(.address == $a and .floating and .fullscreen == 1) | \"maximized\""
 
     // The border's width and the focused border's colour, read at start and
     // after each config reload: a line of JSON for each.
@@ -513,12 +536,6 @@ Item {
                     buttons.run(bar.loose ? "tile" : "float", bar.modelData);
                 }
             }
-            // One wheel action, then the wheel rests.
-            Timer {
-                id: wheelQuiet
-                interval: buttons.wheelRest
-            }
-
             Item {
                 id: cornerArea
                 anchors.right: parent.right
@@ -636,13 +653,13 @@ Item {
                         var step = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y;
                         if (step === 0)
                             return;
+                        if (buttons.sameTurn())
+                            return;
                         if (!bar.settled()) {
                             bar.dismiss();
                             return;
                         }
-                        if (wheelQuiet.running)
-                            return;
-                        wheelQuiet.restart();
+                        buttons.wheelActedAt = Date.now();
                         bar.open = false;
                         buttons.run(step > 0 ? "maximize" : "minimize", bar.modelData);
                     }
