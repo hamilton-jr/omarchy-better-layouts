@@ -6,7 +6,8 @@ import qs.Commons
 // pointer rests on it, each like a window put away: minimized tiled ones, and loose ones whose bubble was
 // put away. The last one hidden comes first. A click on one brings it back:
 // a tiled one to its place, a loose one to the middle (hypr/minimized.lua,
-// put_back). The list goes when the pointer leaves it, or on a click or a turn
+// put_back). A right click closes the window (hypr/minimized.lua, close).
+// The list goes when the pointer leaves it, or on a click or a turn
 // of the wheel on the button.
 Item {
     id: list
@@ -22,6 +23,11 @@ Item {
 
     readonly property int openDelay: 350
     readonly property int closeDelay: 250 // time to get from the button to the list
+
+    // After a right click the next tab comes under the pointer: a second one
+    // this soon (a double click) doesn't close that window too.
+    readonly property int closeRest: 500
+    property double closedAt: 0
 
     property bool open: false
     readonly property int maxRows: 12
@@ -164,6 +170,9 @@ Item {
             delegate: Rectangle {
                 id: tab
                 required property var modelData
+                // Told to close: faded until it is gone.
+                property bool closing: false
+                opacity: closing ? 0.4 : 1
                 width: list.tabWidth
                 height: list.tabHeight
                 color: area.pressed ? look.pressColor : area.containsMouse ? look.hoverColor : look.barColor
@@ -206,9 +215,22 @@ Item {
                     id: area
                     anchors.fill: parent
                     hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["hyprctl", "eval",
-                        "if better_layouts and better_layouts.minimized and better_layouts.minimized.put_back then better_layouts.minimized.put_back(\"0x" + tab.modelData.address + "\") end"])
+                    onClicked: function (mouse) {
+                        if (tab.closing)
+                            return;
+                        var action = "put_back";
+                        if (mouse.button === Qt.RightButton) {
+                            if (Date.now() - list.closedAt < list.closeRest)
+                                return;
+                            list.closedAt = Date.now();
+                            tab.closing = true;
+                            action = "close";
+                        }
+                        Quickshell.execDetached(["hyprctl", "eval",
+                            "if better_layouts and better_layouts.minimized and better_layouts.minimized." + action + " then better_layouts.minimized." + action + "(\"0x" + tab.modelData.address + "\") end"]);
+                    }
                 }
             }
         }

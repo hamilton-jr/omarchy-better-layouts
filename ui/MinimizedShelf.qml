@@ -318,6 +318,11 @@ Item {
             "if better_layouts and better_layouts.minimized and better_layouts.minimized.hide then better_layouts.minimized.hide(\"" + selector(toplevel) + "\") end"]);
     }
 
+    // After a right click the next bubble comes under the pointer: a second one
+    // this soon (a double click) doesn't close that window too.
+    readonly property int closeRest: 500
+    property double closedAt: 0
+
     // Closes it (hypr/minimized.lua, close).
     function closeWindow(toplevel) {
         Quickshell.execDetached(["hyprctl", "eval",
@@ -741,6 +746,9 @@ Item {
                                     if (bubble.away || bubble.leaving)
                                         return;
                                     if (mouse.button === Qt.RightButton) {
+                                        if (Date.now() - shelf.closedAt < shelf.closeRest)
+                                            return;
+                                        shelf.closedAt = Date.now();
                                         bubble.leaving = true;
                                         stayed.restart();
                                         shelf.closeWindow(bubble.toplevel);

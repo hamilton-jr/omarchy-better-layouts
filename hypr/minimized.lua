@@ -61,10 +61,10 @@ function M.hide(selector)
   end
 end
 
--- A right click on a bubble (MinimizedShelf.qml): closes the window. One that
--- is still there after a moment is likely asking something ("Save changes?")
--- out of sight: it comes back to the middle, with the window it opened to ask,
--- if any, in front of it.
+-- A right click on a bubble (MinimizedShelf.qml) or in the bar button's list
+-- (HiddenList.qml): closes the window. One that is still there after a moment
+-- is likely asking something ("Save changes?") out of sight: it comes back, as
+-- put_back does, with the window it opened to ask, if any, in front of it.
 function M.close(selector)
   local address = tostring(selector):gsub("^address:", "")
   local target = "address:" .. address
@@ -94,7 +94,7 @@ function M.close(selector)
         asking = w
       end
     end
-    _G.better_layouts.float.restore(target)
+    M.put_back(address)
     if not asking then
       return
     end
@@ -102,7 +102,7 @@ function M.close(selector)
     if home and asking.workspace and tostring(asking.workspace.id) ~= home then
       hl.dispatch(hl.dsp.window.move({ workspace = home, follow = false, window = question }))
     end
-    -- Once the window behind it has the focus (float.restore).
+    -- Once the window behind it has the focus (put_back).
     hl.timer(function()
       hl.dispatch(hl.dsp.focus({ window = question }))
       hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = question }))
