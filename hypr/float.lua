@@ -418,11 +418,9 @@ hl.on("window.update_state", function(window, state)
   end, { type = "oneshot", timeout = 1 })
 end)
 
--- The window buttons' minimize button on a tiled window: it comes loose first,
--- tagged as let loose, and WindowButtons.qml then minimizes it, so it waits
--- on the shelf of minimized loose windows (MinimizedShelf.qml) like any loose
--- window. It isn't placed: it leaves at once, and M.restore puts it at
--- Float's spot when it comes back.
+-- A tiled window becomes a loose one, tagged as let loose: a right click on
+-- its app in the dock brings it back that way (minimized.lua, bring_back). It
+-- isn't placed: M.restore puts it at Float's spot.
 function M.loosen(selector)
   local window = find(selector)
   if not window or window.floating then

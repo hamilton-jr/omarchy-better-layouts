@@ -24,10 +24,11 @@ import qs.Commons as Commons
 //                    loose, then fills the workspace in front of the others,
 //                    with Omarchy's title bar (hypr/float.lua, focus.lua,
 //                    stage.lua)
-//   wheel down       minimize: comes loose, then to the dock (Omarchy's
-//                    minimize), so it waits as a bubble on the shelf of
-//                    minimized loose windows; a maximized floating window
-//                    goes back to Float's spot and size instead
+//   wheel down       minimize (Omarchy's minimize), as it is: a floating
+//                    window waits as a bubble (MinimizedShelf.qml), a tiled
+//                    one out of sight, under the dot on the bar button, and
+//                    comes back tiled; a maximized floating window goes back
+//                    to Float's spot and size instead
 //   right click      let it float (SUPER + T); on a floating window, tile
 //                    it back, as the title bar's tile button does. Floating,
 //                    it comes loose where Float
@@ -301,18 +302,15 @@ Item {
             Quickshell.execDetached(["hyprctl", "eval",
                 "if better_layouts and better_layouts.float then better_layouts.float.on(\"" + selector(toplevel) + "\") "
                 + "else hl.dispatch(hl.dsp.window.float({ action = \"on\", window = \"" + selector(toplevel) + "\" })) end"]);
-        // Comes loose first (hypr/float.lua), then to the dock: it waits as a
-        // bubble on the shelf of minimized loose windows. Without a dock Omarchy
-        // doesn't minimize, so then the window stays as it is. A maximized
+        // As it is, tiled or floating (hypr/minimized.lua tells where each
+        // waits). Without a dock Omarchy doesn't minimize. A maximized
         // floating window isn't minimized: it goes back to Float's spot and
         // size, in the middle (float.unmaximize).
         else if (action === "minimize")
             Quickshell.execDetached(["sh", "-c",
-                "[ \"$(hyprctl clients -j | jq -r --arg a \"$1\" \"$4\")\" = maximized ] && exec hyprctl eval \"$3\" >/dev/null; "
-                + "[ \"$(omarchy-dock visibility)\" = off ] && exit 0; "
-                + "hyprctl eval \"$2\" >/dev/null; exec omarchy-hyprland-window-minimize \"$1\"",
+                "[ \"$(hyprctl clients -j | jq -r --arg a \"$1\" \"$3\")\" = maximized ] && exec hyprctl eval \"$2\" >/dev/null; "
+                + "exec omarchy-hyprland-window-minimize \"$1\"",
                 "sh", address,
-                "if better_layouts and better_layouts.float and better_layouts.float.loosen then better_layouts.float.loosen(\"" + selector(toplevel) + "\") end",
                 "if better_layouts and better_layouts.float and better_layouts.float.unmaximize then better_layouts.float.unmaximize(\"" + selector(toplevel) + "\") end",
                 ".[] | select(.address == $a and .floating and .fullscreen == 1) | \"maximized\""]);
     }
