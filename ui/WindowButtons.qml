@@ -208,9 +208,9 @@ Item {
 
     // The window worked in last on each workspace (workspace id -> address):
     // the one focused before the focused window, by Hyprland's focus history.
-    // Its button marks it, the logo's inner square in the focused border's
-    // colour, so after a new window takes the main spot you still see where
-    // you were. The history comes with each window event, as the rest.
+    // Its button has a dot in the middle of the logo, so after a new window
+    // takes the main spot you still see where you were; the focused window's
+    // has the logo's inner square filled. The history comes with each window event, as the rest.
     readonly property var lastUsed: {
         var active = Hyprland.activeToplevel ? String(Hyprland.activeToplevel.address) : "";
         var best = {};
@@ -561,45 +561,27 @@ Item {
                     font.pixelSize: 18
                 }
 
-                // The window worked in last: the logo's inner square in the
-                // focused border's colour, filled. The logo is one glyph, an outer
-                // square around an inner one with a gap between them (from
-                // 7% to 13% of its width); a copy in that colour shows
-                // through a window cut at 10%, over the inner square alone.
+                // The focused window: the logo's inner square filled, so it
+                // shows at a glance. The logo is one glyph, an outer square
+                // around an inner one, whose inside goes from 20% to 80% of
+                // its width. The window worked in last: only a dot in the
+                // middle, in the logo's own colour, as big as the one under
+                // the bar button's icon (BarWidget.qml, hiddenHere).
                 TextMetrics {
                     id: logoInk
                     font: logo.font
                     text: logo.text
                 }
-                Item {
-                    id: innerMark
-                    visible: bar.lastUsed
-                    clip: true
+                Rectangle {
+                    id: mark
+                    visible: bar.focused || bar.lastUsed
                     readonly property rect ink: logoInk.tightBoundingRect
-                    readonly property real inkLeft: logo.x + ink.x
-                    readonly property real inkTop: logo.y + logo.baselineOffset + ink.y
-                    x: inkLeft + ink.width * 0.1
-                    y: inkTop + ink.height * 0.1
-                    width: ink.width * 0.8
-                    height: ink.height * 0.8
-
-                    Text {
-                        x: logo.x - innerMark.x
-                        y: logo.y - innerMark.y
-                        textFormat: Text.PlainText
-                        text: logo.text
-                        color: buttons.activeBorder
-                        font: logo.font
-                    }
-                    // Filled, so the mark shows at a glance: the inner
-                    // square's inside (20% to 80% of the logo's width).
-                    Rectangle {
-                        x: innerMark.ink.width * 0.1
-                        y: innerMark.ink.height * 0.1
-                        width: innerMark.ink.width * 0.6
-                        height: innerMark.ink.height * 0.6
-                        color: buttons.activeBorder
-                    }
+                    width: bar.focused ? ink.width * 0.62 : Math.max(3, Math.round(Style.font.body / 4))
+                    height: bar.focused ? ink.height * 0.62 : width
+                    radius: bar.focused ? 0 : width / 2
+                    x: logo.x + ink.x + (ink.width - width) / 2
+                    y: logo.y + logo.baselineOffset + ink.y + (ink.height - height) / 2
+                    color: logo.color
                 }
 
                 MouseArea {
