@@ -234,80 +234,20 @@ Item {
         }
     }
 
-    property color barColor: Commons.Color.background
-    property color textColor: Commons.Color.foreground
-    readonly property color hoverColor: Qt.tint(barColor, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.14))
-    readonly property color pressColor: Qt.tint(barColor, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.26))
-
-    // A bubble has the border of a window without focus (its first colour,
-    // when it is a gradient), and a window's rounding is where its flight
-    // starts from: read again whenever Hyprland reloads its config or the
-    // bubbles show up.
-    property int rounding: 0
-    property int borderSize: 0
-    property color borderColor: "transparent"
-    // Omarchy's title bars (hyprbars), drawn above a floating window's box.
-    property int titleBarHeight: 30
-
-    // "aa595959 0deg" (AARRGGBB, then more colours and an angle) as a colour.
-    function hyprColor(value) {
-        var match = String(value || "").match(/^\s*(?:0x)?([0-9a-fA-F]{8})\b/);
-        return match ? "#" + match[1] : "transparent";
+    // A bubble has the border of a window without focus, and a window's
+    // rounding is where its flight starts from: read again whenever Hyprland
+    // reloads its config or the bubbles show up.
+    WindowLook {
+        id: look
     }
-
-    Process {
-        id: lookProcess
-        command: ["bash", "-c", "for o in decoration:rounding general:border_size general:col.inactive_border plugin:hyprbars:bar_height; do hyprctl getoption \"$o\" -j | tr -d '\\n'; echo; done"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = String(text || "").split("\n");
-                try {
-                    shelf.rounding = Math.max(0, JSON.parse(lines[0]).int || 0);
-                } catch (error) {}
-                try {
-                    shelf.borderSize = Math.max(0, JSON.parse(lines[1]).int || 0);
-                } catch (error) {}
-                try {
-                    var border = JSON.parse(lines[2]);
-                    shelf.borderColor = shelf.hyprColor(border.gradient || border.str || "");
-                } catch (error) {}
-                try {
-                    shelf.titleBarHeight = Math.max(0, JSON.parse(lines[3]).int || 0);
-                } catch (error) {}
-            }
-        }
-    }
-
-    function readLook() {
-        if (!lookProcess.running)
-            lookProcess.running = true;
-    }
-
-    FileView {
-        id: themeColors
-        path: Commons.Color.currentThemePath ? Commons.Color.currentThemePath + "/colors.toml" : ""
-        printErrors: false
-        onLoaded: {
-            var colors = {};
-            String(text()).split("\n").forEach(function (line) {
-                var match = line.match(/^\s*([A-Za-z_]+)\s*=\s*"(#[0-9A-Fa-f]{6})"/);
-                if (match)
-                    colors[match[1]] = match[2];
-            });
-            var background = colors.background || String(Commons.Color.background);
-            var bar = colors.lighter_background;
-            if (!bar || bar.toLowerCase() === background.toLowerCase())
-                bar = colors.selection || background;
-            shelf.barColor = bar;
-            shelf.textColor = colors.foreground || Commons.Color.foreground;
-        }
-    }
-
-    Connections {
-        target: Commons.Color
-        function onBackgroundChanged() { themeColors.reload(); }
-        function onForegroundChanged() { themeColors.reload(); }
-    }
+    readonly property color barColor: look.barColor
+    readonly property color textColor: look.textColor
+    readonly property color hoverColor: look.hoverColor
+    readonly property color pressColor: look.pressColor
+    readonly property int rounding: look.rounding
+    readonly property int borderSize: look.borderSize
+    readonly property color borderColor: look.borderColor
+    readonly property int titleBarHeight: look.titleBarHeight
 
     // The workspace a minimized window came from, by Omarchy's tag, or -1.
     function fromWorkspace(info) {
@@ -614,13 +554,13 @@ Item {
                 || (name === "openlayer" && String(event.data) === "omarchy-dock"))
                 refreshNow.restart();
             if (name === "configreloaded")
-                shelf.readLook();
+                look.read();
         }
     }
 
     Component.onCompleted: {
         refreshNow.restart();
-        readLook();
+        look.read();
     }
 
     Variants {
@@ -652,7 +592,7 @@ Item {
                 visible: bubbles.length > 0 && !shelf.covered(workspace, monitor)
                 // Also read again each time it shows up, for a look changed
                 // without a config reload (hyprctl eval).
-                onVisibleChanged: if (visible) shelf.readLook()
+                onVisibleChanged: if (visible) look.read()
                 color: "transparent"
 
                 WlrLayershell.namespace: "better-layouts-minimized"

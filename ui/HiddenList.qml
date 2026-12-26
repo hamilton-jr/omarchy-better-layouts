@@ -1,12 +1,9 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import qs.Commons
-import qs.Commons as Commons
-import qs.Ui
 
-// The hidden windows of the workspace, listed under the bar button while the
-// pointer rests on it: minimized tiled ones, and loose ones whose bubble was
+// The hidden windows of the workspace, as tabs under the bar button while the
+// pointer rests on it, each like a window put away: minimized tiled ones, and loose ones whose bubble was
 // put away. The last one hidden comes first. A click on one brings it back:
 // a tiled one to its place, a loose one to the middle (hypr/minimized.lua,
 // put_back). The list goes when the pointer leaves it, or on a click or a turn
@@ -29,7 +26,6 @@ Item {
     property bool open: false
     readonly property int maxRows: 12
 
-    // The bar closes one popup when another opens.
     function close() {
         openTimer.stop();
         open = false;
@@ -40,10 +36,12 @@ Item {
     onWindowsChanged: if (windows.length === 0) close()
 
     function settle() {
-        if (pointed || card.containsMouse) {
+        if (pointed || hover.hovered) {
             closeTimer.stop();
-            if (pointed && !open && !blocked && windows.length > 0)
+            if (pointed && !open && !blocked && windows.length > 0) {
+                look.read();
                 openTimer.restart();
+            }
         } else {
             openTimer.stop();
             closeTimer.restart();
@@ -66,36 +64,76 @@ Item {
         id: info
     }
 
+    WindowLook {
+        id: look
+    }
+
     FontMetrics {
         id: metrics
         font.family: Style.font.family
         font.pixelSize: Style.font.body
     }
 
-    readonly property int iconSize: Math.round(Style.font.body * 1.4)
+    readonly property int tabHeight: 30
+    readonly property int tabPadding: 10
+    readonly property int tabGap: 6
+    readonly property int tabMaxWidth: 240
+    readonly property int iconSize: 16
+    readonly property int iconGap: 8
+    // Every tab as wide as the widest, up to tabMaxWidth.
+    readonly property int tabWidth: {
+        var widest = 0;
+        for (var i = 0; i < windows.length; i++)
+            widest = Math.max(widest, metrics.advanceWidth(info.titleFor(windows[i].toplevel)));
+        return Math.min(tabMaxWidth, Math.ceil(widest) + 2 + tabPadding * 2 + iconSize + iconGap);
+    }
 
-    PopupCard {
-        id: card
-        anchorItem: list.anchorItem
-        bar: list.bar
-        owner: list
-        triggerMode: "hover"
-        open: list.open
-        padding: Style.space(8)
-        onContainsMouseChanged: list.settle()
+    // Placed and shown as the shell's own popup cards (PopupCard), without the
+    // card: nothing around the tabs, nor between them.
+    PopupWindow {
+        id: popup
 
-        contentWidth: {
-            var widest = 0;
-            for (var i = 0; i < list.windows.length; i++)
-                widest = Math.max(widest, metrics.advanceWidth(info.titleFor(list.windows[i].toplevel)));
-            var around = Style.spacing.controlPaddingX * 2 + list.iconSize + Style.spacing.md + verticalContentInset;
-            return fittedContentWidth(Math.ceil(widest) + 2 + around, Style.space(360));
+        readonly property int margin: Style.gapsOut
+        readonly property int rows: Math.min(list.maxRows, list.windows.length)
+
+        visible: list.open || tabs.opacity > 0
+        color: "transparent"
+        mask: Region { item: list.open ? tabs : null }
+        implicitWidth: Math.max(1, list.tabWidth)
+        implicitHeight: Math.max(1, rows * (list.tabHeight + list.tabGap) - list.tabGap)
+
+        anchor {
+            window: list.anchorItem ? list.anchorItem.QsWindow.window : null
+            adjustment: PopupAdjustment.Slide
+            edges: Edges.Top | Edges.Left
+            gravity: Edges.Bottom | Edges.Right
+            rect.width: 1
+            rect.height: 1
+
+            onAnchoring: {
+                var target = list.anchorItem;
+                var window = target ? target.QsWindow.window : null;
+                if (!window || !list.bar)
+                    return;
+                var side = list.bar.position;
+                var width = popup.implicitWidth, height = popup.implicitHeight, margin = popup.margin;
+                var x = side === "left" ? target.width + margin : side === "right" ? -width - margin : (target.width - width) / 2;
+                var y = side === "bottom" ? -height - margin : side === "top" ? target.height + margin : (target.height - height) / 2;
+                var point = window.contentItem.mapFromItem(target, x, y);
+                if (side === "top" || side === "bottom")
+                    point.x = Math.max(margin, Math.min(point.x, window.width - width - margin));
+                else
+                    point.y = Math.max(margin, Math.min(point.y, window.height - height - margin));
+                popup.anchor.rect.x = Math.round(point.x);
+                popup.anchor.rect.y = Math.round(point.y);
+            }
         }
-        contentHeight: fittedContentHeight(Math.min(list.maxRows, list.windows.length) * Style.spacing.popupRowHeight)
 
         ListView {
+            id: tabs
             anchors.fill: parent
-            clip: true
+            spacing: list.tabGap
+            clip: interactive
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
             model: ScriptModel {
@@ -103,19 +141,43 @@ Item {
                 objectProp: "address"
             }
 
+            property real shown: list.open ? 1 : 0
+            Behavior on shown {
+                id: showing
+                NumberAnimation {
+                    duration: Style.duration(showing.targetValue > 0 ? 180 : 120)
+                    easing.type: Easing.Bezier
+                    easing.bezierCurve: Style.easeOut
+                }
+            }
+            opacity: shown
+            scale: 0.97 + 0.03 * shown
+            transformOrigin: !list.bar || list.bar.position === "top" ? Item.Top
+                : list.bar.position === "bottom" ? Item.Bottom
+                : list.bar.position === "left" ? Item.Left : Item.Right
+
+            HoverHandler {
+                id: hover
+                onHoveredChanged: list.settle()
+            }
+
             delegate: Rectangle {
-                id: row
+                id: tab
                 required property var modelData
-                width: ListView.view ? ListView.view.width : 0
-                height: Style.spacing.popupRowHeight
-                radius: Style.cornerRadius
-                color: area.containsMouse ? Style.hoverFill : "transparent"
+                width: list.tabWidth
+                height: list.tabHeight
+                color: area.pressed ? look.pressColor : area.containsMouse ? look.hoverColor : look.barColor
+                // Hyprland rounds the window inside its border; the tab's edge
+                // is the border's outer edge.
+                radius: look.rounding > 0 ? look.rounding + look.borderSize : 0
+                border.width: Math.max(1, look.borderSize)
+                border.color: area.containsMouse ? look.activeBorder : look.borderColor
 
                 Image {
                     id: icon
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
-                    anchors.leftMargin: Style.spacing.controlPaddingX
+                    anchors.leftMargin: list.tabPadding
                     width: list.iconSize
                     height: list.iconSize
                     sourceSize: Qt.size(list.iconSize * 2, list.iconSize * 2)
@@ -123,19 +185,19 @@ Item {
                     asynchronous: true
                     smooth: true
                     mipmap: true
-                    source: info.iconFor(row.modelData.toplevel)
+                    source: info.iconFor(tab.modelData.toplevel)
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: icon.right
-                    anchors.leftMargin: Style.spacing.md
+                    anchors.leftMargin: list.iconGap
                     anchors.right: parent.right
-                    anchors.rightMargin: Style.spacing.controlPaddingX
+                    anchors.rightMargin: list.tabPadding
                     textFormat: Text.PlainText
-                    text: info.titleFor(row.modelData.toplevel)
+                    text: info.titleFor(tab.modelData.toplevel)
                     elide: Text.ElideRight
-                    color: Commons.Color.popups.text
+                    color: look.textColor
                     font.family: Style.font.family
                     font.pixelSize: Style.font.body
                 }
@@ -146,9 +208,19 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Quickshell.execDetached(["hyprctl", "eval",
-                        "if better_layouts and better_layouts.minimized and better_layouts.minimized.put_back then better_layouts.minimized.put_back(\"0x" + row.modelData.address + "\") end"])
+                        "if better_layouts and better_layouts.minimized and better_layouts.minimized.put_back then better_layouts.minimized.put_back(\"0x" + tab.modelData.address + "\") end"])
                 }
             }
         }
+    }
+
+    // The bar closes one popup when another opens.
+    onOpenChanged: {
+        if (!bar)
+            return;
+        if (open)
+            bar.requestPopout(list);
+        else if (bar.activePopout === list)
+            bar.releasePopout(list);
     }
 }
