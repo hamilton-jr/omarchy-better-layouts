@@ -3,7 +3,8 @@
 -- stays off the layout's main spot (the first window on an empty workspace has
 -- none to open behind, so it gets the focus as usual):
 --
---   Stage   it takes the next free thumbnail place (stage.lua places it)
+--   Stage   it takes the next free thumbnail place (stage.lua places it);
+--           with the middle empty, it takes the middle, and the focus
 --   Master  it joins the stack; the master stays the master
 --   Scroll  its column goes before yours, which stays on screen
 --   Tile    it takes the right / bottom half of your window's split
@@ -168,6 +169,20 @@ local function focus_first(window, ws)
   return true
 end
 
+-- Stage with its middle empty (that window closed or minimized): the new one
+-- took it, with nothing there to stay behind, so it gets the focus from the
+-- thumbnail that had it. Not from a floating window, nor out of view.
+local function focus_middle(window, ws, active)
+  local stage = _G.omarchy_stage
+  local shown = hl.get_active_workspace()
+  if window.floating or (active and active.floating) or not shown or shown.id ~= ws.id
+    or not stage or not stage.middle or stage.middle(ws) ~= window.address then
+    return false
+  end
+  _G.better_layouts.minimized.focus_in_place(window.address)
+  return true
+end
+
 hl.on("window.open", function(window)
   local ws = window and window.workspace
   if not ws or not on[ws.id] then
@@ -177,6 +192,9 @@ hl.on("window.open", function(window)
   master_before[ws.id] = nil
   local active = hl.get_active_window()
   if not active and focus_first(window, ws) then
+    return
+  end
+  if focus_middle(window, ws, active) then
     return
   end
   -- Focus went to the new window (a dialog) or is on another workspace.
