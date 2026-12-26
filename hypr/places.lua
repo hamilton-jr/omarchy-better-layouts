@@ -3,8 +3,8 @@
 -- them at once (other-windows.lua, restore).
 --
 --   Master  its place in the order, the master's too
---   Scroll  its column's place in the row (one that shared a column comes
---           back in a column of its own beside it)
+--   Scroll  its column's place in the row, or its place in the column it
+--           shared, when one it shared it with is still there
 --   Stage   its slot (stage.lua keeps the slots), a thumbnail without the focus
 --   Tile    the part of the split it had, at its size, when its other half is
 --           still there and is one window, two, or all the others; else the
@@ -146,6 +146,11 @@ hl.on("window.move_to_workspace", function(window)
   end)
   for i, r in ipairs(all) do
     place.order[i] = r.address
+    -- Scroll: the windows of its column, itself too, top to bottom.
+    if place.layout == "scrolling" and r.x == place.x then
+      place.column = place.column or {}
+      place.column[#place.column + 1] = r.address
+    end
   end
   places[window.address] = place
   local address, stable_id = window.address, window.stable_id
@@ -266,13 +271,42 @@ settle["scrolling"] = function(address, place)
   if not mine then
     return
   end
-  local wanted = position(place, address, function(other)
+  -- Its column, by the first of the others in it that is still there.
+  local mate
+  for _, other in ipairs(place.column or {}) do
+    if not mate and other ~= address and column_of[other] then
+      mate = other
+    end
+  end
+  local function index(other)
     local k = other ~= address and column_of[other]
     return k and (k > mine and k - 1 or k)
-  end, columns - 1)
+  end
+  local wanted = mate and index(mate) + 1 or position(place, address, index, columns - 1)
   focus(address)
   for _ = 1, math.abs(wanted - mine) do
     layout(wanted > mine and "swapcol r" or "swapcol l")
+  end
+  if not mate then
+    return
+  end
+  -- Right after its column now: into it, at the bottom, then up to its place.
+  local column = {}
+  for _, r in ipairs(tiled(place.ws)) do
+    if r.address ~= address and column_of[r.address] == column_of[mate] then
+      column[#column + 1] = r.address
+    end
+  end
+  layout("consume_or_expel prev")
+  local up = position({ order = place.column }, address, function(other)
+    for k, a in ipairs(column) do
+      if a == other then
+        return k
+      end
+    end
+  end, #column)
+  for k = #column, up, -1 do
+    in_place(hl.dsp.window.swap({ window = "address:" .. address, target = "address:" .. column[k] }))
   end
 end
 
