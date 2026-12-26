@@ -599,9 +599,32 @@ static void hkScRecalculate(SScrollingData* self, bool forceInstant) {
     ((scRecalcFn)g_hkScRecalc->m_original)(self, forceInstant);
 }
 
+// One window a column: one that Hyprland put in another's column (a window
+// dragged here from another workspace) gets a column of its own beside it, on
+// the side of it the pointer is on.
+static void ownColumn(CScrollingAlgorithm* self, const SP<Layout::ITarget>& target) {
+    const auto data   = target ? self->dataFor(target) : nullptr;
+    const auto column = data ? data->column.lock() : nullptr;
+    const auto sd     = column ? column->scrollingData.lock() : nullptr;
+    if (!sd || column->targetDatas.size() < 2)
+        return;
+    const auto columnIdx = sd->idx(column);
+    if (columnIdx < 0)
+        return;
+    const auto mouse  = g_pInputManager->getMouseCoordsInternal();
+    const auto middle = data->layoutBox.middle();
+    const bool before = sd->controller->isPrimaryHorizontal() ? mouse.x < middle.x : mouse.y < middle.y;
+    column->remove(target);
+    const auto into = sd->add(static_cast<int>(columnIdx) - (before ? 1 : 0));
+    into->add(target);
+    sd->fitCol(into);
+    sd->recalculate();
+}
+
 static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
     if (!target || target != g_placeholder.target) {
         ((scMovedFn)g_hkScMoved->m_original)(self, target, focalPoint);
+        ownColumn(self, target);
         return;
     }
 
@@ -612,6 +635,7 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
         // dropped on another workspace
         dropPlaceholder();
         ((scMovedFn)g_hkScMoved->m_original)(self, target, focalPoint);
+        ownColumn(self, target);
         return;
     }
     g_placeholder = {};
@@ -641,30 +665,19 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
 
     const bool   horizontal = sd->controller->isPrimaryHorizontal();
     const CBox   box        = under->layoutBox;
-    const double along      = horizontal ? mouse.x : mouse.y;
-    const double start      = horizontal ? box.x : box.y;
-    const double length     = horizontal ? box.w : box.h;
-    const bool   nearStart  = along <= start + length * 0.3;
-    const bool   nearEnd    = along >= start + length * 0.7;
-    const bool   before     = horizontal ? mouse.y < box.middle().y : mouse.x < box.middle().x;
+    const bool   before     = horizontal ? mouse.x < box.middle().x : mouse.y < box.middle().y;
+    // The width set by hand goes with the window, not a shared column's.
+    const std::optional<float> width = column->targetDatas.size() == 1 ? std::optional<float>(column->getColumnWidth()) : std::nullopt;
 
     // Out of its old place, as Hyprland takes it out when a drag begins (this
     // lays the others out again), then in at the new one, as it puts it back.
     ((scTargetFn)g_hkScRemove->m_original)(self, target);
 
-    SP<SColumnData> into;
-    const auto      columnIdx = sd->idx(underColumn);
-    if (columnIdx < 0) {
-        into = sd->add();
-        into->add(target);
-    } else if (nearStart || nearEnd) {
-        into = sd->add(nearStart ? static_cast<int>(columnIdx) - 1 : static_cast<int>(columnIdx));
-        into->add(target);
-    } else {
-        into           = underColumn;
-        const auto idx = static_cast<int>(into->idx(underTarget));
-        into->add(target, before ? idx - 1 : idx);
-    }
+    // In a column of its own, beside the one it was dropped on: on the side
+    // of that one's middle the pointer is on. A column holds one window.
+    const auto columnIdx = sd->idx(underColumn);
+    const auto into      = columnIdx < 0 ? sd->add(width) : sd->add(static_cast<int>(columnIdx) - (before ? 1 : 0), width);
+    into->add(target);
     sd->fitCol(into);
     sd->recalculate();
 }

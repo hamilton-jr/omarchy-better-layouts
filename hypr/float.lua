@@ -386,8 +386,19 @@ local function land_at(w, point)
   end
 end
 
+-- The tiled window floating for a SUPER + drag, until it is dropped; by the
+-- time Hyprland tells of the drop, the drag is over.
+local dragged
+
 hl.on("window.update_state", function(window, state)
-  if not window or type(state) ~= "table" or state.float ~= false then
+  if not window or type(state) ~= "table" then
+    return
+  end
+  if state.float == true then
+    local thumbs = hl.plugin and hl.plugin.stagethumbs
+    dragged = thumbs and thumbs.dragging and thumbs.dragging() == window.address and window.address or nil
+  end
+  if state.float ~= false then
     return
   end
   local target = "address:" .. window.address
@@ -395,6 +406,11 @@ hl.on("window.update_state", function(window, state)
   drop_points[window.address] = nil
   local cursor = hl.get_cursor_pos()
   local active = hl.get_active_window()
+  -- Dropped after a SUPER + drag: the thumbnails plugin has put it in its
+  -- place already. In Scroll the row then moves along, and the window under
+  -- the pointer by now is not the one it was dropped on.
+  local dropped = dragged == window.address
+  dragged = nil
   tiled_batch[#tiled_batch + 1] = window.address
   hl.timer(function()
     local alone = #tiled_batch == 1
@@ -405,6 +421,9 @@ hl.on("window.update_state", function(window, state)
     end
     _G.better_layouts.scroll.tiled_again(w.address)
     if w.fullscreen ~= 1 then
+      if dropped and w.workspace and w.workspace.tiled_layout == "scrolling" then
+        return
+      end
       if not point and alone and cursor and active and active.address == w.address then
         point = { x = cursor.x, y = cursor.y }
       end
