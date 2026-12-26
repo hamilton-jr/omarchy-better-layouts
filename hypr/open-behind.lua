@@ -187,7 +187,9 @@ hl.on("window.open", function(window)
     hl.dispatch(hl.dsp.layout("swapcol r"))
   elseif ws.tiled_layout == "master" then
     if prev_master and prev_master ~= window.address then
-      hl.dispatch(hl.dsp.window.swap({ window = "address:" .. window.address, target = "address:" .. prev_master }))
+      _G.better_layouts.minimized.in_place(
+        hl.dsp.window.swap({ window = "address:" .. window.address, target = "address:" .. prev_master })
+      )
     end
   end
 end)

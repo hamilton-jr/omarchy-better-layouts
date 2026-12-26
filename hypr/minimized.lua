@@ -95,17 +95,22 @@ end
 -- When each window was minimized: a higher number is later.
 local minimized_at, count = {}, 0
 
--- Focus a window and leave the pointer where it is (other-windows.lua and
--- open-behind.lua, for a window that shows up with nothing focused).
-function M.focus_in_place(address)
-  local focus = hl.dsp.focus({ window = "address:" .. address })
+-- Dispatch something and leave the pointer where it is (open-behind.lua, for
+-- the swap that keeps the master in its place).
+function M.in_place(dispatcher)
   if hl.get_config("cursor.no_warps") then
-    hl.dispatch(focus)
+    hl.dispatch(dispatcher)
     return
   end
   hl.config({ cursor = { no_warps = true } })
-  pcall(hl.dispatch, focus)
+  pcall(hl.dispatch, dispatcher)
   hl.config({ cursor = { no_warps = false } })
+end
+
+-- Focus a window that way (other-windows.lua and open-behind.lua, for a window
+-- that shows up with nothing focused).
+function M.focus_in_place(address)
+  M.in_place(hl.dsp.focus({ window = "address:" .. address }))
 end
 
 -- The right click on an app in the dock (dock/DockHost.qml, bringBack), with
