@@ -95,6 +95,19 @@ end
 -- When each window was minimized: a higher number is later.
 local minimized_at, count = {}, 0
 
+-- Focus a window and leave the pointer where it is (other-windows.lua and
+-- open-behind.lua, for a window that shows up with nothing focused).
+function M.focus_in_place(address)
+  local focus = hl.dsp.focus({ window = "address:" .. address })
+  if hl.get_config("cursor.no_warps") then
+    hl.dispatch(focus)
+    return
+  end
+  hl.config({ cursor = { no_warps = true } })
+  pcall(hl.dispatch, focus)
+  hl.config({ cursor = { no_warps = false } })
+end
+
 -- The right click on an app in the dock (dock/DockHost.qml, bringBack), with
 -- all of its windows minimized: the last one minimized comes to the workspace
 -- you're on as a loose window in the middle, focused, also when it was tiled.

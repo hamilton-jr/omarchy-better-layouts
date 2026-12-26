@@ -5,13 +5,15 @@
 #
 #   layout-defaults.sh                  show each workspace's saved layout
 #   layout-defaults.sh alphabetical     1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
+#                                       (new windows open behind in Master and
+#                                       Stage, in front in the others)
 #   layout-defaults.sh 3 scroll 4 stage set the layouts of the workspaces given
 #   layout-defaults.sh --empty-only ...  leave workspaces with windows as they are
 #
-# An empty workspace only has its saved layout rewritten. A workspace with
-# windows (minimized ones included) is visited and changed the way SUPER + L
-# changes it, so its windows move once; then the workspace you were on comes
-# back. With --empty-only it is skipped instead (the welcome card,
+# An empty workspace, or one with nothing but minimized windows, only has its
+# saved layout rewritten. A workspace with windows is visited and changed the
+# way SUPER + L changes it, so its windows move once; then the workspace you
+# were on comes back. With --empty-only it is skipped instead (the welcome card,
 # Welcome.qml via scripts/setup-apply.sh, asks for that).
 set -euo pipefail
 
@@ -77,16 +79,10 @@ show() {
   done
 }
 
-# Workspaces with windows, or with windows minimized from them, as Omarchy
-# counts them when it changes its default layout.
+# Workspaces with windows on them. Windows minimized from one don't count: they
+# are out of view, and take their place in the new layout when they come back.
 busy_workspaces() {
-  printf '%s\n%s\n' "$(hyprctl workspaces -j)" "$(hyprctl clients -j)" | jq -rs '
-    .[0] as $workspaces | .[1] as $clients |
-    ([$workspaces[] | select(.id >= 1 and (.windows // 0) > 0) | .id] +
-     [$clients[] | (.tags // [])[]
-       | select(test("^omarchy-minimized-from-[1-9][0-9]*$"))
-       | sub("^omarchy-minimized-from-"; "") | tonumber])
-    | unique | .[]'
+  hyprctl workspaces -j | jq -r '.[] | select(.id >= 1 and (.windows // 0) > 0) | .id'
 }
 
 # An empty workspace: rewrite what Omarchy and Stage load at start-up.
@@ -118,6 +114,7 @@ focus_workspace() {
 declare -a order=()
 declare -A want=()
 empty_only=false
+preset=false
 if [[ ${1:-} == --empty-only ]]; then
   empty_only=true
   shift
@@ -126,7 +123,10 @@ fi
 case "${1:-}" in
   "") show; exit 0 ;;
   -h | --help) usage ;;
-  alphabetical) set -- 1 float 2 master 3 scroll 4 stage 5 tile ;;
+  alphabetical)
+    preset=true
+    set -- 1 float 2 master 3 scroll 4 stage 5 tile
+    ;;
 esac
 (( $# % 2 == 0 )) || usage
 while (( $# )); do
@@ -143,11 +143,13 @@ done
 
 busy=" $(busy_workspaces | tr '\n' ' ') "
 declare -a visit=()
+behind=""
 wrote=false
 for ws in "${order[@]}"; do
   if [[ $busy == *" $ws "* ]]; then
     if $empty_only; then
       echo "Workspace $ws has windows: left as it is" >&2
+      continue
     else
       visit+=("$ws")
     fi
@@ -155,6 +157,12 @@ for ws in "${order[@]}"; do
     write_saved "$ws" "${want[$ws]}"
     wrote=true
   fi
+  # In the plugin's own layouts the main window stays where it is when a new
+  # one opens (hypr/open-behind.lua); the others open in front.
+  case "${want[$ws]}" in
+    master | stage) behind+="[$ws] = true, " ;;
+    *) behind+="[$ws] = false, " ;;
+  esac
 done
 
 # Hyprland reloads by itself when Omarchy's files change, but Stage's list is
@@ -172,6 +180,10 @@ if (( ${#visit[@]} )); then
     wait_for_stage || true
   done
   focus_workspace "$back"
+fi
+
+if $preset && [[ -n $behind ]]; then
+  hyprctl eval "if better_layouts and better_layouts.open_behind then better_layouts.open_behind.set({ $behind}) end" >/dev/null || true
 fi
 
 show

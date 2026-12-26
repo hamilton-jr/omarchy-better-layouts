@@ -1,6 +1,7 @@
 -- Open behind: on a workspace where it is on, a new window opens behind the
 -- one you're in instead of taking its place. It doesn't get focus, and it
--- stays off the layout's main spot:
+-- stays off the layout's main spot (the first window on an empty workspace has
+-- none to open behind, so it gets the focus as usual):
 --
 --   Stage   it becomes the first thumbnail (stage.lua places it)
 --   Master  it joins the stack; the master stays the master
@@ -83,6 +84,16 @@ function M.is_on(id)
   return on[id] == true
 end
 
+-- Several workspaces at once, id -> on or off (scripts/layout-defaults.sh).
+function M.set(wanted)
+  for id, value in pairs(wanted) do
+    on[id] = value or nil
+    set_rule(id, value)
+  end
+  save()
+  hl.dispatch(hl.dsp.event("better-layouts:open-behind"))
+end
+
 -- SUPER + END: switch the focused workspace between the two. Nothing for the
 -- scratchpad and other special workspaces.
 function M.toggle()
@@ -127,6 +138,23 @@ hl.on("window.open_early", function(window)
   master_before[ws.id] = master and master.address or nil
 end)
 
+-- The first window on the workspace in view: nothing there to stay behind, and
+-- the rule kept the focus off it. The pointer stays where it is, as when any
+-- window opens.
+local function focus_first(window, ws)
+  local shown = hl.get_active_workspace()
+  if not shown or shown.id ~= ws.id then
+    return false
+  end
+  for _, w in ipairs(hl.get_workspace_windows(tostring(ws.id))) do
+    if w.address ~= window.address and w.mapped ~= false then
+      return false
+    end
+  end
+  _G.better_layouts.minimized.focus_in_place(window.address)
+  return true
+end
+
 hl.on("window.open", function(window)
   local ws = window and window.workspace
   if not ws or not on[ws.id] then
@@ -135,6 +163,9 @@ hl.on("window.open", function(window)
   local prev_master = master_before[ws.id]
   master_before[ws.id] = nil
   local active = hl.get_active_window()
+  if not active and focus_first(window, ws) then
+    return
+  end
   -- Focus went to the new window (a dialog) or is on another workspace.
   if not active or active.address == window.address or not active.workspace or active.workspace.id ~= ws.id then
     return
