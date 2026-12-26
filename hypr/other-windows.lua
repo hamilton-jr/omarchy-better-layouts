@@ -78,6 +78,7 @@ local function restore_minimized()
   for _, w in ipairs(hl.get_windows()) do
     if _G.better_layouts.minimized.is(w) and has_tag(w, MINIMIZED_FROM .. ws.id) then
       if w.floating then
+        _G.better_layouts.auto_float.carry(w, tostring(ws.id))
         hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), follow = false, window = "address:" .. w.address }))
         _G.better_layouts.float.keep_on_screen("address:" .. w.address)
       else

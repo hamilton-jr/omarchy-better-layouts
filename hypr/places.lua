@@ -481,6 +481,15 @@ function M.back(windows, done)
   table.sort(list, function(a, b)
     return (a.place and a.place.seq or 0) > (b.place and b.place.seq or 0)
   end)
+  -- Float by itself since they were minimized: its layout again first.
+  local finish = {}
+  local looked, layout_again = {}, {}
+  for _, item in ipairs(list) do
+    if item.ws and not looked[item.ws] then
+      looked[item.ws] = true
+      finish[#finish + 1], layout_again[item.ws] = _G.better_layouts.auto_float.leave(item.ws)
+    end
+  end
   local function step(i)
     local item = list[i]
     if not item then
@@ -490,11 +499,20 @@ function M.back(windows, done)
       if done then
         done()
       end
+      if #finish > 0 then
+        -- After the focus (minimized.lua, other-windows.lua): this may reload
+        -- the config, which drops every timer.
+        hl.timer(function()
+          for _, run in ipairs(finish) do
+            run()
+          end
+        end, { type = "oneshot", timeout = 100 })
+      end
       return
     end
     local place = item.place
     local ws = item.ws and find_workspace(item.ws)
-    if not place or place.ws ~= item.ws or not ws or ws.tiled_layout ~= place.layout then
+    if not place or place.ws ~= item.ws or not ws or (layout_again[item.ws] or ws.tiled_layout) ~= place.layout then
       place = nil
     end
     local plan
@@ -520,7 +538,14 @@ function M.back(windows, done)
       end, { type = "oneshot", timeout = plan and 2 * SETTLE + 10 or 1 })
     end, { type = "oneshot", timeout = SETTLE })
   end
-  step(1)
+  if #finish > 0 then
+    -- Once Hyprland has the layout on.
+    hl.timer(function()
+      step(1)
+    end, { type = "oneshot", timeout = SETTLE })
+  else
+    step(1)
+  end
 end
 
 return M

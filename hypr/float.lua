@@ -111,6 +111,8 @@ local function place_open(window)
   hl.dispatch(hl.dsp.window.move({ x = origin.x + step, y = origin.y + step, relative = false, window = selector }))
 end
 
+M.place = place_open
+
 -- A floating window that isn't all on its monitor goes to Float's opening size
 -- and place; one that is stays where it is.
 function M.keep_on_screen(selector)
@@ -242,6 +244,8 @@ function M.tile(selector)
       hl.dispatch(hl.dsp.focus({ window = "address:" .. under }))
     end
   end
+  _G.better_layouts.auto_float.before_tile(window)
+  _G.better_layouts.scroll.before_tile(window)
   set_floated(target, false)
   hl.dispatch(hl.dsp.window.float({ action = "off", window = target }))
 end
@@ -473,6 +477,7 @@ function M.restore(selector, maximized, here)
   if not workspace then
     return
   end
+  _G.better_layouts.auto_float.carry(window, workspace)
   -- Simply there again, without animating in, as the dock brings one back.
   hl.dispatch(hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = target }))
   hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = target }))

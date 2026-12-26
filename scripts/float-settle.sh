@@ -3,7 +3,9 @@
 # button, SUPER + T) becomes the tiled layout those windows are in: Tile, or
 # Master or Scroll when it was floated from one of them (Float keeps the
 # tiled layout it came from). Then the bar says so, and new windows open
-# tiled, like the rest. The windows stay where they are.
+# tiled, like the rest. The windows stay where they are. A workspace that was
+# on another layout when it became Float by itself (hypr/auto-float.lua) is on
+# that one again, Stage too.
 #
 #   float-settle.sh [workspace-id]   (default: the active workspace)
 #
@@ -21,9 +23,24 @@ read -r total floating < <(hyprctl clients -j | jq -r --argjson ws "$workspace_i
   | "\(length) \(map(select(.floating)) | length)"')
 (( total > 0 && floating == 0 )) || exit 0
 
-tiled=$(hyprctl workspaces -j | jq -r --argjson ws "$workspace_id" 'first(.[] | select(.id == $ws) | .tiledLayout) // empty')
+# On Stage already: auto-float.lua put it there before tiling the last window,
+# and saves it itself.
+[[ $(hyprctl workspaces -j | jq -r --argjson ws "$workspace_id" 'first(.[] | select(.id == $ws) | .tiledLayout) // empty') == lua:stage ]] && exit 0
+
+# Float by itself (hypr/auto-float.lua): the layout it was before, noted there,
+# as a config reload since then has made Hyprland forget it.
+from="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-stage/float-from"
+tiled=$(sed -n "s/^$workspace_id //p" "$from" 2>/dev/null || true)
+if [[ $tiled == lua:stage && $(hyprctl activeworkspace -j | jq -r '.id') == "$workspace_id" ]] &&
+  hyprctl eval 'assert(_G.omarchy_stage.enter_stage())' >/dev/null 2>&1; then
+  omarchy-shell -q omarchy.workspaces refresh || true
+  omarchy-shell -q omarchy.dock refresh || true
+  exit 0
+fi
+[[ -n $tiled ]] || tiled=$(hyprctl workspaces -j | jq -r --argjson ws "$workspace_id" 'first(.[] | select(.id == $ws) | .tiledLayout) // empty')
 case "$tiled" in
   dwindle | master | scrolling) mode=$tiled ;;
+  lua:stage) mode=scrolling ;;
   *) mode=dwindle ;;
 esac
 

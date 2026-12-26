@@ -1124,7 +1124,9 @@ end
 -- Hyprland applies layout changes once this call returns, so the scrolling set
 -- here (which also ends Omarchy's floating mode and is what gets saved) is never
 -- drawn: the windows animate once, into Stage.
-function M.enter_stage()
+-- With "unsaved" the caller saves the layout (auto-float.lua): saving it
+-- reloads the config.
+function M.enter_stage(unsaved)
   local ws = hl.get_active_workspace()
   if not ws or ws.special or ws.id <= 0 then
     return false
@@ -1135,7 +1137,9 @@ function M.enter_stage()
 
   local key = selector(ws)
   o.workspace_mode({ workspace = key, mode = "scrolling" })
-  persist_mode(ws, "scrolling")
+  if not unsaved then
+    persist_mode(ws, "scrolling")
+  end
 
   local set = read_state()
   set[key] = true

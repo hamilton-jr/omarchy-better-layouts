@@ -149,6 +149,7 @@ M.places = dofile(here .. "places.lua")
 M.other_windows = dofile(here .. "other-windows.lua")
 M.open_behind = dofile(here .. "open-behind.lua")
 M.float = dofile(here .. "float.lua")
+M.auto_float = dofile(here .. "auto-float.lua")
 M.scroll = dofile(here .. "scroll.lua")
 
 -- Hyprland floats a tiled window while it is dragged, and Omarchy's title bar

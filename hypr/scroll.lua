@@ -238,6 +238,28 @@ hl.on("window.close", function(window)
   end
 end)
 
+-- A loose window is about to be tiled (float.lua), the same: alone there, the
+-- gap first; next to one that was alone, the gap away first.
+function M.before_tile(window)
+  local ws = window and window.workspace
+  if not ws or ws.special or ws.tiled_layout ~= "scrolling" then
+    return
+  end
+  local settings = _G.better_layouts and _G.better_layouts.settings
+  local alone = tiled_count(ws) == 0 and not (settings and settings.alone_on_main_spot == false)
+  local key = selector(ws)
+  local gaps = alone and lone_gaps(ws)
+  if gaps then
+    set_gaps(ws, gaps)
+    narrowed[key] = true
+    save()
+  elseif not alone and narrowed[key] then
+    set_gaps(ws, gaps_out())
+    narrowed[key] = nil
+    save()
+  end
+end
+
 for _, name in ipairs({
   "window.open", "window.close", "window.destroy", "window.move_to_workspace",
   "window.update_state", "window.minimize", "workspace.active",
@@ -245,7 +267,151 @@ for _, name in ipairs({
   hl.on(name, refresh_soon)
 end
 
--- After a config reload the rules are gone: set them again.
+-- A config reload (each layout change makes one) drops the workspaces' layouts
+-- for a moment: the windows go through Tile, and Scroll takes them back in
+-- another order. The order is noted as the old config goes, and put back once
+-- the new one has Scroll on. Windows that shared a column come back in columns
+-- of their own, side by side, as without this.
+local order_file = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/better-layouts-scroll-order"
+
+local function in_order(id)
+  local list = {}
+  for _, w in ipairs(hl.get_workspace_windows(id)) do
+    if w.mapped and not w.floating and w.at then
+      list[#list + 1] = { address = w.address, x = w.at.x, y = w.at.y }
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.x ~= b.x then
+      return a.x < b.x
+    end
+    return a.y < b.y
+  end)
+  local addresses = {}
+  for i, w in ipairs(list) do
+    addresses[i] = w.address
+  end
+  return addresses
+end
+
+hl.on("config.unload", function()
+  local lines = {}
+  for _, ws in ipairs(hl.get_workspaces()) do
+    if not ws.special and ws.id and ws.id > 0 and ws.tiled_layout == "scrolling" then
+      local addresses = in_order(tostring(ws.id))
+      if #addresses > 1 then
+        lines[#lines + 1] = ws.id .. " " .. table.concat(addresses, " ")
+      end
+    end
+  end
+  local file = io.open(order_file, "w")
+  if file then
+    file:write(table.concat(lines, "\n"), "\n")
+    file:close()
+  end
+end)
+
+-- True once done: Scroll is on there, or has been given up on.
+local function put_in_order(id, noted)
+  local ws
+  for _, w in ipairs(hl.get_workspaces()) do
+    if not w.special and tostring(w.id) == id then
+      ws = w
+    end
+  end
+  if not ws then
+    return true
+  end
+  if ws.tiled_layout ~= "scrolling" then
+    return false
+  end
+  local now, here, wanted = in_order(id), {}, {}
+  for _, address in ipairs(now) do
+    here[address] = true
+  end
+  for _, address in ipairs(noted) do
+    if here[address] then
+      wanted[#wanted + 1] = address
+      here[address] = nil
+    end
+  end
+  for _, address in ipairs(now) do
+    if here[address] then
+      wanted[#wanted + 1] = address
+    end
+  end
+  local moved = false
+  for i, address in ipairs(wanted) do
+    for k = i + 1, now[i] ~= address and #now or 0 do
+      if now[k] == address then
+        _G.better_layouts.minimized.in_place(hl.dsp.window.swap({ window = "address:" .. address, target = "address:" .. now[i] }))
+        now[i], now[k] = now[k], now[i]
+        moved = true
+        break
+      end
+    end
+  end
+  -- The focused column may be out of view now.
+  local active = moved and hl.get_active_window()
+  if active and not active.floating and active.workspace and tostring(active.workspace.id) == id then
+    _G.better_layouts.minimized.focus_in_place(active.address)
+  end
+  return true
+end
+
+do
+  local file = io.open(order_file, "r")
+  local noted = {}
+  for line in file and file:lines() or function() end do
+    local id, rest = line:match("^(%d+) (.+)$")
+    if id then
+      noted[id] = {}
+      for address in rest:gmatch("%S+") do
+        table.insert(noted[id], address)
+      end
+    end
+  end
+  if file then
+    file:close()
+    os.remove(order_file)
+  end
+  local tries = 0
+  local function try()
+    tries = tries + 1
+    for id, addresses in pairs(noted) do
+      local ok, done = pcall(put_in_order, id, addresses)
+      if not ok then
+        print("better-layouts scroll: " .. tostring(done))
+      end
+      if not ok or done then
+        noted[id] = nil
+      end
+    end
+    if next(noted) and tries < 20 then
+      hl.timer(try, { timeout = 25, type = "oneshot" })
+    end
+  end
+  if next(noted) then
+    hl.timer(try, { timeout = 10, type = "oneshot" })
+  end
+end
+
+-- After a config reload the rules are gone. The narrowed workspaces get theirs
+-- back right here, still inside the reload: a moment later would be a frame
+-- too late, and the lone window would be seen growing and shrinking back. The
+-- layouts may not be on again yet, so what was noted is trusted; the look a
+-- moment later settles the rest.
+do
+  local ok, list = pcall(hl.get_workspaces)
+  for _, ws in ipairs(ok and list or {}) do
+    if not ws.special and narrowed[selector(ws)] then
+      local fine, gaps = pcall(lone_gaps, ws)
+      if fine and gaps then
+        set_gaps(ws, gaps)
+      end
+    end
+  end
+end
 refresh_soon()
 
 return M
