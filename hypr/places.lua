@@ -4,7 +4,8 @@
 --
 --   Master  its place in the order, the master's too
 --   Scroll  its column's place in the row, or its place in the column it
---           shared, when one it shared it with is still there
+--           shared, when one it shared it with is still there; and where it
+--           was on screen, when the row is the same again
 --   Stage   its slot (stage.lua keeps the slots), a thumbnail without the focus
 --   Tile    the part of the split it had, at its size, when its other half is
 --           still there and is one window, two, or all the others; else the
@@ -257,6 +258,37 @@ settle["master"] = function(address, place, before)
   end
 end
 
+-- The row back where it was on screen, with the same windows in it as then.
+-- With others, or out of view there, it stays where Hyprland shows it.
+local function same_view(address, place)
+  local now, mine = {}, nil
+  for _, r in ipairs(tiled(place.ws)) do
+    now[r.address] = true
+    if r.address == address then
+      mine = r
+    end
+  end
+  for _, other in ipairs(place.order) do
+    if not now[other] then
+      return
+    end
+    now[other] = nil
+  end
+  local window = find(address)
+  local m = window and window.monitor
+  if next(now) or not mine or not m or not m.width or math.abs(mine.w - place.w) > 2 then
+    return
+  end
+  local width = ((m.transform or 0) % 2 == 1 and m.height or m.width) / (m.scale and m.scale > 0 and m.scale or 1)
+  local left = m.x or 0
+  local by = math.floor(place.x - mine.x + 0.5)
+  if math.abs(by) < 2 or place.x < left or place.x + place.w > left + width then
+    return
+  end
+  layout(string.format("move %+d", by))
+  focus(address) -- "move" may focus another
+end
+
 settle["scrolling"] = function(address, place)
   local columns, column_of, mine, x = 0, {}, nil, nil
   for _, r in ipairs(tiled(place.ws)) do
@@ -288,6 +320,7 @@ settle["scrolling"] = function(address, place)
     layout(wanted > mine and "swapcol r" or "swapcol l")
   end
   if not mate then
+    same_view(address, place)
     return
   end
   -- Right after its column now: into it, at the bottom, then up to its place.
@@ -308,6 +341,7 @@ settle["scrolling"] = function(address, place)
   for k = #column, up, -1 do
     in_place(hl.dsp.window.swap({ window = "address:" .. address, target = "address:" .. column[k] }))
   end
+  same_view(address, place)
 end
 
 -- How one part of a split lies to the other: above or beside, first or
@@ -525,14 +559,28 @@ function M.back(windows, done)
     elseif place and place.layout == "lua:stage" and place.slot and _G.omarchy_stage and _G.omarchy_stage.give_slot then
       _G.omarchy_stage.give_slot(item.stable_id, place.slot)
     end
+    -- Scroll has it in the row at once, so the rest is done at once too, and
+    -- the row never sets off for another place first.
+    local at_once = place and place.layout == "scrolling"
+    if at_once then
+      _G.better_layouts.scroll.before_tile(ws)
+    end
     in_place(hl.dsp.window.move({ workspace = item.ws, follow = false, window = "address:" .. item.address }))
-    hl.timer(function()
+    local function settle_it()
       if place and settle[place.layout] and find(item.address) then
         local ok, err = pcall(settle[place.layout], item.address, place, before, plan)
         if not ok then
           print("better-layouts places: " .. tostring(err))
         end
       end
+    end
+    if at_once then
+      settle_it()
+      step(i + 1)
+      return
+    end
+    hl.timer(function()
+      settle_it()
       hl.timer(function()
         step(i + 1)
       end, { type = "oneshot", timeout = plan and 2 * SETTLE + 10 or 1 })

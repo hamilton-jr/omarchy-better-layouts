@@ -238,10 +238,10 @@ hl.on("window.close", function(window)
   end
 end)
 
--- A loose window is about to be tiled (float.lua), the same: alone there, the
--- gap first; next to one that was alone, the gap away first.
-function M.before_tile(window)
-  local ws = window and window.workspace
+-- A loose window is about to be tiled (float.lua), or a minimized one to come
+-- back (places.lua), the same: alone there, the gap first; next to one that
+-- was alone, the gap away first.
+function M.before_tile(ws)
   if not ws or ws.special or ws.tiled_layout ~= "scrolling" then
     return
   end

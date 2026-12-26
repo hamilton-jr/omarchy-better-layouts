@@ -245,7 +245,7 @@ function M.tile(selector)
     end
   end
   _G.better_layouts.auto_float.before_tile(window)
-  _G.better_layouts.scroll.before_tile(window)
+  _G.better_layouts.scroll.before_tile(window.workspace)
   set_floated(target, false)
   hl.dispatch(hl.dsp.window.float({ action = "off", window = target }))
 end
