@@ -483,9 +483,16 @@ local function show_thumbnail(target, w, h)
   end
 end
 
+-- Changed from Stage: true while a window changes workspace. It is on the new
+-- one already but still among the old one's targets, and dropping its
+-- thumbnail look makes Hyprland lay the old one out right then: that pass
+-- would take the new workspace (a special one has no id) for the old one.
+-- Hyprland lays both out once the move is done.
+local moving = false
+
 hl.layout.register("stage", {
   recalculate = guarded(function(ctx)
-    if #ctx.targets == 0 then
+    if #ctx.targets == 0 or moving then
       return
     end
 
@@ -895,8 +902,13 @@ end), { timeout = 200, type = "oneshot" })
 
 hl.on("window.move_to_workspace", guarded(function(window)
   if window and not is_stage(window.workspace) then
-    set_thumb(window, false)
+    moving = true
+    local ok, err = pcall(set_thumb, window, false)
+    moving = false
     show_full({ window = window })
+    if not ok then
+      error(err, 0)
+    end
   end
 end))
 
