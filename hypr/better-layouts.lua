@@ -15,6 +15,7 @@
 --               windows loose; SUPER + ALT + F maximizes as the window
 --               buttons' maximize does (a tiled window goes to its layout's
 --               main spot first)
+--   scratchpad.lua  a terminal in the empty scratchpad
 --
 -- Loaded on every config run by hypr/preload.lua (the line the plugin adds to
 -- ~/.config/hypr/hyprland.lua), and by the plugin's service with hyprctl eval
@@ -152,6 +153,7 @@ M.open_behind = dofile(here .. "open-behind.lua")
 M.float = dofile(here .. "float.lua")
 M.auto_float = dofile(here .. "auto-float.lua")
 M.scroll = dofile(here .. "scroll.lua")
+M.scratchpad = dofile(here .. "scratchpad.lua")
 
 -- Hyprland floats a tiled window while it is dragged, and Omarchy's title bar
 -- goes on floating windows. The thumbnails plugin tags the dragged window

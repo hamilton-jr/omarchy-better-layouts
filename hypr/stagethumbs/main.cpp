@@ -42,6 +42,7 @@
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/protocols/LayerShell.hpp>
 #include <hyprland/src/workspace/HLWorkspace.hpp>
+#include <hyprland/src/state/WorkspaceState.hpp>
 #include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/layout/space/Space.hpp>
 #include <hyprland/src/layout/algorithm/Algorithm.hpp>
@@ -1517,6 +1518,24 @@ static int luaMasterFilled(lua_State* L) {
     return 1;
 }
 
+// from_below(workspace name): a special workspace that has just started to
+// slide in from the top of the screen, or out over it (Omarchy's animation for
+// all of them), does so at the bottom instead. Called as it starts, before a
+// frame shows it; one that isn't sliding that way stays as it is.
+static int luaFromBelow(lua_State* L) {
+    const std::string name = luaL_checkstring(L, 1);
+    for (const auto& ws : State::workspaceState()->workspacesCopy()) {
+        if (!ws || ws->addressableName() != name || !ws->m_renderOffset)
+            continue;
+        const auto from = ws->m_renderOffset->value(), to = ws->m_renderOffset->goal();
+        if (to.y < 0)
+            *ws->m_renderOffset = Vector2D{to.x, -to.y};
+        if (from.y < 0)
+            ws->m_renderOffset->setValue(Vector2D{from.x, -from.y});
+    }
+    return 0;
+}
+
 static int luaDock(lua_State* L) {
     g_dockDepth = luaL_optnumber(L, 2, 0);
     g_dockSwap  = lua_toboolean(L, 1) && g_dockDepth > 0;
@@ -1629,6 +1648,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_share", luaMasterShare);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_left", luaMasterLeft);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_filled", luaMasterFilled);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "from_below", luaFromBelow);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
     // a window closed while dragged: don't leave its placeholder behind
@@ -1678,6 +1698,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled", "from_below"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

@@ -48,18 +48,23 @@ Item {
     // The dock only launches apps: a left click always opens a new window and
     // minimized windows stay out of it (true), or as Omarchy has it.
     property bool dockLauncher: false
+    // Where a terminal opens in the empty scratchpad, "off" for none.
+    property string scratchpad: "off"
     property bool widgetWasOn: true
     readonly property string pluginId: "hamilton-jr.better-layouts"
-    property int cursor: 0 // 0-5 the rows, then the buttons (doneRow, quitRow)
+    property int cursor: 0 // 0-6 the rows, then the buttons (doneRow, quitRow)
     property int lastRow: 0 // the row Left goes back to from the button
     property int hintRow: -1 // the row whose hint is open, -1 none
     // Every answer a row can show, so all the switches line up.
     readonly property var answerWords: ["YES", "NO", "TITLE BAR", "BUTTON"]
     // The window button's choices, in the order Space steps through them.
     readonly property var buttonModes: ["hover", "always", "off"]
-    readonly property int doneRow: 6 // Let's Go, Apply Changes
-    readonly property int quitRow: 7 // Quit, on the settings card only
-    readonly property int stops: firstRun ? 7 : 8 // where the cursor can be
+    // The scratchpad terminal's choices, and how the card draws them.
+    readonly property var scratchpadPlaces: ["off", "top-left", "top-right", "bottom-left", "bottom-right", "center"]
+    readonly property var scratchpadWords: ["NO", "\u{F005B}", "\u{F005C}", "\u{F0042}", "\u{F0043}", "CENTER"] // md-arrow_top_left and so on
+    readonly property int doneRow: 7 // Let's Go, Apply Changes
+    readonly property int quitRow: 8 // Quit, on the settings card only
+    readonly property int stops: firstRun ? 8 : 9 // where the cursor can be
 
     property var keys: ({})
 
@@ -97,6 +102,9 @@ Item {
         welcome.widgetCompact = settings.widget_compact === true;
         // Recommended on the welcome card; the settings card shows what's set.
         welcome.dockLauncher = first ? true : settings.dock_launcher === true;
+        // Not recommended, only offered: off unless it was chosen.
+        var place = settings.scratchpad ? settings.scratchpad.terminal : false;
+        welcome.scratchpad = welcome.scratchpadPlaces.indexOf(place) > 0 ? place : "off";
         shellFile.reload();
         welcome.widgetWasOn = welcome.widgetShown();
         welcome.widgetOn = welcome.widgetWasOn;
@@ -182,9 +190,12 @@ Item {
     function flip(row) {
         welcome.hintRow = -1;
         // The rows, top to bottom: the bar button, its look, floating
-        // windows, the window button, the dock, the default layouts.
-        if (row === 5)
+        // windows, the window button, the dock, the scratchpad's terminal, the
+        // default layouts.
+        if (row === 6)
             welcome.layouts = !welcome.layouts;
+        else if (row === 5)
+            welcome.scratchpad = welcome.scratchpadPlaces[(welcome.scratchpadPlaces.indexOf(welcome.scratchpad) + 1) % welcome.scratchpadPlaces.length];
         else if (row === 4)
             welcome.dockLauncher = !welcome.dockLauncher;
         else if (row === 3)
@@ -201,7 +212,7 @@ Item {
     function done() {
         // The welcome card never uninstalls: its question is only Install?
         var widget = welcome.widgetOn === welcome.widgetWasOn ? "keep" : (welcome.widgetOn ? "show" : "hide");
-        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton), String(welcome.widgetCompact), String(welcome.dockLauncher)]);
+        Quickshell.execDetached(["bash", welcome.applyScript, welcome.layouts ? "yes" : "no", welcome.buttonsMode === "off" ? "false" : welcome.buttonsMode === "always" ? "always" : "true", widget, String(welcome.floatingButton), String(welcome.widgetCompact), String(welcome.dockLauncher), welcome.scratchpad]);
         welcome.shown = false;
     }
 
@@ -543,7 +554,7 @@ Item {
                     spacing: Style.space(4)
 
                     // The widest row's width, for every row, so their fills match.
-                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, compactQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, dockQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
+                    readonly property real rowWidth: Math.ceil(Math.max(barQuestion.naturalRowWidth, compactQuestion.naturalRowWidth, floatingQuestion.naturalRowWidth, buttonQuestion.naturalRowWidth, dockQuestion.naturalRowWidth, scratchpadQuestion.naturalRowWidth, layoutsQuestion.naturalRowWidth, gestureNote.implicitWidth + Style.space(10)))
 
                     // The bar button pictured as on a Stage workspace, so it's
                     // plain which button this is.
@@ -694,13 +705,20 @@ Item {
                         }
                     }
                     WelcomeToggle {
-                        id: layoutsQuestion
+                        id: scratchpadQuestion
                         rowWidth: questions.rowWidth
                         stateTexts: welcome.answerWords
-                        label: "Set Default Layouts?"
+                        label: "Terminal in Empty Scratchpad:"
                         hintScale: body.zoom
-                        hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nIn Master and Stage new windows open behind the one you're in, which keeps\nits place; in the others, in front. A right click on the bar button or\nSUPER + END switches it.\n\nOnly workspaces with no window in view change (minimized ones don't count).\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
-                        checked: welcome.layouts
+                        hint: "SUPER + S on an empty scratchpad opens your default terminal in it, floating\nover a quarter of the screen, ready to type in. Pick where:\n\n  NO        the scratchpad opens empty, as Omarchy has it\n  \u{F005B} \u{F005C} \u{F0042} \u{F0043}   in that corner of the screen, clear of the bar\n  CENTER    in the middle\n\nA terminal already there moves to the place you pick. Close it, and the next\nSUPER + S opens a fresh one. With a window in it, the scratchpad opens as it is."
+                        checked: welcome.scratchpad !== "off"
+                        options: welcome.scratchpadWords
+                        selected: Math.max(0, welcome.scratchpadPlaces.indexOf(welcome.scratchpad))
+                        onOptionClicked: function (index) {
+                            welcome.cursor = 5;
+                            welcome.hintRow = -1;
+                            welcome.scratchpad = welcome.scratchpadPlaces[index];
+                        }
                         hasCursor: welcome.cursor === 5
                         hintOpen: welcome.hintRow === 5
                         hintRoom: body.width
@@ -713,6 +731,28 @@ Item {
                         onHovered: function (isHovered) {
                             if (isHovered)
                                 welcome.cursor = 5;
+                        }
+                    }
+                    WelcomeToggle {
+                        id: layoutsQuestion
+                        rowWidth: questions.rowWidth
+                        stateTexts: welcome.answerWords
+                        label: "Set Default Layouts?"
+                        hintScale: body.zoom
+                        hint: "Gives workspaces 1 to 5 a layout each, so every layout is one workspace away:\n\n  1 \u2192 Float    windows float freely, where you put them\n  2 \u2192 Master   one big window on the left, the others stacked beside it\n  3 \u2192 Scroll   windows side by side in a row you scroll through\n  4 \u2192 Stage    the window you're in alone in the middle, the others as\n               live thumbnails at the sides\n  5 \u2192 Tile     the screen split between all the windows\n\nIn Master and Stage new windows open behind the one you're in, which keeps\nits place; in the others, in front. A right click on the bar button or\nSUPER + END switches it.\n\nOnly workspaces with no window in view change (minimized ones don't count).\nChange a workspace's layout any time with SUPER + L, or pick one in the\nlayout menu (SUPER + CTRL + L)."
+                        checked: welcome.layouts
+                        hasCursor: welcome.cursor === 6
+                        hintOpen: welcome.hintRow === 6
+                        hintRoom: body.width
+                        hintLeft: choices.x
+                        onHintClicked: welcome.toggleHint(6)
+                        onClicked: {
+                            welcome.cursor = 6;
+                            welcome.flip(6);
+                        }
+                        onHovered: function (isHovered) {
+                            if (isHovered)
+                                welcome.cursor = 6;
                         }
                     }
                 }
