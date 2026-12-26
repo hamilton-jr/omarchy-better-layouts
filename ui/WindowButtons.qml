@@ -109,6 +109,63 @@ Item {
         interval: 600
         onTriggered: buttons.jumping = ""
     }
+    // The scratchpad (any special workspace) slides in and out with its
+    // windows, and a window that opens there slides or grows into place. The
+    // buttons have their final place at once, so they wait until the windows
+    // are all but there, and go as soon as the workspace starts to leave.
+    // The last change: the monitor, and what shows on it now ("" for none).
+    property string specialMonitor: ""
+    property string specialName: ""
+    property string newInSpecial: "" // "0x...", a window just opened there
+    // How long the two animations take, in milliseconds (slideReader).
+    property int slideTime: 300
+    property int openTime: 300
+    readonly property real nearlyThere: 0.7 // of that time: a few pixels to go
+    function specialChanged(data) {
+        // "id,name,monitor", without id and name when it goes.
+        var parts = data.split(",");
+        specialMonitor = parts.length > 2 ? parts.slice(2).join(",") : "";
+        specialName = parts.length > 2 ? parts[1] : "";
+        slidIn.restart();
+        slidOut.restart();
+    }
+    Timer {
+        id: slidIn
+        interval: Math.round(buttons.slideTime * buttons.nearlyThere)
+    }
+    // By then the windows' list knows which workspace is in view.
+    Timer {
+        id: slidOut
+        interval: buttons.slideTime + 400
+        onTriggered: buttons.specialMonitor = ""
+    }
+    Timer {
+        id: openedThere
+        interval: Math.round(buttons.openTime * buttons.nearlyThere)
+        onTriggered: buttons.newInSpecial = ""
+    }
+    // "300 328", 0 for an animation that is off.
+    Process {
+        id: slideReader
+        command: ["sh", "-c", "hyprctl -j getoption animations:enabled | jq -c .; hyprctl -j animations | jq -c '[.[0][] | select(.name == \"specialWorkspaceIn\" or .name == \"windowsIn\") | {name, enabled, overridden, speed}]'"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var lines = String(text).trim().split("\n");
+                    var option = JSON.parse(lines[0]);
+                    var on = !(option.bool === false || option.int === 0);
+                    JSON.parse(lines[1]).forEach(function (leaf) {
+                        var time = !on || !leaf.enabled ? 0 : leaf.overridden && leaf.speed > 0 ? Math.min(3000, Math.round(leaf.speed * 100)) : 300;
+                        if (leaf.name === "windowsIn")
+                            buttons.openTime = time;
+                        else
+                            buttons.slideTime = time;
+                    });
+                } catch (error) {}
+            }
+        }
+    }
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -423,8 +480,19 @@ Item {
         target: Hyprland
         function onRawEvent(event) {
             var name = event ? String(event.name) : "";
-            if (name === "configreloaded")
+            if (name === "configreloaded") {
                 borderReader.running = true;
+                slideReader.running = true;
+            } else if (name === "activespecialv2")
+                buttons.specialChanged(String(event.data));
+            else if (name === "openwindow") {
+                // "address,workspace,class,title"
+                var opened = String(event.data).split(",");
+                if (String(opened[1]).indexOf("special:") === 0) {
+                    buttons.newInSpecial = "0x" + opened[0].replace(/^0x/, "");
+                    openedThere.restart();
+                }
+            }
             var data = name === "custom" ? String(event.data) : "";
             if (data.indexOf("better-layouts:drag ") === 0)
                 buttons.draggedAddress = "0x" + data.slice("better-layouts:drag ".length).replace(/^0x/, "");
@@ -471,6 +539,12 @@ Item {
             readonly property bool shown: (open || buttons.always || lastUsed) && !dismissed && !dragged
             readonly property bool landing: buttons.droppedAddress !== "" && !!modelData
                 && buttons.droppedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
+            // On a special workspace that is sliding in or out, or just opened
+            // on one (buttons.specialChanged).
+            readonly property bool sliding: !!(workspace && workspace.id < 0 && modelData)
+                && ((targetScreen !== null && targetScreen.name === buttons.specialMonitor
+                        && (slidIn.running || workspace.name !== buttons.specialName))
+                    || buttons.newInSpecial === "0x" + String(modelData.address).replace(/^0x/, ""))
             property double openedAt: 0
             // Put away (a right double click) until the focus moves on.
             property bool dismissed: false
@@ -518,7 +592,7 @@ Item {
             }
 
             screen: targetScreen
-            visible: showable && !landing && !jumpingOver
+            visible: showable && !landing && !jumpingOver && !sliding
             color: "transparent"
 
             WlrLayershell.namespace: "better-layouts-window-buttons"
