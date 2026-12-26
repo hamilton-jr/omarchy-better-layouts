@@ -112,9 +112,22 @@ local function is_tiled(w)
   return w and w.mapped ~= false and not w.floating
 end
 
--- The master before a new window arrives: in Master a new window always
--- takes the master's place, so the one that had it is noted and put back.
+-- The master before a new window arrives: when a new window takes the
+-- master's place, the one that had it is noted and put back.
 local master_before = {}
+
+-- Whether it does is Hyprland's master:new_status: "master" (Omarchy's) always,
+-- "slave" never, "inherit" when the window you're in is the master.
+local function takes_master(active, master)
+  local ok, status = pcall(hl.get_config, "master.new_status")
+  if ok and status == "slave" then
+    return false
+  end
+  if ok and status == "inherit" then
+    return active.address == master
+  end
+  return true
+end
 
 local function biggest_tiled(ws, except)
   local best, best_area
@@ -186,7 +199,7 @@ hl.on("window.open", function(window)
     -- Hyprland put the new column right after yours; swap the two.
     hl.dispatch(hl.dsp.layout("swapcol r"))
   elseif ws.tiled_layout == "master" then
-    if prev_master and prev_master ~= window.address then
+    if prev_master and prev_master ~= window.address and takes_master(active, prev_master) then
       _G.better_layouts.minimized.in_place(
         hl.dsp.window.swap({ window = "address:" .. window.address, target = "address:" .. prev_master })
       )
