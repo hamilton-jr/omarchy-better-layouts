@@ -65,6 +65,10 @@
 #include <hyprland/src/desktop/history/WindowHistoryTracker.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/pointer/PointerManager.hpp>
+#include <hyprland/src/config/ConfigValue.hpp>
+#include <hyprland/src/config/shared/complex/ComplexDataTypes.hpp>
+#include <hyprland/src/render/pass/RectPassElement.hpp>
+#include <hyprland/src/render/pass/BorderPassElement.hpp>
 #include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
@@ -576,6 +580,19 @@ struct SPointerAtDrop {
     }
 };
 
+// The window a drop at this point splits, or none: back to its own place.
+static PHLWINDOW splitUnder(const SP<SDwindleNodeData>& own, const PHLWINDOW& window, const PHLWORKSPACE& ws, const Vector2D& point) {
+    PHLWINDOW under;
+    double    nearest = std::min(DROP_GAP, away(own->box, point));
+    for (const auto& w : Desktop::viewState()->windows()) {
+        if (w && w != window && w->mapped() && !w->isFloating() && w->m_workspace == ws && away(w->layoutBox(), point) < nearest) {
+            under   = w;
+            nearest = away(w->layoutBox(), point);
+        }
+    }
+    return under;
+}
+
 static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
     SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
@@ -594,16 +611,7 @@ static void hkDwAdd(CDwindleAlgorithm* self, SP<Layout::ITarget> target) {
     const auto window = target->window();
     const auto ws     = target->workspace();
     const auto mouse  = g_pInputManager->getMouseCoordsInternal();
-    PHLWINDOW  under;
-    double     nearest = away(node->box, mouse);
-    if (nearest > DROP_GAP)
-        nearest = DROP_GAP;
-    for (const auto& w : Desktop::viewState()->windows()) {
-        if (w && w != window && w->mapped() && !w->isFloating() && w->m_workspace == ws && away(w->layoutBox(), mouse) < nearest) {
-            under   = w;
-            nearest = away(w->layoutBox(), mouse);
-        }
-    }
+    const auto under  = splitUnder(node, window, ws, mouse);
 
     if (!under) {
         // back to its own place
@@ -928,6 +936,25 @@ static void hkMaCalculate(CMasterAlgorithm* self) {
     ((maCalcFn)g_hkMaCalc->m_original)(self);
 }
 
+// The window a drop at this point swaps places with, or none.
+static SP<Layout::ITarget> swapUnder(CMasterAlgorithm* self, const SP<SMasterNodeData>& own, const SP<Layout::ITarget>& target, const Vector2D& point) {
+    const auto          window  = target->window();
+    const auto          ws      = target->workspace();
+    double              nearest = std::min(DROP_GAP, away(CBox{own->position, own->size}, point));
+    SP<Layout::ITarget> under;
+    for (const auto& w : Desktop::viewState()->windows()) {
+        if (!w || w == window || !w->mapped() || w->isFloating() || w->m_workspace != ws)
+            continue;
+        const auto other = w->layoutTarget();
+        const auto n     = other ? self->getNodeFromTarget(other) : nullptr;
+        if (n && n != own && away(CBox{n->position, n->size}, point) < nearest) {
+            under   = other;
+            nearest = away(CBox{n->position, n->size}, point);
+        }
+    }
+    return under;
+}
+
 static void hkMaMoved(CMasterAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
     SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
@@ -949,24 +976,8 @@ static void hkMaMoved(CMasterAlgorithm* self, SP<Layout::ITarget> target, std::o
     const auto mouse = g_pInputManager->getMouseCoordsInternal();
     if (inEmptyMain(self, mouse))
         node->isMaster = true;
-    else {
-        const auto          window  = target->window();
-        const auto          ws      = target->workspace();
-        double              nearest = std::min(DROP_GAP, away(CBox{node->position, node->size}, mouse));
-        SP<Layout::ITarget> under;
-        for (const auto& w : Desktop::viewState()->windows()) {
-            if (!w || w == window || !w->mapped() || w->isFloating() || w->m_workspace != ws)
-                continue;
-            const auto other = w->layoutTarget();
-            const auto n     = other ? self->getNodeFromTarget(other) : nullptr;
-            if (n && n != node && away(CBox{n->position, n->size}, mouse) < nearest) {
-                under   = other;
-                nearest = away(CBox{n->position, n->size}, mouse);
-            }
-        }
-        if (under)
-            self->swapTargets(target, under);
-    }
+    else if (const auto under = swapUnder(self, node, target, mouse))
+        self->swapTargets(target, under);
     self->recalculate();
 }
 
@@ -1014,6 +1025,26 @@ static void ownColumn(CScrollingAlgorithm* self, const SP<Layout::ITarget>& targ
     sd->recalculate();
 }
 
+// The window a drop at this point goes beside, or none.
+static SP<SScrollingTargetData> besideUnder(const SP<SScrollingData>& sd, const SP<SScrollingTargetData>& own, const Vector2D& point) {
+    SP<SScrollingTargetData> under;
+    double                   nearest = std::min(DROP_GAP, away(own->layoutBox, point));
+    for (const auto& col : sd->columns) {
+        for (const auto& td : col->targetDatas) {
+            if (td && td != own && td->target && away(td->layoutBox, point) < nearest) {
+                under   = td;
+                nearest = away(td->layoutBox, point);
+            }
+        }
+    }
+    return under;
+}
+
+// On which side of it: before it, or after.
+static bool goesBefore(const SP<SScrollingData>& sd, const CBox& box, const Vector2D& point) {
+    return sd->controller->isPrimaryHorizontal() ? point.x < box.middle().x : point.y < box.middle().y;
+}
+
 static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std::optional<Vector2D> focalPoint) {
     SPointerAtDrop at(target);
     if (!target || target != g_placeholder.target) {
@@ -1035,17 +1066,8 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
     g_placeholder = {};
 
     // The window under the drop point, by the places the layout shows.
-    const auto               mouse = g_pInputManager->getMouseCoordsInternal();
-    SP<SScrollingTargetData> under;
-    double                   nearest = std::min(DROP_GAP, away(data->layoutBox, mouse));
-    for (const auto& col : sd->columns) {
-        for (const auto& td : col->targetDatas) {
-            if (td && td != data && td->target && away(td->layoutBox, mouse) < nearest) {
-                under   = td;
-                nearest = away(td->layoutBox, mouse);
-            }
-        }
-    }
+    const auto mouse       = g_pInputManager->getMouseCoordsInternal();
+    const auto under       = besideUnder(sd, data, mouse);
     const auto underColumn = under ? under->column.lock() : nullptr;
     const auto underTarget = under ? under->target.lock() : nullptr;
     if (!underColumn || !underTarget) {
@@ -1054,9 +1076,7 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
         return;
     }
 
-    const bool   horizontal = sd->controller->isPrimaryHorizontal();
-    const CBox   box        = under->layoutBox;
-    const bool   before     = horizontal ? mouse.x < box.middle().x : mouse.y < box.middle().y;
+    const bool before = goesBefore(sd, under->layoutBox, mouse);
     // The width set by hand goes with the window, not a shared column's.
     const std::optional<float> width = column->targetDatas.size() == 1 ? std::optional<float>(column->getColumnWidth()) : std::nullopt;
 
@@ -1071,6 +1091,186 @@ static void hkScMoved(CScrollingAlgorithm* self, SP<Layout::ITarget> target, std
     into->add(target);
     sd->fitCol(into);
     sd->recalculate();
+}
+
+// Where the window would land ------------------------------------------------
+
+// While a tiled window is dragged, the place it would take if let go now is
+// marked: outlined in the active border's colour and lightly filled, over the
+// windows, as the dragged one covers most of it. The same functions decide it
+// as decide the drop above; for Stage, whose drop is Lua's (stage.lua, M.drop),
+// the zones it sent as the drag began. Over another workspace nothing is
+// marked, as its layout decides there.
+static std::optional<CBox>       g_marked;
+static CBox                      g_ownPlace; // the dragged window's, as it was drawn
+static UP<SEventLoopDoLaterLock> g_markLater;
+static UP<SEventLoopDoLaterLock> g_zonesAsked;
+static CHyprSignalListener       g_dragMovedListener;
+static CHyprSignalListener       g_renderListener;
+static constexpr int             MARK_BORDER  = 3;
+static constexpr double          SCROLL_STRIP = 90;
+static PHLWORKSPACEREF           g_dragWorkspace;
+
+static struct {
+    uintptr_t         window  = 0;
+    double            columnX = 0, columnW = 0;
+    CBox              middle; // empty: the dragged window is the middle one
+    std::vector<CBox> thumbs;
+} g_zones;
+
+static CBox drawnBox(const PHLWINDOW& window) {
+    return window->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+}
+
+static CBox stagePlace(const Vector2D& p) {
+    if (g_ownPlace.containsPoint(p))
+        return g_ownPlace;
+    if (p.x >= g_zones.columnX && p.x < g_zones.columnX + g_zones.columnW)
+        return g_zones.middle.w > 0 ? g_zones.middle : g_ownPlace;
+    const bool left = p.x < g_zones.columnX;
+    CBox       best = g_ownPlace;
+    double     from = -1;
+    bool       any  = false;
+    for (const auto& t : g_zones.thumbs) {
+        if ((t.middle().x < g_zones.columnX) != left)
+            continue;
+        const double d = t.containsPoint(p) ? -1 : t.middle().distance(p);
+        if (!any || d < from) {
+            best = t;
+            from = d;
+            any  = true;
+        }
+    }
+    return best;
+}
+
+static std::optional<CBox> landingPlace() {
+    const auto window = g_dragged.lock();
+    if (!window || !window->isFloating() || !g_layoutManager->dragController()->target())
+        return std::nullopt;
+    Vector2D point = dropPoint(window);
+    if (g_draggedOnStage) {
+        if (g_zones.window != reinterpret_cast<uintptr_t>(window.get()) || window->m_workspace != g_dragWorkspace.lock())
+            return std::nullopt;
+        return stagePlace(point);
+    }
+    const auto algo = placeholderAlgo();
+    if (!algo || !g_placeholder.target || g_placeholder.target->window() != window || window->m_workspace != g_placeholder.workspace.lock())
+        return std::nullopt;
+    switch (g_placeholder.kind) {
+        case PLACEHOLDER_DWINDLE: {
+            const auto node  = g_placeholder.dwindleNode.lock();
+            const auto under = node ? splitUnder(node, window, window->m_workspace, point) : nullptr;
+            if (!under)
+                return g_ownPlace;
+            // The half it will have, as Dwindle splits: side by side when it's
+            // wider than high, on the side of its middle the point is on.
+            static const auto SMART = CConfigValue<Config::INTEGER>("dwindle:smart_split");
+            static const auto RATIO = CConfigValue<Config::FLOAT>("dwindle:split_width_multiplier");
+            const CBox        box   = under->layoutBox();
+            CBox              half  = drawnBox(under);
+            if (*SMART)
+                return half;
+            if (box.w > box.h * *RATIO) {
+                half.w /= 2;
+                if (point.x >= box.middle().x)
+                    half.x += half.w;
+            } else {
+                half.h /= 2;
+                if (point.y >= box.middle().y)
+                    half.y += half.h;
+            }
+            return half;
+        }
+        case PLACEHOLDER_MASTER: {
+            const auto self = static_cast<CMasterAlgorithm*>(algo);
+            const auto node = g_placeholder.masterNode.lock();
+            if (!node)
+                return std::nullopt;
+            if (inEmptyMain(self, point))
+                return g_emptyMain.at(self);
+            const auto under = swapUnder(self, node, g_placeholder.target, point);
+            return under && under->window() ? drawnBox(under->window()) : g_ownPlace;
+        }
+        case PLACEHOLDER_SCROLLING: {
+            const auto data   = g_placeholder.scrollingData.lock();
+            const auto column = data ? data->column.lock() : nullptr;
+            const auto sd     = column ? column->scrollingData.lock() : nullptr;
+            if (!sd)
+                return std::nullopt;
+            const auto under  = besideUnder(sd, data, point);
+            const auto beside = under ? under->column.lock() : nullptr;
+            const auto target = under ? under->target.lock() : nullptr;
+            if (!beside || !target || !target->window())
+                return g_ownPlace;
+            // Between two columns: a strip at the edge of the one it goes
+            // beside. Next to its own place it stays there.
+            const bool before = goesBefore(sd, under->layoutBox, point);
+            if (sd->idx(beside) == sd->idx(column) + (before ? 1 : -1))
+                return g_ownPlace;
+            CBox strip = drawnBox(target->window());
+            if (sd->controller->isPrimaryHorizontal()) {
+                const double w = std::min(strip.w / 2, SCROLL_STRIP);
+                if (!before)
+                    strip.x += strip.w - w;
+                strip.w = w;
+            } else {
+                const double h = std::min(strip.h / 2, SCROLL_STRIP);
+                if (!before)
+                    strip.y += strip.h - h;
+                strip.h = h;
+            }
+            return strip;
+        }
+    }
+    return std::nullopt;
+}
+
+static void damageMark() {
+    if (g_marked)
+        g_pHyprRenderer->damageBox(g_marked->copy().expand(MARK_BORDER + 2));
+}
+
+static void unmarkTarget() {
+    g_markLater.reset();
+    damageMark();
+    g_marked.reset();
+}
+
+static void markTarget() {
+    const auto place = landingPlace();
+    if (place == g_marked)
+        return;
+    damageMark();
+    g_marked = place;
+    damageMark();
+}
+
+static void drawMark(Render::CRenderContext& ctx, const PHLMONITOR& mon) {
+    const auto window = g_dragged.lock();
+    if (!mon || !window || !window->m_workspace || window->m_workspace->m_monitor.lock() != mon)
+        return;
+    static const auto COLOR    = CConfigValue<Config::IComplexConfigValue>("general:col.active_border");
+    static const auto ROUNDING = CConfigValue<Config::INTEGER>("decoration:rounding");
+    const auto*       grad     = dynamic_cast<Config::CGradientValueData*>(COLOR.ptr());
+    if (!grad || grad->m_colors.empty())
+        return;
+    CBox box = g_marked->copy().translate(-mon->m_position).scale(mon->m_scale).round();
+    const int round = static_cast<int>(std::round(*ROUNDING * mon->m_scale));
+
+    CRectPassElement::SRectData fill;
+    fill.box     = box;
+    fill.color   = grad->m_colors.front();
+    fill.color.a = 0.18;
+    fill.round   = round;
+    ctx.m_pass.add(makeUnique<CRectPassElement>(fill));
+
+    CBorderPassElement::SBorderData line;
+    line.box        = box;
+    line.grad1      = *grad;
+    line.round      = round;
+    line.borderSize = MARK_BORDER;
+    ctx.m_pass.add(makeUnique<CBorderPassElement>(line));
 }
 
 // Stage, the Lua layout: with binds:drag_threshold 0 (the default) Hyprland
@@ -1208,6 +1408,11 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     // size included.
     g_grabRel.reset();
     g_grabTarget.reset();
+    g_zones = {};
+    if (g_dragged.lock()) {
+        g_ownPlace      = drawnBox(window);
+        g_dragWorkspace = window->m_workspace;
+    }
     if (mode == MBIND_MOVE && window && !window->isFloating()) {
         const CBox     before = target->position();
         const Vector2D grab   = g_pInputManager->getMouseCoordsInternal();
@@ -1221,7 +1426,12 @@ static void hkBeginDrag(Layout::CLayoutManager* self, SP<Layout::ITarget> target
     keepGrab(target);
     if (window && (mode == MBIND_MOVE || mode >= MBIND_RESIZE) && g_layoutManager->dragController()->target()) {
         g_dragAnnounced = true;
-        announceDrag(std::format("better-layouts:drag 0x{:x}", reinterpret_cast<uintptr_t>(window.get())));
+        const auto addr = std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get()));
+        announceDrag("better-layouts:drag " + addr);
+        if (g_draggedOnStage)
+            g_zonesAsked = g_pEventLoopManager->doLaterLock([addr] {
+                HyprlandAPI::invokeHyprctlCommand("eval", std::format("local s = _G.omarchy_stage; if s and s.drop_zones then s.drop_zones('{}') end", addr));
+            });
     }
 }
 
@@ -1253,6 +1463,7 @@ static void hkResize(Layout::CLayoutManager* self, const Vector2D& delta, SP<Lay
 
 typedef bool (*endDragFn)(Layout::CLayoutManager*);
 static bool hkEndDrag(Layout::CLayoutManager* self) {
+    unmarkTarget();
     if (const auto resized = g_resized.lock()) {
         g_resized.reset();
         g_resizeReport.reset();
@@ -1603,6 +1814,27 @@ static int luaMasterFilled(lua_State* L) {
     return 1;
 }
 
+// zones(address, column x, width, middle x, y, w, h, then x, y, w, h for each
+// thumbnail): Stage's drop places for this drag (stage.lua, drop_zones).
+static int luaZones(lua_State* L) {
+    const auto n = [L](int i) { return static_cast<double>(luaL_checknumber(L, i)); };
+    g_zones = {.window = addressArg(L, 1), .columnX = n(2), .columnW = n(3), .middle = CBox{n(4), n(5), n(6), n(7)}, .thumbs = {}};
+    for (int i = 8; i + 3 <= lua_gettop(L); i += 4)
+        g_zones.thumbs.emplace_back(n(i), n(i + 1), n(i + 2), n(i + 3));
+    if (g_dragged.lock())
+        g_markLater = g_pEventLoopManager->doLaterLock([] { markTarget(); });
+    return 0;
+}
+
+// marked(): the place marked now (x, y, width, height), or nothing.
+static int luaMarked(lua_State* L) {
+    if (!g_marked)
+        return 0;
+    for (const double v : {g_marked->x, g_marked->y, g_marked->w, g_marked->h})
+        lua_pushnumber(L, v);
+    return 4;
+}
+
 // from_below(workspace name): a special workspace that has just started to
 // slide in from the top of the screen, or out over it (Omarchy's animation for
 // all of them), does so at the bottom instead. Called as it starts, before a
@@ -1734,6 +1966,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_left", luaMasterLeft);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "master_filled", luaMasterFilled);
     HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "from_below", luaFromBelow);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "zones", luaZones);
+    HyprlandAPI::addLuaFunction(PHANDLE, "stagethumbs", "marked", luaMarked);
 
     g_keyListener = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) { onKey(e); });
     // a window closed while dragged: don't leave its placeholder behind
@@ -1743,8 +1977,19 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     });
     // Every drag ends here, also one Hyprland refuses as it starts.
     g_dragEndedListener = g_layoutManager->dragController()->m_events.ended.listen([] {
+        unmarkTarget();
         clearDragTag();
         reportShare();
+    });
+    // The window has moved with the pointer by the time this runs, and a fast
+    // mouse's many motions make one.
+    g_dragMovedListener = g_layoutManager->dragController()->m_events.motion.listen([] {
+        if (g_dragged.lock())
+            g_markLater = g_pEventLoopManager->doLaterLock([] { markTarget(); });
+    });
+    g_renderListener = Event::bus()->m_events.render.stage.listen([](Event::SRenderStageEvent e) {
+        if (e.stage == RENDER_POST_WINDOWS && g_marked && e.context)
+            drawMark(e.context->get(), e.monitor);
     });
     g_buttonListener    = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
         if (onDockButton(e)) {
@@ -1759,6 +2004,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    g_renderListener.reset();
+    g_dragMovedListener.reset();
+    g_zonesAsked.reset();
+    unmarkTarget();
     g_buttonListener.reset();
     g_moveListener.reset();
     endButtonDrag(); // while the hooks are still in
@@ -1783,6 +2032,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         if (h)
             HyprlandAPI::removeFunctionHook(PHANDLE, h);
     }
-    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled", "from_below"})
+    for (const char* fn : {"set", "clear", "loaded", "watch_alt", "dragging", "move", "dock", "master_empty", "master_main", "master_share", "master_left", "master_filled", "from_below", "zones", "marked"})
         HyprlandAPI::removeLuaFunction(PHANDLE, "stagethumbs", fn);
 }

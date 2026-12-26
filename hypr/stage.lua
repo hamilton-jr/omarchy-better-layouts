@@ -559,7 +559,7 @@ hl.layout.register("stage", {
       local side_w = side_geometry(area, ws_id)
       local column = { x = area.x + side_w, y = area.y, w = area.w - 2 * side_w, h = area.h }
       if ws_id then
-        middle_column[ws_id] = { x = column.x, w = column.w }
+        middle_column[ws_id] = { x = column.x, w = column.w, y = area.y, h = area.h }
       end
       show_full(middle)
       middle:place(column)
@@ -567,7 +567,7 @@ hl.layout.register("stage", {
     end
     if #side == 0 then
       if ws_id then
-        middle_column[ws_id] = { x = area.x, w = area.w }
+        middle_column[ws_id] = { x = area.x, w = area.w, y = area.y, h = area.h }
       end
       show_full(middle)
       middle:place(area)
@@ -577,7 +577,7 @@ hl.layout.register("stage", {
     local side_w = side_geometry(area, ws_id)
     local mid_w = area.w - 2 * side_w
     if ws_id then
-      middle_column[ws_id] = { x = area.x + side_w, w = mid_w }
+      middle_column[ws_id] = { x = area.x + side_w, w = mid_w, y = area.y, h = area.h }
     end
     if middle then
       show_full(middle)
@@ -1586,6 +1586,36 @@ function M.drop(address, x, y)
     flash(ws, { w.stable_id, other })
   end
   relayout_soon()
+end
+
+-- A drag began: what the plugin needs to mark, while it lasts, the place the
+-- window would take, by the same rules as M.drop above: the middle column, the
+-- middle's box (none when it is the window dragged), then each thumbnail's.
+function M.drop_zones(address)
+  local plugin = hl.plugin and hl.plugin.stagethumbs
+  local dragged = window_at_address(address)
+  local ws = dragged and dragged.workspace
+  local column = ws and is_stage(ws) and middle_column[ws.id]
+  if not column or not column.h or not (plugin and plugin.zones) then
+    return
+  end
+  local list = slots_for(ws.id)
+  local mid = index_of(list, dragged.stable_id) ~= 1 and { x = column.x, y = column.y, w = column.w, h = column.h } or nil
+  local thumbs = {}
+  for _, o in ipairs(tiled_windows(ws)) do
+    local k = index_of(list, o.stable_id)
+    if k and o.stable_id ~= dragged.stable_id then
+      if k == 1 then
+        mid = { x = o.at.x, y = o.at.y, w = o.size.x, h = o.size.y }
+      else
+        for _, n in ipairs({ o.at.x, o.at.y, o.size.x, o.size.y }) do
+          thumbs[#thumbs + 1] = n
+        end
+      end
+    end
+  end
+  mid = mid or { x = 0, y = 0, w = 0, h = 0 }
+  plugin.zones(address, column.x, column.w, mid.x, mid.y, mid.w, mid.h, table.unpack(thumbs))
 end
 
 function M.hover(address)
