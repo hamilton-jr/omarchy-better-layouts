@@ -98,7 +98,8 @@
       window.closeMenu()
       if (!window.dock) return
       if (event.button === Qt.RightButton) window.dock.openApps()
-      else window.dock.logoClicked(event.button === Qt.MiddleButton)
+      else if (event.button === Qt.MiddleButton) window.dock.nextLogoLook()
+      else Quickshell.execDetached(["omarchy-menu"])
     }
 
     Wordmark {

@@ -17,9 +17,8 @@
 #                           shell restart, loaded again by the preload line)
 #        service.sh preload    add the preload line
 #        service.sh unpreload  take the preload line out (uninstall.sh)
-#        service.sh dock on <depth> | off   the dock only launches apps: its
-#                              left and middle clicks swapped, minimized
-#                              windows and unpinned apps kept out of it; or Omarchy's way again
+#        service.sh dock on <depth> | off   the dock only launches apps:
+#                              left click a new window, minimized windows and unpinned apps kept out of it; or Omarchy's way again
 #                              (ui/DockLauncher.qml)
 #        service.sh enable     turn Better Layouts on again, its button back
 #                              where it was (the "turned off" notice's button)
@@ -146,8 +145,13 @@ dock_minimized() { # on|off
     end" >/dev/null 2>&1
 }
 
+# The clicks of Omarchy's own dock, while the copy below can't take its place.
+# The copy sees to its clicks itself, and needs no change to the launchers.
 dock_clicks() { # on <depth> | off
   local on=false depth=0
+  if [[ $1 == on && -d $DOCK_COPY ]] && { plugin_on "$DOCK_ID" || ! plugin_on omarchy.dock; }; then
+    set -- off
+  fi
   if [[ $1 == on && ${2:-} =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
     # Without the Hyprland part there is no swap: leave the launchers alone.
     if hyprctl eval 'assert(hl.plugin.stagethumbs.dock)' 2>/dev/null | grep -qx ok; then
@@ -192,7 +196,47 @@ edits = {
          "  readonly property var dockConfig: host.dockConfig\n"),
         ("  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})\n",
          "  readonly property var defaultDockConfig: host.defaultDockConfig\n"
-         "  readonly property string logoLook: host.logoLook\n  function logoClicked(middle) { host.logoClicked(middle) }\n"),
+         "  readonly property string logoLook: host.logoLook\n  function nextLogoLook() { host.nextLogoLook() }\n"
+         """
+  // Better Layouts: a right click on an app goes to its open window (again:
+  // the next one). With all of them minimized the last one comes to the
+  // workspace in front, floating. False with none: the app's menu opens then.
+  function focusApp(item) {
+    if (!item) return true
+    if (item.windows.length > 0) {
+      var monitor = Hyprland.focusedMonitor
+      root.bringForward(item.windows[DockModel.pickWindow(item.windows.map(function(window) {
+        return { workspaceId: window.workspaceId, minimized: window.minimized, activated: window.toplevel.activated }
+      }), monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1)])
+      return true
+    }
+    var addresses = []
+    var toplevels = Hyprland.toplevels.values
+    for (var i = 0; i < toplevels.length; i++) {
+      var toplevel = toplevels[i].wayland
+      var workspace = toplevels[i].workspace
+      if (!toplevel || !toplevel.appId || !workspace || workspace.name !== "special:better-layouts-minimized") continue
+      var entry = root.entryForAppId(toplevel.appId)
+      if ((entry ? DockModel.standInKey(entry.id, entry.categories, root.pinnedKeys) : toplevel.appId) === item.key)
+        addresses.push("0x" + String(toplevels[i].address).replace(/^0x/, ""))
+    }
+    if (addresses.length > 0) host.bringBack(addresses)
+    return addresses.length > 0
+  }
+"""),
+    ],
+    # Left: a new window. Right: the open one, or the app's menu when it isn't
+    # open. Middle: the app's menu.
+    "DockWindow.qml": [
+        ("""      if (event.button === Qt.RightButton) {
+        window.openMenu(appSlot.modelData, appSlot)
+""", """      if (event.button === Qt.MiddleButton || (event.button === Qt.RightButton && !window.dock.focusApp(appSlot.modelData))) {
+        window.openMenu(appSlot.modelData, appSlot)
+"""),
+        ("""      if (event.button === Qt.MiddleButton) window.dock.launch(appSlot.modelData)
+      else window.dock.activate(appSlot.modelData)
+""", """      if (event.button !== Qt.RightButton) window.dock.launch(appSlot.modelData)
+"""),
     ],
     "DockModel.js": [
         ("    if (isDockWindow(window)) itemFor(window.key, false).windows.push(window)\n",
@@ -497,8 +541,8 @@ case "${1:-start}" in
     ;;
   dock)
     dock_minimized "${2:-off}"
-    dock_clicks "${2:-off}" "${3:-}"
     dock_copy "${2:-off}"
+    dock_clicks "${2:-off}" "${3:-}"
     ;;
   enable)
     enabled && exit 0

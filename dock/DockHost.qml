@@ -46,28 +46,12 @@ Item {
     readonly property var logoLooks: ["text", "accent", "text-bands", "accent-bands"]
     property string logoLook: "text"
 
-    // A click on the wordmark: the left button opens the Omarchy menu, the
-    // middle one changes the look. Better Layouts swaps those two over the
-    // whole dock (hypr/stagethumbs), for the apps; here they are swapped back,
-    // when that part of it is loaded.
-    property bool middleClicked: false
-
-    function logoClicked(middle) {
-        if (swapCheck.running)
-            return;
-        middleClicked = middle;
-        swapCheck.running = true;
-    }
-
-    Process {
-        id: swapCheck
-        command: ["sh", "-c", "hyprctl eval 'assert(hl.plugin.stagethumbs.dock)' 2>/dev/null | grep -qx ok"]
-        onExited: function (code) {
-            if (host.middleClicked !== (code === 0))
-                host.nextLogoLook();
-            else
-                Quickshell.execDetached(["omarchy-menu"]);
-        }
+    // Windows of an app that are all minimized: the last one minimized comes
+    // to this workspace, floating (hypr/minimized.lua picks it).
+    function bringBack(addresses) {
+        var list = addresses.map(function (address) { return "\"" + address + "\""; }).join(", ");
+        Quickshell.execDetached(["hyprctl", "eval",
+            "if better_layouts and better_layouts.minimized and better_layouts.minimized.bring_back then better_layouts.minimized.bring_back({ " + list + " }) end"]);
     }
 
     function nextLogoLook() {

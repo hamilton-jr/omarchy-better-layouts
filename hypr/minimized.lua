@@ -91,8 +91,42 @@ function M.set(on)
   settle()
 end
 
+-- When each window was minimized: a higher number is later.
+local minimized_at, count = {}, 0
+
+-- The right click on an app in the dock (dock/DockHost.qml, bringBack), with
+-- all of its windows minimized: the last one minimized comes to the workspace
+-- you're on as a loose window in the middle, focused, also when it was tiled.
+-- After a config reload the order is lost and the one used last counts as the
+-- last.
+function M.bring_back(addresses)
+  local wanted = {}
+  for _, address in ipairs(addresses) do
+    wanted[address] = true
+  end
+  local last
+  for _, w in ipairs(hl.get_windows()) do
+    if wanted[w.address] and M.is(w) then
+      local at, last_at = minimized_at[w.address] or 0, last and minimized_at[last.address] or 0
+      if not last or at > last_at or (at == last_at and (w.focus_history_id or 0) < (last.focus_history_id or 0)) then
+        last = w
+      end
+    end
+  end
+  if not last then
+    return
+  end
+  local target = "address:" .. last.address
+  _G.better_layouts.float.loosen(target)
+  _G.better_layouts.float.restore(target, false, true)
+end
+
 -- The event comes mid-change; the move waits a tick.
 hl.on("window.move_to_workspace", function(window)
+  if window and window.workspace and window.workspace.name == DOCK then
+    count = count + 1
+    minimized_at[window.address] = count
+  end
   if M.launcher and window and window.workspace and window.workspace.name == DOCK then
     hl.timer(settle, { type = "oneshot", timeout = 1 })
   elseif window and not M.is(window) and M.is_hidden(window) then

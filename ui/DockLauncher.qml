@@ -4,13 +4,15 @@ import Quickshell.Io
 import qs.Commons
 
 // "dock_launcher": true in the settings file makes the dock only launch apps.
-// Minimized windows stay out of it (hypr/minimized.lua), and the left and
-// middle clicks are swapped on the icons of Omarchy's dock, for every app: left always opens a
-// new window, on the workspace you're on; middle goes to the open one. The
-// dock is Omarchy's own and takes no such setting, so the swap happens in
-// Hyprland before the dock sees the click (hypr/stagethumbs, "the dock's
-// clicks"), and `service.sh dock` also evens out the launchers that ask the
-// dock for a new window on every click (Terminal, the agents).
+// Minimized windows stay out of it (hypr/minimized.lua), and a left click on
+// an app always opens a new window, on the workspace you're on; a right click
+// goes to the open one, or brings the last one minimized here, and shows the
+// app's menu when it isn't open; a middle click always shows the menu.
+// `service.sh dock` puts a copy of Omarchy's dock that does all this in its
+// place. Where the copy can't be made, Omarchy's own
+// stays, with its left and middle clicks swapped in Hyprland before the dock
+// sees them (hypr/stagethumbs, "the dock's clicks") and the launchers that ask
+// for a new window on every click (Terminal, the agents) evened out.
 Item {
     id: dock
 

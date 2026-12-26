@@ -438,17 +438,19 @@ end
 -- one when it has none. With "maximized" (the wheel up on its bubble) it fills
 -- the workspace instead, and coming out of that (unmaximize above) puts it at
 -- the same spot.
+-- With "here" (a right click on its app in the dock) it comes to the active
+-- workspace, wherever it was minimized from.
 local MINIMIZED_FROM = "omarchy-minimized-from-"
 
-function M.restore(selector, maximized)
+function M.restore(selector, maximized, here)
   local window = find(selector)
   if not window then
     return
   end
   local target = "address:" .. window.address
   local workspace
-  for _, tag in ipairs(type(window.tags) == "table" and window.tags or {}) do
-    workspace = workspace or tag:match("^" .. MINIMIZED_FROM .. "(%d+)%*?$")
+  for _, tag in ipairs(not here and type(window.tags) == "table" and window.tags or {}) do
+    workspace = workspace or tag:match("^omarchy%-minimized%-from%-(%d+)%*?$")
   end
   if not workspace then
     local active = hl.get_active_workspace()
