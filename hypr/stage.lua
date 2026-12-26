@@ -954,6 +954,17 @@ end))
 
 local M = {}
 
+-- For a dropped window (float.lua): what focus() focuses, it doesn't promote,
+-- so a window dropped on a side stays there.
+function M.without_promoting(focus)
+  navigating = true
+  local ok, err = pcall(focus)
+  navigating = false
+  if not ok then
+    error(err, 0)
+  end
+end
+
 -- Swap the focused thumbnail into the middle.
 function M.promote()
   local w = hl.get_active_window()

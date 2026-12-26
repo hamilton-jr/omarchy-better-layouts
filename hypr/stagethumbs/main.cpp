@@ -510,9 +510,9 @@ static void hkDwRecalc(SDwindleNodeData* self, bool force, bool horizontal, bool
 
 // Where a dragged tiled window is dropped: at its own middle, which is what
 // you see over the other windows, wherever the pointer holds it. The pointer
-// reaches the screen's edges and the middle may not (a wide window held by its
-// top-right corner stops halfway), so in the pointer's last stretch before an
-// edge the point goes on from the middle to that edge. The stretch is a tenth
+// reaches the screen's edges and the middle may not (a wide window held near
+// its right edge stops halfway), so in the pointer's last stretch before an
+// edge the point goes over from the middle to the pointer. The stretch is a tenth
 // of the screen, or what there was when the window was grabbed: grabbed at the
 // top, the point starts out at the middle all the same.
 static constexpr double        EDGE_STRETCH = 0.1;
@@ -525,9 +525,9 @@ static double dropAxis(double middle, double pointer, double grabbed, double fro
     const double before = stretch(grabbed - from), after = stretch(to - grabbed);
     double       at = middle;
     if (before >= 1 && pointer < from + before)
-        at += (std::min(middle, from) - middle) * (from + before - pointer) / before;
+        at += (std::min(middle, pointer) - middle) * (from + before - pointer) / before;
     else if (after >= 1 && pointer > to - after)
-        at += (std::max(middle, to) - middle) * (pointer - (to - after)) / after;
+        at += (std::max(middle, pointer) - middle) * (pointer - (to - after)) / after;
     return std::clamp(at, from, to - 1);
 }
 
@@ -1612,8 +1612,8 @@ static void onMouseButton(const IPointer::SButtonEvent& e) {
         endButtonDrag();
 }
 
-// move(address): drag this window as SUPER + drag does, until the left
-// button is let go: a tiled one with all of the above, a floating one (when
+// move(address): drag this window as SUPER + drag does, but held by its
+// middle, until the left button is let go: a tiled one with all of the above, a floating one (when
 // floating windows have the window button) as Hyprland moves it. True when
 // the drag began.
 static int luaMove(lua_State* L) {
@@ -1628,10 +1628,17 @@ static int luaMove(lua_State* L) {
     bool began = false;
     if (window && Desktop::View::validMapped(window) && !Fullscreen::controller()->isFullscreen(window) && window->layoutTarget() && g_leftDown &&
         !g_buttonDrag && !g_layoutManager->dragController()->target()) {
+        // Held by its middle, not by the corner the button is in: the pointer
+        // jumps there before the drag begins, and the window stays put. The
+        // middle is where it lands (dropPoint), so the pointer shows it.
+        const Vector2D from = g_pInputManager->getMouseCoordsInternal();
+        Pointer::mgr()->warpTo(drawnBox(window).middle());
         g_layoutManager->beginDragTarget(window->layoutTarget(), MBIND_MOVE);
         // Hyprland refuses some (a window that isn't mapped, no workspace)
         began        = !!g_layoutManager->dragController()->target();
         g_buttonDrag = began;
+        if (!began)
+            Pointer::mgr()->warpTo(from);
     }
     lua_pushboolean(L, began);
     return 1;

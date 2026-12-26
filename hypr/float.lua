@@ -430,7 +430,9 @@ local function hold_dropped(address)
     end
     local active = hl.get_active_window()
     if not active or active.address ~= address then
-      _G.better_layouts.minimized.focus_in_place(address)
+      _G.omarchy_stage.without_promoting(function()
+        _G.better_layouts.minimized.focus_in_place(address)
+      end)
     end
   end, { type = "oneshot", timeout = 80 }) -- Stage has placed it by then
 end
