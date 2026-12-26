@@ -132,6 +132,7 @@ end
 -- Float a tiled window at Float's opening size and place.
 local function float_open(window)
   local selector = "address:" .. window.address
+  _G.better_layouts.scroll.note_loose(window)
   -- Tagged before it floats, so whoever hears of the float sees the tag.
   set_floated(selector, true)
   hl.dispatch(hl.dsp.window.float({ action = "on", window = selector }))
@@ -248,6 +249,7 @@ function M.tile(selector)
   _G.better_layouts.scroll.before_tile(window.workspace)
   set_floated(target, false)
   hl.dispatch(hl.dsp.window.float({ action = "off", window = target }))
+  _G.better_layouts.scroll.tiled_again(window.address)
 end
 
 -- SUPER + T: a floating window tiles again, a tiled one floats as above.
@@ -401,6 +403,7 @@ hl.on("window.update_state", function(window, state)
     if not w or w.floating or has_tag(w, FLOAT_WORKSPACE_TAG) then
       return
     end
+    _G.better_layouts.scroll.tiled_again(w.address)
     if w.fullscreen ~= 1 then
       if not point and alone and cursor and active and active.address == w.address then
         point = { x = cursor.x, y = cursor.y }

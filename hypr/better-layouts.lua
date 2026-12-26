@@ -211,4 +211,11 @@ end
 
 M.keys = keys
 M.loaded = true
+-- Everything is there: Scroll's rows as they were before a config reload.
+do
+  local ok, err = pcall(M.scroll.loaded)
+  if not ok then
+    print("better-layouts scroll: " .. tostring(err))
+  end
+end
 return M

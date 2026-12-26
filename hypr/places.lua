@@ -153,6 +153,10 @@ hl.on("window.move_to_workspace", function(window)
       place.column[#place.column + 1] = r.address
     end
   end
+  -- Scroll: its column's width, when set by hand.
+  if place.layout == "scrolling" then
+    place.share = _G.better_layouts.scroll.width_of(ws, window.address, place.w, #before == 0)
+  end
   places[window.address] = place
   local address, stable_id = window.address, window.stable_id
   hl.timer(function()
@@ -259,8 +263,10 @@ settle["master"] = function(address, place, before)
 end
 
 -- The row back where it was on screen, with the same windows in it as then.
--- With others, or out of view there, it stays where Hyprland shows it.
-local function same_view(address, place)
+-- With others, or out of view there, it stays where Hyprland shows it. As the
+-- last one of several that came back it may be out of view: the focus goes to
+-- another one then (other-windows.lua).
+local function same_view(address, place, several)
   local now, mine = {}, nil
   for _, r in ipairs(tiled(place.ws)) do
     now[r.address] = true
@@ -282,14 +288,17 @@ local function same_view(address, place)
   local width = ((m.transform or 0) % 2 == 1 and m.height or m.width) / (m.scale and m.scale > 0 and m.scale or 1)
   local left = m.x or 0
   local by = math.floor(place.x - mine.x + 0.5)
-  if math.abs(by) < 2 or place.x < left or place.x + place.w > left + width then
+  local in_view = place.x >= left and place.x + place.w <= left + width
+  if math.abs(by) < 2 or not in_view and not several then
     return
   end
   layout(string.format("move %+d", by))
-  focus(address) -- "move" may focus another
+  if in_view then
+    focus(address) -- "move" may focus another
+  end
 end
 
-settle["scrolling"] = function(address, place)
+settle["scrolling"] = function(address, place, _, _, several)
   local columns, column_of, mine, x = 0, {}, nil, nil
   for _, r in ipairs(tiled(place.ws)) do
     if r.x ~= x then
@@ -320,7 +329,10 @@ settle["scrolling"] = function(address, place)
     layout(wanted > mine and "swapcol r" or "swapcol l")
   end
   if not mate then
-    same_view(address, place)
+    if place.share then
+      _G.better_layouts.scroll.set_width(address, place.share)
+    end
+    same_view(address, place, several)
     return
   end
   -- Right after its column now: into it, at the bottom, then up to its place.
@@ -341,7 +353,7 @@ settle["scrolling"] = function(address, place)
   for k = #column, up, -1 do
     in_place(hl.dsp.window.swap({ window = "address:" .. address, target = "address:" .. column[k] }))
   end
-  same_view(address, place)
+  same_view(address, place, several)
 end
 
 -- How one part of a split lies to the other: above or beside, first or
@@ -568,7 +580,7 @@ function M.back(windows, done)
     in_place(hl.dsp.window.move({ workspace = item.ws, follow = false, window = "address:" .. item.address }))
     local function settle_it()
       if place and settle[place.layout] and find(item.address) then
-        local ok, err = pcall(settle[place.layout], item.address, place, before, plan)
+        local ok, err = pcall(settle[place.layout], item.address, place, before, plan, #list > 1)
         if not ok then
           print("better-layouts places: " .. tostring(err))
         end
