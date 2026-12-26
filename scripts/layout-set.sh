@@ -56,6 +56,18 @@ wait_for_stage() {
   return 1
 }
 
+# New windows open behind in Master and Stage, in front in the others
+# (hypr/open-behind.lua). Before the change: it is saved by the time the change
+# reloads the config. Quick presses of the key can find a reload under way.
+set_direction() {
+  local i
+  for ((i = 0; i < 60; i++)); do
+    hyprctl eval "assert(_G.better_layouts and _G.better_layouts.loaded); _G.better_layouts.open_behind.for_layout($workspace_id, \"$target\")" 2>/dev/null | grep -qx ok && return 0
+    sleep 0.05
+  done
+}
+set_direction
+
 # The Stage layout lives in Lua; call it once it is there.
 stage_call() {
   wait_for_stage && hyprctl eval "_G.omarchy_stage.$1" >/dev/null 2>&1 || {

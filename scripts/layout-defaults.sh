@@ -5,9 +5,9 @@
 #
 #   layout-defaults.sh                  show each workspace's saved layout
 #   layout-defaults.sh alphabetical     1 Float, 2 Master, 3 Scroll, 4 Stage, 5 Tile
+#   layout-defaults.sh 3 scroll 4 stage set the layouts of the workspaces given
 #                                       (new windows open behind in Master and
 #                                       Stage, in front in the others)
-#   layout-defaults.sh 3 scroll 4 stage set the layouts of the workspaces given
 #   layout-defaults.sh --empty-only ...  leave workspaces with windows as they are
 #
 # An empty workspace, or one with nothing but minimized windows, only has its
@@ -114,7 +114,6 @@ focus_workspace() {
 declare -a order=()
 declare -A want=()
 empty_only=false
-preset=false
 if [[ ${1:-} == --empty-only ]]; then
   empty_only=true
   shift
@@ -124,7 +123,6 @@ case "${1:-}" in
   "") show; exit 0 ;;
   -h | --help) usage ;;
   alphabetical)
-    preset=true
     set -- 1 float 2 master 3 scroll 4 stage 5 tile
     ;;
 esac
@@ -182,7 +180,7 @@ if (( ${#visit[@]} )); then
   focus_workspace "$back"
 fi
 
-if $preset && [[ -n $behind ]]; then
+if [[ -n $behind ]]; then
   hyprctl eval "if better_layouts and better_layouts.open_behind then better_layouts.open_behind.set({ $behind}) end" >/dev/null || true
 fi
 

@@ -13,8 +13,9 @@
 --
 -- Dialogs (modal windows, and the file pickers and other portal windows)
 -- still open in front, with focus. Each workspace has its own setting, kept
--- in ~/.local/state/hypr-stage/open-behind; more-layouts.lua binds the
--- toggle (SUPER + END by default) to the focused workspace.
+-- in ~/.local/state/hypr-stage/open-behind; better-layouts.lua binds the
+-- toggle (SUPER + END by default) to the focused workspace. Picking a layout
+-- sets it to the layout's own: on in Master and Stage, off in the others.
 
 local M = {}
 
@@ -94,6 +95,16 @@ function M.set(wanted)
   end
   save()
   hl.dispatch(hl.dsp.event("better-layouts:open-behind"))
+end
+
+-- A layout was picked for the workspace (scripts/layout-set.sh): it starts the
+-- way that suits it, whatever the layout before it had. In Master and Stage the
+-- main window stays where it is when a new one opens; the others open in front.
+function M.for_layout(id, layout)
+  local wanted = layout == "master" or layout == "stage"
+  if M.is_on(id) ~= wanted then
+    M.set({ [id] = wanted })
+  end
 end
 
 -- SUPER + END: switch the focused workspace between the two. Nothing for the
