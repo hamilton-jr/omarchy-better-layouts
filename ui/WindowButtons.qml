@@ -91,6 +91,15 @@ Item {
     // announces it: Hyprland tells nothing of where it is until the drop, so
     // its button hides meanwhile and comes back at the new place. "0x..."
     property string draggedAddress: ""
+    // Just dropped: its button's surface goes away until the window has all
+    // but reached its new place, and comes back there. Kept, Hyprland would
+    // slide it over from where the window was.
+    property string droppedAddress: ""
+    Timer {
+        id: landed
+        interval: 170
+        onTriggered: buttons.droppedAddress = ""
+    }
     readonly property string floatTag: "omarchy-floating-workspace"
     readonly property string thumbTag: "stage-thumb"
     // Kept from accidents (see above), in milliseconds.
@@ -411,6 +420,8 @@ Item {
             if (data.indexOf("better-layouts:drag ") === 0)
                 buttons.draggedAddress = "0x" + data.slice("better-layouts:drag ".length).replace(/^0x/, "");
             else if (data === "better-layouts:drop") {
+                buttons.droppedAddress = buttons.draggedAddress;
+                landed.restart();
                 buttons.draggedAddress = "";
                 buttons.refreshSoon();
             }
@@ -446,6 +457,8 @@ Item {
             readonly property bool dragged: buttons.draggedAddress !== "" && !!modelData
                 && buttons.draggedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
             readonly property bool shown: (open || buttons.always || lastUsed) && !dismissed && !dragged
+            readonly property bool landing: buttons.droppedAddress !== "" && !!modelData
+                && buttons.droppedAddress === "0x" + String(modelData.address).replace(/^0x/, "")
             property double openedAt: 0
             // Put away (right click, an early wheel) until the focus moves on.
             property bool dismissed: false
@@ -467,7 +480,7 @@ Item {
                 && !buttons.covered(info))
 
             screen: targetScreen
-            visible: showable
+            visible: showable && !landing
             color: "transparent"
 
             WlrLayershell.namespace: "better-layouts-window-buttons"
